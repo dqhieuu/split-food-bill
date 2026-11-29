@@ -59,14 +59,19 @@ export async function requireGroup(
 		throw new DomainError('Chỉ quản trị viên của nhóm được thao tác.', 403);
 	return { group, member };
 }
-export async function session(store: Store, user: GlobalUser) {
+export async function activeGroupsForUser(store: Store, uid: string): Promise<GroupSummary[]> {
 	const all = await store.list<Group>('groups');
-	const members = await store.getMany<Member>(all.map((group) => `groups/${group.id}/members/${user.id}`));
+	if (!all.length) return [];
+	const members = await store.getMany<Member>(all.map((group) => `groups/${group.id}/members/${uid}`));
 	const groups: GroupSummary[] = [];
 	for (const group of all) {
-		const member = members.get(`groups/${group.id}/members/${user.id}`);
+		const member = members.get(`groups/${group.id}/members/${uid}`);
 		if (member?.active) groups.push({ ...group, role: member.role });
 	}
+	return groups;
+}
+export async function session(store: Store, user: GlobalUser) {
+	const groups = await activeGroupsForUser(store, user.id);
 	return {
 		user,
 		groups,
