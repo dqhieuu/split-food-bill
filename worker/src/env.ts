@@ -19,6 +19,8 @@ export interface Env {
 	DISCORD_CLIENT_ID?: string;
 	DISCORD_CLIENT_SECRET?: string;
 	DISCORD_BOT_TOKEN?: string;
+	/** Hex-encoded Ed25519 application public key for verifying Discord Interactions webhook signatures. */
+	DISCORD_PUBLIC_KEY?: string;
 	DISCORD_ADMIN_IDS?: string;
 	DISCORD_GUILD_IDS?: string;
 	AUTH_SESSIONS: DurableObjectNamespace;

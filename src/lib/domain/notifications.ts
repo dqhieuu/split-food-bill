@@ -1,5 +1,5 @@
-import type { Bill, Group } from './types';
-import { billDateLabel, currency } from './ledger';
+import type { Bill, Group, LedgerEntry, Member } from './types';
+import { billDateLabel, currency, pairBalance } from './ledger';
 
 export type DiscordEmbed = {
 	title?: string;
@@ -65,5 +65,82 @@ export function billNotificationMessage(
 					{ color, description }
 				]
 			: [{ title, color, description }]
+	};
+}
+
+/** Builds a single-embed personal debt book for a group member. */
+export function memberBalanceMessage(
+	members: Pick<Member, 'id' | 'name'>[],
+	ledger: LedgerEntry[],
+	group: Pick<Group, 'id' | 'name'>,
+	memberId: string,
+	origin: string
+): DiscordMessage {
+	const names = new Map(members.map((member) => [member.id, member.name]));
+	const counterpartyIds = new Set(members.map((member) => member.id));
+	for (const entry of ledger) {
+		if (entry.from === memberId) counterpartyIds.add(entry.to);
+		else if (entry.to === memberId) counterpartyIds.add(entry.from);
+	}
+	counterpartyIds.delete(memberId);
+
+	const owedByOthers: { id: string; name: string; amount: number }[] = [];
+	const owesOthers: { id: string; name: string; amount: number }[] = [];
+	for (const id of counterpartyIds) {
+		const balance = pairBalance(ledger, memberId, id);
+		if (!balance) continue;
+		const name = names.get(id) ?? id;
+		if (balance < 0) owedByOthers.push({ id, name, amount: -balance });
+		else owesOthers.push({ id, name, amount: balance });
+	}
+	const byAmountDesc = (a: { name: string; amount: number }, b: { name: string; amount: number }) =>
+		b.amount - a.amount || a.name.localeCompare(b.name, 'vi');
+	owedByOthers.sort(byAmountDesc);
+	owesOthers.sort(byAmountDesc);
+
+	const owedTotal = owedByOthers.reduce((sum, item) => sum + item.amount, 0);
+	const owingTotal = owesOthers.reduce((sum, item) => sum + item.amount, 0);
+	const net = owedTotal - owingTotal;
+
+	const paymentUrl = new URL('/balances', origin);
+	paymentUrl.searchParams.set('group', group.id);
+	if (owesOthers.length === 1) paymentUrl.searchParams.set('to', owesOthers[0].id);
+
+	const owedRows = owedByOthers.map(
+		(item) => `- ${text(item.name, 60)} đang nợ bạn ${currency(item.amount)}`
+	);
+	const owingRows = owesOthers.map(
+		(item) => `- Bạn phải trả ${text(item.name, 60)} ${currency(item.amount)}`
+	);
+	const renderSection = (heading: string, rows: string[], count: number, total: number) => {
+		const lines = [heading];
+		if (!rows.length) lines.push('Không có.');
+		else {
+			lines.push(...rows.slice(0, count));
+			const remaining = rows.length - count;
+			if (remaining > 0) lines.push(`- … và ${remaining} người khác ([xem chi tiết](<${paymentUrl.href}>)).`);
+		}
+		lines.push(`**Tổng cộng:** ${currency(total)}`);
+		return lines.join('\n');
+	};
+	const render = (owedCount: number, owingCount: number) =>
+		[
+			renderSection('**Những người đang nợ bạn:**', owedRows, owedCount, owedTotal),
+			renderSection('**Những người bạn đang nợ:**', owingRows, owingCount, owingTotal),
+			`**Tổng công nợ:** ${currency(net)}`,
+			`**Link trả tiền:** [Mở mã QR](<${paymentUrl.href}>)`
+		].join('\n\n');
+
+	let owedCount = owedRows.length;
+	let owingCount = owingRows.length;
+	while (render(owedCount, owingCount).length > 4096 && (owedCount > 0 || owingCount > 0)) {
+		if (owedCount >= owingCount && owedCount > 0) owedCount--;
+		else owingCount--;
+	}
+
+	const title = `Nhóm: ${group.name.replace(/\s+/g, ' ').trim().slice(0, 100)}`;
+	const color = 0x315e47;
+	return {
+		embeds: [{ title, color, description: render(owedCount, owingCount) }]
 	};
 }

@@ -23,6 +23,7 @@
 		"check:worker": "tsc -p worker/tsconfig.json",
 		"build:worker": "wrangler deploy --dry-run --outdir artifacts/worker-build",
 		"deploy:worker": "wrangler deploy",
+		"discord:register-commands": "node --import tsx scripts/register-discord-commands.ts",
 		"seed:local": "node --import tsx scripts/seed-local.mjs"
 	},
 	"dependencies": {
