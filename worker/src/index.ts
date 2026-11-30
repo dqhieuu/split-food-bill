@@ -18,6 +18,7 @@ import {
 import { MAX_BILL_IMAGE_BYTES, readBillImage, requireUploadedImage, uploadBillImage } from './images';
 import { readAiSettings, saveAiSettings, scanBill } from './ai';
 import { Discord, DiscordRateLimitError } from './discord';
+import { handleDiscordInteraction } from './discord-interactions';
 import { BILL_IMAGE_ID, DomainError } from '../../src/lib/domain/ledger';
 import type { GlobalUser } from '../../src/lib/domain/types';
 import { deliverBillNotifications } from './notifications';
@@ -43,6 +44,8 @@ async function route(request: Request, env: Env, store: DataStore): Promise<Resp
 			},
 			...(isLocal(env) ? { authEmulatorUrl: `http://${env.FIREBASE_AUTH_EMULATOR_HOST}` } : {})
 		});
+	if (url.pathname === '/discord/interactions' && request.method === 'POST')
+		return handleDiscordInteraction(request, env, store);
 	if (env.DATABASE_MAINTENANCE === 'true')
 		throw new DomainError('Đang chuyển cơ sở dữ liệu. Vui lòng thử lại sau ít phút.', 503);
 	if (url.pathname === '/api/admin/database-reset' && request.method === 'POST') {

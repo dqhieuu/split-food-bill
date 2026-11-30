@@ -148,7 +148,8 @@ pnpm dev:web
 2. Create/configure its bot and obtain a bot token. Under Bot → Privileged Gateway Intents, enable **Server Members Intent** (`GUILD_MEMBERS`); approval may be required for eligible verified apps. Listing guild members requires this intent even though this app uses REST rather than a persistent Gateway connection. See [List Guild Members](https://docs.discord.com/developers/resources/guild#list-guild-members).
 3. Install the bot into the intended server with the `bot` scope. The bot needs access to the server member list and permission to send DMs to the recipients. No Administrator or Message Content intent is required by this implementation. Recipient privacy settings may still prevent DMs.
 4. Under OAuth2, add exactly `https://YOUR-WORKER-HOST/auth/callback` as a redirect URI. The Worker requests user scopes `identify email`; it never uses email as identity. See [Discord OAuth2](https://docs.discord.com/developers/topics/oauth2).
-5. Enable Discord Developer Mode and copy the intended administrators' numeric user IDs. Set them in `DISCORD_ADMIN_IDS` as a comma-separated list. Optionally restrict server discovery with comma-separated `DISCORD_GUILD_IDS`.
+5. Under General Information, copy the application's **Public Key** into the `DISCORD_PUBLIC_KEY` secret and set **Interactions Endpoint URL** to `https://YOUR-WORKER-HOST/discord/interactions`. After deploying the Worker, register slash commands (`/balance`) with `pnpm discord:register-commands` (or `--guild <guildId>` for immediate testing in a single server).
+6. Enable Discord Developer Mode and copy the intended administrators' numeric user IDs. Set them in `DISCORD_ADMIN_IDS` as a comma-separated list. Optionally restrict server discovery with comma-separated `DISCORD_GUILD_IDS`.
 
 Groups link to a Discord server (called a guild in the API). Server discovery lists servers the bot has joined, optionally restricted by `DISCORD_GUILD_IDS`. Member sync paginates that server’s member list and excludes bots and incomplete memberships. Channel visibility and channel-specific overwrites do not determine group membership.
 
@@ -195,7 +196,7 @@ Authenticate the CLI without deploying:
 pnpm exec wrangler login
 ```
 
-Prepare `.dev.vars.production.json` locally with these keys: `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_ADMIN_IDS`, and optional `DISCORD_GUILD_IDS`. This filename is ignored by the repository's `.dev.vars.*` rule. Copy `client_email` and `private_key` from the downloaded service-account JSON. The private key accepts PEM newlines or escaped `\n` characters; use a JSON serializer when copying a multiline key. Admin/server ID values are comma-separated numeric Discord IDs.
+Prepare `.dev.vars.production.json` locally with these keys: `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_ADMIN_IDS`, and optional `DISCORD_GUILD_IDS`. This filename is ignored by the repository's `.dev.vars.*` rule. Copy `client_email` and `private_key` from the downloaded service-account JSON. The private key accepts PEM newlines or escaped `\n` characters; use a JSON serializer when copying a multiline key. Admin/server ID values are comma-separated numeric Discord IDs.
 
 Keep service-account JSON, OAuth secrets and bot tokens out of Git and frontend environment variables. Do not use `wrangler secret put` as a preparation-only command: it creates and immediately deploys a Worker version. The deployment below uploads secrets and code together. See [Cloudflare secrets documentation](https://developers.cloudflare.com/workers/configuration/secrets/).
 
@@ -246,6 +247,7 @@ All `/api/*` routes require `Authorization: Bearer <Firebase ID token>`. Inputs 
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `GET /health`, `GET /config`                                     | Public configuration/health                                               |
 | `GET /auth/discord`, `GET /auth/callback`, `POST /auth/exchange` | OAuth flow; state/handoff constraints apply                               |
+| `POST /discord/interactions`                                     | Discord Interactions webhook verified with Ed25519 (`DISCORD_PUBLIC_KEY`) |
 | `GET/POST /auth/mock`                                            | Loopback local environment only                                           |
 | `GET /api/session`                                               | Signed-in global user; returns active groups and selection                |
 | `POST /api/groups`                                               | Global admin; body `{name, discordGuildId}`                               |
