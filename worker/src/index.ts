@@ -95,9 +95,10 @@ async function route(request: Request, env: Env, store: DataStore): Promise<Resp
 	const state = url.pathname.match(/^\/api\/groups\/([\w-]+)\/state$/);
 	if (state && request.method === 'GET') {
 		const since = url.searchParams.get('since');
+		const delta = url.searchParams.get('delta') === '1';
 		if (since !== null && !/^\d{1,15}$/.test(since)) throw new DomainError('Phiên bản không hợp lệ.', 400);
 		return Response.json(
-			await loadGroup(store, state[1], user.id, since === null ? undefined : Number(since))
+			await loadGroup(store, state[1], user.id, since === null ? undefined : Number(since), { delta })
 		);
 	}
 	const imageUpload = url.pathname.match(/^\/api\/groups\/([\w-]+)\/images$/);
@@ -244,6 +245,7 @@ export default {
 			headers.set('vary', 'Origin');
 			headers.set('access-control-allow-headers', 'Authorization, Content-Type');
 			headers.set('access-control-allow-methods', 'GET, POST, OPTIONS');
+			headers.set('access-control-max-age', '86400');
 			headers.set('access-control-expose-headers', 'Retry-After');
 		}
 		return new Response(response.body, { status: response.status, headers });

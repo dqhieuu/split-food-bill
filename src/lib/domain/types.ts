@@ -144,6 +144,13 @@ export const collectionKeys: CollectionKey[] = [
 	'archives',
 	'audit'
 ];
+export type GroupDeltaChanges = {
+	[K in CollectionKey]?: AppState[K];
+};
+export type GroupDelta = {
+	version: number;
+	changes: GroupDeltaChanges;
+};
 export type SettlementPlan = {
 	version: number;
 	hub: string;

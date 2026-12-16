@@ -1,9 +1,13 @@
-import { applyCommand, DomainError } from '../../src/lib/domain/ledger';
+import { applyCommand, compactBillMemberNames, DomainError } from '../../src/lib/domain/ledger';
 import {
 	collectionKeys,
 	type AppState,
+	type Bill,
+	type CollectionKey,
 	type GlobalUser,
 	type Group,
+	type GroupDelta,
+	type GroupDeltaChanges,
 	type GroupSummary,
 	type Member
 } from '../../src/lib/domain/types';
@@ -73,23 +77,79 @@ export async function session(store: Store, user: GlobalUser) {
 		selectedGroupId: groups.find((group) => group.id === user.lastActiveGroupId)?.id ?? groups[0]?.id ?? null
 	};
 }
+const MAX_DELTA_STEPS = 50;
+
+function compactStateBills(state: AppState): AppState {
+	return { ...state, bills: state.bills.map(compactBillMemberNames) };
+}
+
 async function readGroupState(store: Store, groupId: string, uid: string, transaction: string) {
 	const { group } = await requireGroup(store, groupId, uid, false, transaction);
 	const state = { version: group.version } as AppState;
-	for (const key of collectionKeys)
-		(state[key] as unknown[]) = await store.list(`groups/${groupId}/${key}`, transaction);
+	const entries = await Promise.all(
+		collectionKeys.map((key) => store.list(`groups/${groupId}/${key}`, transaction))
+	);
+	collectionKeys.forEach((key, index) => {
+		(state[key] as unknown[]) = entries[index];
+	});
 	return { group, state };
 }
 /** A poll that already holds `knownVersion` costs two document reads instead of the whole group. */
-export async function loadGroup(store: Store, groupId: string, uid: string, knownVersion?: number) {
+export async function loadGroup(
+	store: Store,
+	groupId: string,
+	uid: string,
+	knownVersion?: number,
+	options: { delta?: boolean } = {}
+) {
 	if (knownVersion !== undefined) {
 		const { group } = await requireGroup(store, groupId, uid);
 		if (group.version === knownVersion) return { unchanged: true as const, group, actor: uid };
+		if (options.delta && group.version > knownVersion && group.version - knownVersion <= MAX_DELTA_STEPS) {
+			const deltaCount = group.version - knownVersion;
+			const deltaPaths = Array.from(
+				{ length: deltaCount },
+				(_, index) => `groups/${groupId}/deltas/${knownVersion + 1 + index}`
+			);
+			const deltaMap = await store.getMany<GroupDelta>(deltaPaths);
+			if (deltaPaths.every((path, index) => deltaMap.get(path)?.version === knownVersion + 1 + index)) {
+				const changes: GroupDeltaChanges = {};
+				const merged = new Map<CollectionKey, Map<string, { id: string }>>();
+				for (const path of deltaPaths) {
+					const delta = deltaMap.get(path)!;
+					for (const key of collectionKeys) {
+						const entries = delta.changes?.[key];
+						if (!entries?.length) continue;
+						let map = merged.get(key);
+						if (!map) {
+							map = new Map();
+							merged.set(key, map);
+						}
+						for (const entry of entries as { id: string }[]) map.set(entry.id, entry);
+					}
+				}
+				for (const [key, map] of merged)
+					changes[key] = Array.from(map.values()).map((entry) =>
+						key === 'bills' ? compactBillMemberNames(entry as Bill) : entry
+					) as never;
+				return {
+					delta: true as const,
+					fromVersion: knownVersion,
+					group,
+					actor: uid,
+					changes
+				};
+			}
+		}
 	}
-	return store.transaction(async (tx) => ({
-		...(await readGroupState(store, groupId, uid, tx)),
-		actor: uid
-	}));
+	return store.transaction(async (tx) => {
+		const loaded = await readGroupState(store, groupId, uid, tx);
+		return {
+			group: loaded.group,
+			state: compactStateBills(loaded.state),
+			actor: uid
+		};
+	});
 }
 export async function groupCommand(
 	store: Store,
@@ -121,16 +181,33 @@ export async function groupCommand(
 				throw new DomainError('Tệp nhập phải dùng ID Discord của thành viên đã có trong nhóm.', 400);
 		}
 		const result = applyCommand(state, uid, command, input);
+		const changes: GroupDeltaChanges = {};
 		for (const key of collectionKeys) {
 			const originals = new Map(before[key].map((entry) => [entry.id, JSON.stringify(entry)]));
+			const updated: unknown[] = [];
 			for (const entry of state[key])
-				if (originals.get(entry.id) !== JSON.stringify(entry))
+				if (originals.get(entry.id) !== JSON.stringify(entry)) {
 					writes.push(store.write(`groups/${groupId}/${key}/${entry.id}`, entry));
+					updated.push(entry);
+				}
+			if (updated.length) changes[key] = updated as never;
 		}
 		writes.push(store.write(`groups/${groupId}`, { ...group, version: state.version }));
+		if (state.version > group.version)
+			writes.push(
+				store.write(`groups/${groupId}/deltas/${state.version}`, {
+					version: state.version,
+					changes
+				})
+			);
 		if (writes.length > 450)
 			throw new DomainError('Thao tác có quá nhiều bản ghi. Hãy chia thành các lô nhỏ hơn.', 400);
-		return { state, result, actor: uid, group: { ...group, version: state.version } };
+		return {
+			state: compactStateBills(state),
+			result,
+			actor: uid,
+			group: { ...group, version: state.version }
+		};
 	});
 }
 export async function createGroup(store: Store, user: GlobalUser, env: Env, name: string, guildId: string) {
@@ -216,15 +293,19 @@ export async function configureGroup(
 			writes.push(store.write(`discordGuilds/${guildId}`, { guildId, groupId }, !destination));
 		}
 		const updated = { ...group, name, discordGuildId: guildId, version: group.version + 1 };
-		const id = crypto.randomUUID();
+		const audit = {
+			id: crypto.randomUUID(),
+			actor: uid,
+			action: 'configureGroup',
+			reference: groupId,
+			date: new Date().toISOString()
+		};
 		writes.push(
 			store.write(`groups/${groupId}`, updated),
-			store.write(`groups/${groupId}/audit/${id}`, {
-				id,
-				actor: uid,
-				action: 'configureGroup',
-				reference: groupId,
-				date: new Date().toISOString()
+			store.write(`groups/${groupId}/audit/${audit.id}`, audit),
+			store.write(`groups/${groupId}/deltas/${updated.version}`, {
+				version: updated.version,
+				changes: { audit: [audit] }
 			})
 		);
 		return updated;
@@ -246,22 +327,35 @@ export async function syncMembers(store: Store, env: Env, groupId: string, user:
 			profiles.map((profile) => `users/${userId(profile.id)}`),
 			tx
 		);
+		const addedMembers: Member[] = [];
 		for (const profile of profiles) {
 			const uid = userId(profile.id);
 			const member = existingMembers.get(`groups/${groupId}/members/${uid}`);
 			const globalUser = existingUsers.get(`users/${uid}`);
-			if (!member) writes.push(store.write(`groups/${groupId}/members/${uid}`, groupMember(profile, env)));
+			if (!member) {
+				const created = groupMember(profile, env);
+				addedMembers.push(created);
+				writes.push(store.write(`groups/${groupId}/members/${uid}`, created));
+			}
 			if (!globalUser) writes.push(store.write(`users/${uid}`, profileUser(profile, null, env)));
 		}
-		writes.push(store.write(`groups/${groupId}`, { ...current, version: current.version + 1 }));
-		const id = crypto.randomUUID();
+		const version = current.version + 1;
+		const audit = {
+			id: crypto.randomUUID(),
+			actor: user.id,
+			action: 'syncDiscordMembers',
+			reference: groupId,
+			date: new Date().toISOString()
+		};
 		writes.push(
-			store.write(`groups/${groupId}/audit/${id}`, {
-				id,
-				actor: user.id,
-				action: 'syncDiscordMembers',
-				reference: groupId,
-				date: new Date().toISOString()
+			store.write(`groups/${groupId}`, { ...current, version }),
+			store.write(`groups/${groupId}/audit/${audit.id}`, audit),
+			store.write(`groups/${groupId}/deltas/${version}`, {
+				version,
+				changes: {
+					...(addedMembers.length ? { members: addedMembers } : {}),
+					audit: [audit]
+				}
 			})
 		);
 	});

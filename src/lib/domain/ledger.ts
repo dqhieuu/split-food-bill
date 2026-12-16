@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import type { AppState, Bill, LedgerEntry, Member, SettlementPlan } from './types';
+import {
+	collectionKeys,
+	type AppState,
+	type Bill,
+	type CollectionKey,
+	type GroupDeltaChanges,
+	type LedgerEntry,
+	type Member,
+	type SettlementPlan
+} from './types';
 import { importEntrySchema } from './import';
 import { resolveBank } from './qr';
 
@@ -300,7 +309,11 @@ export function applyCommand(
 			createdAt: now,
 			organizer: payerId,
 			creator: actor,
-			memberNames: Object.fromEntries(state.members.map((m) => [m.id, m.name])),
+			memberNames: participantMemberNames(state.members, [
+				payerId,
+				actor,
+				...data.lines.map((line) => line.memberId)
+			]),
 			total: data.lines.reduce((s, l) => s + l.amount, 0),
 			lines: data.lines.map((l) => ({ ...l, description: l.description || data.description }))
 		};
@@ -565,4 +578,56 @@ export function applyCommand(
 	state.audit.push({ id: crypto.randomUUID(), actor, action: command, date: now, reference });
 	state.version++;
 	return { reference };
+}
+
+export function participantMemberNames(
+	members: Pick<Member, 'id' | 'name'>[],
+	participantIds: Iterable<string | undefined>
+): Record<string, string> {
+	const wanted = new Set<string>();
+	for (const id of participantIds) if (id) wanted.add(id);
+	const names: Record<string, string> = {};
+	for (const member of members) if (wanted.has(member.id)) names[member.id] = member.name;
+	return names;
+}
+
+export function compactBillMemberNames(bill: Bill): Bill {
+	const existing = bill.memberNames;
+	if (!existing) return bill;
+	const wanted = new Set<string>([
+		bill.organizer,
+		...(bill.creator ? [bill.creator] : []),
+		...(bill.undoneBy ? [bill.undoneBy] : []),
+		...bill.lines.map((line) => line.memberId)
+	]);
+	let needsCompact = false;
+	const compacted: Record<string, string> = {};
+	for (const [id, name] of Object.entries(existing)) {
+		if (wanted.has(id)) compacted[id] = name;
+		else needsCompact = true;
+	}
+	return needsCompact ? { ...bill, memberNames: compacted } : bill;
+}
+
+function mergeCollection<T extends { id: string }>(current: T[], updates: T[] | undefined): T[] {
+	if (!updates?.length) return current;
+	const byId = new Map(updates.map((entry) => [entry.id, entry]));
+	const next = current.map((entry) => byId.get(entry.id) ?? entry);
+	const seen = new Set(current.map((entry) => entry.id));
+	for (const entry of updates) if (!seen.has(entry.id)) next.push(entry);
+	return next;
+}
+
+export function applyGroupDelta(
+	state: AppState,
+	nextVersion: number,
+	changes: GroupDeltaChanges
+): AppState {
+	const next = { version: nextVersion } as AppState;
+	for (const key of collectionKeys as CollectionKey[])
+		(next[key] as unknown[]) = mergeCollection(
+			state[key] as { id: string }[],
+			changes[key] as { id: string }[] | undefined
+		);
+	return next;
 }

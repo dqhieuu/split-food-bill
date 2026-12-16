@@ -30,15 +30,10 @@
 	import MemberProfileDialog from '$lib/components/MemberProfileDialog.svelte';
 	import DatabaseReset from '$lib/components/DatabaseReset.svelte';
 	import Overview from '$lib/components/views/Overview.svelte';
-	import BillComposer from '$lib/components/views/BillComposer.svelte';
 	import Balances from '$lib/components/views/Balances.svelte';
-	import Activity from '$lib/components/views/Activity.svelte';
-	import Management from '$lib/components/views/Management.svelte';
-	import DebtMatrix from '$lib/components/views/DebtMatrix.svelte';
-	import Leaderboard from '$lib/components/views/Leaderboard.svelte';
-	import Groups from '$lib/components/views/Groups.svelte';
 	import { Switch } from '$lib/components/ui/switch';
 	import {
+		apiBase,
 		fetchState,
 		initializeAuth,
 		beginDiscordLogin,
@@ -50,6 +45,7 @@
 		sendCommand
 	} from '$lib/client/api';
 	import { createActiveGroupSession, GroupSessionChanged } from '$lib/client/active-group-session';
+	import { createIndexedDbGroupCache } from '$lib/client/group-cache';
 	import {
 		initPreferences,
 		isTestEnv,
@@ -59,6 +55,25 @@
 	} from '$lib/client/preferences.svelte';
 	import type { SettlementFlowUpdate } from '$lib/domain/types';
 	const loadBalancesDebug = isTestEnv ? () => import('$lib/components/views/BalancesDebug.svelte') : null;
+	// Lazy-load secondary views (especially Leaderboard/three and BillComposer/mathjs) out of the initial chunk.
+	const viewLoaders: Record<string, () => Promise<{ default: any }>> = {
+		'/new-bill': () => import('$lib/components/views/BillComposer.svelte'),
+		'/activity': () => import('$lib/components/views/Activity.svelte'),
+		'/members': () => import('$lib/components/views/Management.svelte'),
+		'/matrix': () => import('$lib/components/views/DebtMatrix.svelte'),
+		'/leaderboard': () => import('$lib/components/views/Leaderboard.svelte'),
+		'/groups': () => import('$lib/components/views/Groups.svelte')
+	};
+	let loadedViews = $state<Record<string, any>>({});
+	function ensureView(path: string) {
+		if (loadedViews[path]) return Promise.resolve(loadedViews[path]);
+		const loader = viewLoaders[path];
+		if (!loader) return Promise.resolve(null);
+		return loader().then((module) => {
+			loadedViews = { ...loadedViews, [path]: module.default };
+			return module.default;
+		});
+	}
 	const groupSession = createActiveGroupSession(
 		{
 			initializeAuth,
@@ -70,7 +85,8 @@
 			saveDiscordNotificationPreference,
 			saveSettlementFlowPreference
 		},
-		() => page.url.searchParams.get('group')
+		() => page.url.searchParams.get('group'),
+		createIndexedDbGroupCache(apiBase())
 	);
 	const sessionData = $derived($groupSession.session);
 	const appState = $derived($groupSession.active?.state ?? null);
@@ -182,6 +198,7 @@
 		cameraBusy = true;
 		mobileMenu = false;
 		try {
+			await ensureView('/new-bill');
 			await goto('/new-bill', { replace: true });
 			await tick();
 			if (context.groupId !== selectedGroupId || context.actor !== actor || !currentMember?.active) return;
@@ -208,6 +225,10 @@
 			accountOpen = false;
 			profileOpen = false;
 		}
+	});
+	$effect(() => {
+		const target = !appState && sessionData ? '/groups' : section;
+		if (!loadedViews[target] && viewLoaders[target]) void ensureView(target);
 	});
 	const activeCommand = $derived($groupSession.active?.command);
 	const run = $derived.by(() => {
@@ -399,14 +420,22 @@
 						<Button onclick={groupSession.initialize}><RefreshCw size={16} /> Kết nối lại</Button>
 					</div>
 				{:else if sessionData && (section === '/groups' || !appState)}
-					<Groups
-						session={sessionData}
-						onReset={() => (resetOpen = true)}
-						onConfigure={groupSession.configure}
-						onSelect={async (id) => {
-							if (await changeGroup(id)) await goto('/', { replace: true });
-						}}
-					/>
+					{@const GroupsView = loadedViews['/groups']}
+					{#if GroupsView}
+						<GroupsView
+							session={sessionData}
+							onReset={() => (resetOpen = true)}
+							onConfigure={groupSession.configure}
+							onSelect={async (id: string) => {
+								if (await changeGroup(id)) await goto('/', { replace: true });
+							}}
+						/>
+					{:else}
+						<div class="loading-panel">
+							<h1>Đang tải…</h1>
+							<LoaderCircle class="spin" size={22} />
+						</div>
+					{/if}
 				{:else if appState && currentMember}
 					{#key selectedGroupId + actor}
 						{#if section === '/overview'}<Overview
@@ -416,19 +445,27 @@
 								{busy}
 								groupId={selectedGroupId}
 							/>
-						{:else if section === '/new-bill'}{#key actor}<BillComposer
-									bind:this={billComposer}
-									{appState}
-									{actor}
-									{run}
-									{busy}
-									groupId={selectedGroupId}
-									aiEnabled={!!group?.aiEnabled}
-									groupName={group?.name ?? ''}
-									discordNotificationPreference={sessionData?.user.preferences?.discordBillNotifications ??
-										true}
-									onDiscordNotificationPreferenceChange={groupSession.changeDiscordNotificationPreference}
-								/>{/key}
+						{:else if section === '/new-bill'}
+							{@const BillComposerView = loadedViews['/new-bill']}
+							{#if BillComposerView}{#key actor}<BillComposerView
+										bind:this={billComposer}
+										{appState}
+										{actor}
+										{run}
+										{busy}
+										groupId={selectedGroupId}
+										aiEnabled={!!group?.aiEnabled}
+										groupName={group?.name ?? ''}
+										discordNotificationPreference={sessionData?.user.preferences?.discordBillNotifications ??
+											true}
+										onDiscordNotificationPreferenceChange={groupSession.changeDiscordNotificationPreference}
+									/>{/key}
+							{:else}
+								<div class="loading-panel">
+									<h1>Đang tải…</h1>
+									<LoaderCircle class="spin" size={22} />
+								</div>
+							{/if}
 						{:else if section === '/balances'}
 							{@const balanceProps = {
 								appState,
@@ -451,20 +488,46 @@
 							{:else}
 								<Balances {...balanceProps} />
 							{/if}
-						{:else if section === '/activity'}<Activity
-								{appState}
-								{actor}
-								{run}
-								{busy}
-								groupId={selectedGroupId}
-							/>
-						{:else if section === '/members'}<Management {appState} {actor} {run} {busy} />
-						{:else if section === '/matrix'}<DebtMatrix {appState} {actor} {run} {busy} />
-						{:else if section === '/leaderboard'}<Leaderboard
-								{appState}
-								{actor}
-								groupName={group?.name ?? ''}
-							/>
+						{:else if section === '/activity'}
+							{@const ActivityView = loadedViews['/activity']}
+							{#if ActivityView}
+								<ActivityView {appState} {actor} {run} {busy} groupId={selectedGroupId} />
+							{:else}
+								<div class="loading-panel">
+									<h1>Đang tải…</h1>
+									<LoaderCircle class="spin" size={22} />
+								</div>
+							{/if}
+						{:else if section === '/members'}
+							{@const ManagementView = loadedViews['/members']}
+							{#if ManagementView}
+								<ManagementView {appState} {actor} {run} {busy} />
+							{:else}
+								<div class="loading-panel">
+									<h1>Đang tải…</h1>
+									<LoaderCircle class="spin" size={22} />
+								</div>
+							{/if}
+						{:else if section === '/matrix'}
+							{@const DebtMatrixView = loadedViews['/matrix']}
+							{#if DebtMatrixView}
+								<DebtMatrixView {appState} {actor} {run} {busy} />
+							{:else}
+								<div class="loading-panel">
+									<h1>Đang tải…</h1>
+									<LoaderCircle class="spin" size={22} />
+								</div>
+							{/if}
+						{:else if section === '/leaderboard'}
+							{@const LeaderboardView = loadedViews['/leaderboard']}
+							{#if LeaderboardView}
+								<LeaderboardView {appState} {actor} groupName={group?.name ?? ''} />
+							{:else}
+								<div class="loading-panel">
+									<h1>Đang tải…</h1>
+									<LoaderCircle class="spin" size={22} />
+								</div>
+							{/if}
 						{:else}<div class="empty-state">
 								<h1>Không tìm thấy trang</h1>
 								<Button href="/overview">Về tổng quan</Button>

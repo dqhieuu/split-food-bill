@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createActiveGroupSession, GroupSessionChanged } from '../../src/lib/client/active-group-session';
 import { ApiError } from '../../src/lib/client/api-error';
 import type { GroupState } from '../../src/lib/client/api';
+import type { GroupStateCache } from '../../src/lib/client/group-cache';
 import { createDemoState } from '../../src/lib/domain/seed';
 import type { AppState, GroupSummary, Receipt, Session } from '../../src/lib/domain/types';
 
@@ -49,7 +50,7 @@ function groupState(group: GroupSummary, fields: Partial<AppState> = {}): GroupS
 	};
 }
 
-function setup(link: string | null = null) {
+function setup(link: string | null = null, cache?: GroupStateCache | null) {
 	const fetchState = vi.fn<(groupId: string, since?: number) => Promise<StateReply>>(async (groupId) =>
 		groupState(groupId === lunch.id ? lunch : dinner)
 	);
@@ -71,7 +72,7 @@ function setup(link: string | null = null) {
 		saveDiscordNotificationPreference: vi.fn<SessionApi['saveDiscordNotificationPreference']>(),
 		saveSettlementFlowPreference: vi.fn<SessionApi['saveSettlementFlowPreference']>()
 	};
-	const session = createActiveGroupSession(api, () => link);
+	const session = createActiveGroupSession(api, () => link, cache);
 	return { session, api, fetchState, snapshot: () => get(session) };
 }
 
@@ -113,15 +114,18 @@ describe('active group session', () => {
 
 	it('accepts a same-version delivery update and discards an older queued response', async () => {
 		const { session, fetchState, snapshot } = setup();
-		fetchState.mockResolvedValueOnce(groupState(lunch, { receipts: [receipt] }));
+		const activeReceipt = { ...receipt, createdAt: new Date().toISOString() };
+		fetchState.mockResolvedValueOnce(groupState(lunch, { receipts: [activeReceipt] }));
 		await session.initialize();
 		const late = Promise.withResolvers<StateReply>();
 		fetchState.mockReturnValueOnce(late.promise);
 		const polling = session.refresh();
-		fetchState.mockResolvedValueOnce(groupState(lunch, { receipts: [{ ...receipt, status: 'sent' }] }));
+		fetchState.mockResolvedValueOnce(
+			groupState(lunch, { receipts: [{ ...activeReceipt, status: 'sent' }] })
+		);
 		await session.refresh();
 		expect(fetchState).toHaveBeenLastCalledWith(lunch.id, undefined);
-		late.resolve(groupState(lunch, { receipts: [receipt] }));
+		late.resolve(groupState(lunch, { receipts: [activeReceipt] }));
 		await polling;
 		expect(snapshot().active!.state.receipts[0].status).toBe('sent');
 
@@ -129,6 +133,16 @@ describe('active group session', () => {
 		await session.refresh();
 		expect(fetchState).toHaveBeenLastCalledWith(lunch.id, lunch.version);
 		expect(snapshot().active!.state.receipts[0].status).toBe('sent');
+	});
+
+	it('ignores stale stuck sending receipts so periodic polling still uses since version', async () => {
+		const { session, fetchState } = setup();
+		const stuckReceipt = { ...receipt, status: 'sending' as const, createdAt: '2026-10-27T19:44:51.986Z' };
+		fetchState.mockResolvedValueOnce(groupState(lunch, { receipts: [stuckReceipt] }));
+		await session.initialize();
+		fetchState.mockResolvedValueOnce({ unchanged: true, group: lunch, actor: user.id });
+		await session.refresh();
+		expect(fetchState).toHaveBeenLastCalledWith(lunch.id, lunch.version);
 	});
 
 	it('invalidates both in-flight commands and commands retained by a previous view', async () => {
@@ -158,7 +172,7 @@ describe('active group session', () => {
 		late.resolve(groupState(lunch));
 		await polling;
 		expect(api.logout).toHaveBeenCalledOnce();
-		expect(api.selectGroup).toHaveBeenCalledExactlyOnceWith(lunch.id);
+		expect(api.selectGroup).not.toHaveBeenCalled();
 		expect(snapshot()).toMatchObject({ session: null, active: null, loading: false, busy: false });
 	});
 
@@ -174,7 +188,7 @@ describe('active group session', () => {
 			error: 'Bạn chưa được kích hoạt trong nhóm của liên kết này.',
 			session: { groups: [dinner] }
 		});
-		expect(api.selectGroup).toHaveBeenCalledExactlyOnceWith(lunch.id);
+		expect(api.selectGroup).not.toHaveBeenCalled();
 	});
 
 	it.each([dinner, null])('recovers an ordinary session to %j after revocation', async (fallback) => {
@@ -227,12 +241,82 @@ describe('active group session', () => {
 		await vi.waitFor(() => expect(api.selectGroup).toHaveBeenLastCalledWith(dinner.id));
 		const second = session.select(lunch.id);
 		await vi.waitFor(() => expect(api.getSession).toHaveBeenCalledTimes(3));
-		expect(api.selectGroup).toHaveBeenCalledTimes(2);
+		expect(api.selectGroup).toHaveBeenCalledTimes(1);
 		pendingWrite.resolve({ ok: true });
 		await expect(first).resolves.toBe(false);
 		await expect(second).resolves.toBe(true);
-		expect(api.selectGroup.mock.calls).toEqual([[lunch.id], [dinner.id], [lunch.id]]);
+		expect(api.selectGroup.mock.calls).toEqual([[dinner.id], [lunch.id]]);
 		expect(fetchState.mock.calls).toEqual([[lunch.id], [lunch.id]]);
 		expect(snapshot().active?.group).toEqual(lunch);
+	});
+
+	it('hydrates immediately from cache and catches up via version delta', async () => {
+		const cachedGroup = { ...lunch, version: 6 };
+		const cached = groupState(cachedGroup);
+		const write = vi.fn<GroupStateCache['write']>().mockResolvedValue(undefined);
+		const cache: GroupStateCache = {
+			read: vi.fn<GroupStateCache['read']>().mockResolvedValue(cached),
+			write,
+			remove: vi.fn<GroupStateCache['remove']>().mockResolvedValue(undefined)
+		};
+		const { session, fetchState, snapshot } = setup(null, cache);
+		const pendingDelta = Promise.withResolvers<StateReply>();
+		fetchState.mockReturnValueOnce(pendingDelta.promise);
+		const init = session.initialize();
+		await vi.waitFor(() => expect(snapshot().active?.state.version).toBe(6));
+		expect(snapshot().loading).toBe(false);
+		expect(fetchState).toHaveBeenCalledWith(lunch.id, 6);
+
+		const newAudit = {
+			id: 'audit-delta-1',
+			actor: user.id,
+			action: 'createBill',
+			date,
+			reference: 'bill-7'
+		};
+		pendingDelta.resolve({
+			delta: true,
+			fromVersion: 6,
+			group: lunch,
+			actor: user.id,
+			changes: { audit: [newAudit] }
+		});
+		await init;
+		expect(snapshot().active?.state.version).toBe(7);
+		expect(snapshot().active?.state.audit.some((entry) => entry.id === 'audit-delta-1')).toBe(true);
+		expect(write).toHaveBeenCalledWith(
+			expect.objectContaining({
+				actor: user.id,
+				group: lunch,
+				state: expect.objectContaining({ version: 7 })
+			})
+		);
+	});
+
+	it('applies delta patches on refresh without downloading full state', async () => {
+		const initial = groupState({ ...lunch, version: 7 });
+		const nextGroup = { ...lunch, version: 8 };
+		const { session, fetchState, snapshot } = setup();
+		fetchState.mockResolvedValueOnce(initial);
+		await session.initialize();
+
+		const addedAudit = {
+			id: 'audit-8',
+			actor: user.id,
+			action: 'settleDebts',
+			date,
+			reference: 'settle-8'
+		};
+		fetchState.mockResolvedValueOnce({
+			delta: true,
+			fromVersion: 7,
+			group: nextGroup,
+			actor: user.id,
+			changes: { audit: [addedAudit] }
+		});
+		await session.refresh();
+		expect(fetchState).toHaveBeenLastCalledWith(lunch.id, 7);
+		expect(snapshot().active?.state.version).toBe(8);
+		expect(snapshot().active?.state.audit.some((entry) => entry.id === 'audit-8')).toBe(true);
 	});
 });

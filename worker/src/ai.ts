@@ -90,15 +90,19 @@ export async function saveAiSettings(
 			);
 		else writes.push(store.delete(settingsPath(groupId)));
 		const updated = { ...group, aiEnabled, version: group.version + 1 };
-		const id = crypto.randomUUID();
+		const audit = {
+			id: crypto.randomUUID(),
+			actor: uid,
+			action: 'saveAiSettings',
+			reference: groupId,
+			date: new Date().toISOString()
+		};
 		writes.push(
 			store.write(`groups/${groupId}`, updated),
-			store.write(`groups/${groupId}/audit/${id}`, {
-				id,
-				actor: uid,
-				action: 'saveAiSettings',
-				reference: groupId,
-				date: new Date().toISOString()
+			store.write(`groups/${groupId}/audit/${audit.id}`, audit),
+			store.write(`groups/${groupId}/deltas/${updated.version}`, {
+				version: updated.version,
+				changes: { audit: [audit] }
 			})
 		);
 		return updated;

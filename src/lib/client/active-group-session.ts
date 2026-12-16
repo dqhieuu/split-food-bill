@@ -1,13 +1,16 @@
 import { writable } from 'svelte/store';
+import { applyGroupDelta } from '../domain/ledger';
 import {
 	updateSettlementFlowPreference,
 	type AppState,
 	type Group,
+	type Receipt,
 	type Session,
 	type SettlementFlowUpdate
 } from '../domain/types';
-import type { GroupState } from './api';
+import type { GroupState, GroupStateReply } from './api';
 import { ApiError } from './api-error';
+import type { GroupStateCache } from './group-cache';
 
 type SessionApi = Pick<
 	typeof import('./api'),
@@ -35,6 +38,15 @@ type GroupContext = {
 };
 
 const deniedLink = 'Bạn chưa được kích hoạt trong nhóm của liên kết này.';
+const RECENT_DELIVERY_MS = 10 * 60 * 1000;
+
+function hasActiveDelivery(receipts: Receipt[], now = Date.now()) {
+	return receipts.some((receipt) => {
+		if (!['queued', 'sending'].includes(receipt.status)) return false;
+		const createdAt = Date.parse(receipt.createdAt);
+		return Number.isFinite(createdAt) && now - createdAt < RECENT_DELIVERY_MS;
+	});
+}
 
 export class GroupSessionChanged extends Error {
 	constructor() {
@@ -42,11 +54,16 @@ export class GroupSessionChanged extends Error {
 	}
 }
 
-export function createActiveGroupSession(api: SessionApi, requestedGroup: () => string | null) {
+export function createActiveGroupSession(
+	api: SessionApi,
+	requestedGroup: () => string | null,
+	cache?: GroupStateCache | null
+) {
 	let snapshot: Snapshot = { session: null, active: null, loading: true, busy: false, error: '' };
 	const store = writable(snapshot);
 	let context: GroupContext = { selecting: false, commands: 0, issued: 0, applied: 0 };
 	let account = 0;
+	let persistedGroupId: string | null = null;
 	let selectionWrites = Promise.resolve();
 	let preferenceWrites = Promise.resolve();
 
@@ -89,12 +106,50 @@ export function createActiveGroupSession(api: SessionApi, requestedGroup: () => 
 		});
 	}
 
+	async function resolveStateReply(
+		groupId: string,
+		reply: GroupStateReply,
+		baseState?: AppState
+	): Promise<GroupState | null> {
+		if ('unchanged' in reply) {
+			if (!baseState) return null;
+			return { group: reply.group, actor: reply.actor, state: baseState };
+		}
+		if ('delta' in reply) {
+			if (baseState && reply.fromVersion === baseState.version)
+				return {
+					group: reply.group,
+					actor: reply.actor,
+					state: applyGroupDelta(baseState, reply.group.version, reply.changes)
+				};
+			return api.fetchState(groupId);
+		}
+		return reply;
+	}
+
+	function publishActive(current: GroupContext, session: Session, active: GroupState) {
+		const latest = withGroup(snapshot.session ?? session, active.group);
+		const group = latest.groups.find((entry) => entry.id === active.group.id) ?? active.group;
+		// Keep commands bound to the selection that supplied the view's data.
+		publish({
+			active: {
+				...active,
+				group,
+				command: (command, input) => send(active.group.id, command, input, current)
+			},
+			session: { ...latest, selectedGroupId: active.group.id },
+			loading: false
+		});
+	}
+
 	async function loadGroup(current: GroupContext, explicitId: string | null, isLink = false) {
 		try {
 			await preferenceWrites;
 			if (current !== context) return false;
 			const session = await api.getSession();
 			if (current !== context) return false;
+			if (persistedGroupId === null || snapshot.session?.user.id !== session.user.id)
+				persistedGroupId = session.selectedGroupId;
 			const groupId = explicitId ?? session.selectedGroupId;
 			if (snapshot.session && snapshot.session.user.id !== session.user.id) {
 				account++;
@@ -105,27 +160,43 @@ export function createActiveGroupSession(api: SessionApi, requestedGroup: () => 
 				publish({ active: null });
 				return false;
 			}
-			// The Worker remembers selection. Finish an earlier write before persisting a newer choice.
-			const write = selectionWrites.then(async () => {
-				if (current === context) await api.selectGroup(groupId);
-			});
-			selectionWrites = write.catch(() => {});
-			await write;
+			const cached = cache ? await cache.read(session.user.id, groupId) : null;
 			if (current !== context) return false;
-			const active = await api.fetchState(groupId);
+			if (cached && cached.group.id === groupId && cached.actor === session.user.id)
+				publishActive(current, snapshot.session ?? session, cached);
+			if (groupId !== persistedGroupId) {
+				persistedGroupId = groupId;
+				// The Worker remembers selection. Finish an earlier write before persisting a newer choice.
+				const write = selectionWrites.then(async () => {
+					if (current === context) await api.selectGroup(groupId);
+				});
+				selectionWrites = write.catch(() => {
+					persistedGroupId = null;
+				});
+				await write;
+				if (current !== context) return false;
+			}
+			const knownVersion =
+				cached && !hasActiveDelivery(cached.state.receipts) ? cached.state.version : undefined;
+			const reply =
+				knownVersion !== undefined
+					? await api.fetchState(groupId, knownVersion)
+					: await api.fetchState(groupId);
+			if (current !== context) return false;
+			if (reply.group.id !== groupId || reply.actor !== session.user.id)
+				throw new Error('Không tải được dữ liệu của nhóm đã chọn.');
+			const active =
+				(await resolveStateReply(groupId, reply, cached?.state)) ?? (await api.fetchState(groupId));
 			if (current !== context) return false;
 			if (active.group.id !== groupId || active.actor !== session.user.id)
 				throw new Error('Không tải được dữ liệu của nhóm đã chọn.');
-			const latest = withGroup(snapshot.session ?? session, active.group);
-			const group = latest.groups.find((group) => group.id === groupId) ?? active.group;
-			// Keep commands bound to the selection that supplied the view's data.
-			publish({
-				active: { ...active, group, command: (command, input) => send(groupId, command, input, current) },
-				session: { ...latest, selectedGroupId: groupId }
-			});
+			void cache?.write(active);
+			publishActive(current, snapshot.session ?? session, active);
 			return true;
 		} catch (cause) {
 			if (current !== context) return false;
+			if (cause instanceof ApiError && cause.status === 403 && snapshot.session && snapshot.active)
+				void cache?.remove(snapshot.session.user.id, snapshot.active.group.id);
 			if (cause instanceof ApiError && cause.status === 401) await signOut();
 			else {
 				const error =
@@ -162,6 +233,7 @@ export function createActiveGroupSession(api: SessionApi, requestedGroup: () => 
 
 	async function signOut() {
 		account++;
+		persistedGroupId = null;
 		const current = beginSelection({ session: null, active: null, loading: true });
 		try {
 			await api.logout();
@@ -181,11 +253,13 @@ export function createActiveGroupSession(api: SessionApi, requestedGroup: () => 
 		)
 			return;
 		current.applied = Math.max(current.applied, request);
+		const nextGroup = group && group.version >= active.group.version ? group : active.group;
+		void cache?.write({ actor: active.actor, group: nextGroup, state });
 		publish({
 			active: {
 				...active,
 				state,
-				group: group && group.version >= active.group.version ? group : active.group
+				group: nextGroup
 			},
 			session: group ? withGroup(session, group) : session
 		});
@@ -198,9 +272,7 @@ export function createActiveGroupSession(api: SessionApi, requestedGroup: () => 
 		const request = ++current.issued;
 		const groupId = active.group.id;
 		// Notification delivery can change receipts without bumping the ledger version.
-		const delivering = active.state.receipts.some((receipt) =>
-			['queued', 'sending'].includes(receipt.status)
-		);
+		const delivering = hasActiveDelivery(active.state.receipts);
 		try {
 			const reply = await api.fetchState(groupId, delivering ? undefined : active.state.version);
 			if (current !== context || reply.group.id !== groupId || reply.actor !== active.actor) return;
@@ -209,11 +281,28 @@ export function createActiveGroupSession(api: SessionApi, requestedGroup: () => 
 					current.applied = request;
 					updateGroup(reply.group);
 				}
+			} else if ('delta' in reply) {
+				if (request < current.applied) return;
+				const latest = snapshot.active;
+				if (!latest || latest.group.id !== groupId) return;
+				if (reply.fromVersion === latest.state.version) {
+					acceptSnapshot(
+						current,
+						request,
+						applyGroupDelta(latest.state, reply.group.version, reply.changes),
+						reply.group
+					);
+				} else if (reply.group.version > latest.state.version) {
+					const full = await api.fetchState(groupId);
+					if (current !== context || full.group.id !== groupId || full.actor !== active.actor) return;
+					acceptSnapshot(current, request, full.state, full.group);
+				}
 			} else acceptSnapshot(current, request, reply.state, reply.group);
 		} catch (cause) {
 			if (current !== context || request < current.applied) return;
 			if (cause instanceof ApiError && cause.status === 401) await signOut();
 			else if (cause instanceof ApiError && cause.status === 403) {
+				void cache?.remove(active.actor, groupId);
 				const linkedGroup = requestedGroup() === groupId ? groupId : null;
 				await loadGroup(beginSelection({ active: null }), linkedGroup, !!linkedGroup);
 			} else throw cause;

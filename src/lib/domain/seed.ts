@@ -1,3 +1,4 @@
+import { participantMemberNames } from './ledger';
 import type { AppState, Member } from './types';
 
 export function createDemoState(now = new Date()): AppState {
@@ -58,7 +59,10 @@ export function createDemoState(now = new Date()): AppState {
 		}));
 		state.bills.push({
 			id,
-			memberNames: Object.fromEntries(members.map((member) => [member.id, member.name])),
+			memberNames: participantMemberNames(members, [
+				organizer,
+				...lines.map((line) => line.memberId)
+			]),
 			organizer,
 			description: descriptions[day % 8],
 			date: date.toISOString(),

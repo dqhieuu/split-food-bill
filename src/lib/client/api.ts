@@ -9,21 +9,64 @@ import {
 	updateProfile,
 	type Auth
 } from 'firebase/auth';
-import type { AppState, Group, Session, SettlementFlowUpdate } from '$lib/domain/types';
+import type {
+	AppState,
+	Group,
+	GroupDeltaChanges,
+	Session,
+	SettlementFlowUpdate
+} from '$lib/domain/types';
 import { ApiError } from './api-error';
 
 export { ApiError } from './api-error';
-const apiBase = () =>
+export const apiBase = () =>
 	import.meta.env.VITE_WORKER_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8787' : '');
 let auth: Auth | undefined;
+
+type AuthConfig = {
+	mode: string;
+	firebase: { apiKey: string; projectId: string; authDomain?: string };
+	authEmulatorUrl?: string;
+};
+
+const CONFIG_CACHE_PREFIX = 'split-food-bill:auth-config:';
+
+function readCachedConfig(base: string): AuthConfig | null {
+	try {
+		const raw = localStorage.getItem(`${CONFIG_CACHE_PREFIX}${base}`);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as Partial<AuthConfig>;
+		if (
+			parsed.mode === 'production' &&
+			typeof parsed.firebase?.apiKey === 'string' &&
+			typeof parsed.firebase?.projectId === 'string'
+		)
+			return parsed as AuthConfig;
+	} catch {
+		// Ignore corrupted or blocked storage
+	}
+	return null;
+}
+
+function writeCachedConfig(base: string, config: AuthConfig) {
+	try {
+		if (config.mode === 'production' && config.firebase?.apiKey && config.firebase?.projectId)
+			localStorage.setItem(`${CONFIG_CACHE_PREFIX}${base}`, JSON.stringify(config));
+		else localStorage.removeItem(`${CONFIG_CACHE_PREFIX}${base}`);
+	} catch {
+		// Ignore blocked storage
+	}
+}
+
 async function request(path: string, options: RequestInit = {}, authenticated = true) {
 	const base = apiBase();
 	if (!base) throw new Error('Chưa cấu hình địa chỉ Cloudflare Worker.');
 	const token = authenticated ? await auth?.currentUser?.getIdToken() : undefined;
+	const hasStringBody = typeof options.body === 'string';
 	const response = await fetch(`${base}${path}`, {
 		...options,
 		headers: {
-			'content-type': 'application/json',
+			...(hasStringBody ? { 'content-type': 'application/json' } : {}),
 			...(token ? { authorization: `Bearer ${token}` } : {}),
 			...options.headers
 		}
@@ -38,11 +81,19 @@ export async function requestJson(path: string, options: RequestInit = {}, authe
 	return (await request(path, options, authenticated)).json();
 }
 export async function initializeAuth() {
-	const config = await requestJson('/config', {}, false);
+	const base = apiBase();
+	const cached = readCachedConfig(base);
+	const fetchAndStoreConfig = async () => {
+		const fresh = (await requestJson('/config', {}, false)) as AuthConfig;
+		writeCachedConfig(base, fresh);
+		return fresh;
+	};
+	const config = cached ?? (await fetchAndStoreConfig());
+	if (cached) void fetchAndStoreConfig().catch(() => {});
 	const app = getApps()[0] || initializeApp(config.firebase);
 	if (!auth) {
 		auth = getAuth(app);
-		if (config.mode === 'local') {
+		if (config.mode === 'local' && config.authEmulatorUrl) {
 			if (!['127.0.0.1', 'localhost'].includes(location.hostname))
 				throw new Error('Chế độ thử nghiệm chỉ dùng trên máy cục bộ.');
 			connectAuthEmulator(auth, config.authEmulatorUrl, { disableWarnings: true });
@@ -94,11 +145,11 @@ export async function logout() {
 }
 export async function getSession(): Promise<Session> {
 	const session = await requestJson('/api/session');
-	if (auth?.currentUser)
-		await updateProfile(auth.currentUser, {
-			displayName: session.user.name,
-			photoURL: session.user.avatarUrl || null
-		}).catch(() => {});
+	const user = auth?.currentUser;
+	const nextName = session.user.name;
+	const nextPhoto = session.user.avatarUrl || null;
+	if (user && (user.displayName !== nextName || (user.photoURL || null) !== nextPhoto))
+		void updateProfile(user, { displayName: nextName, photoURL: nextPhoto }).catch(() => {});
 	return session;
 }
 export async function selectGroup(id: string) {
@@ -120,13 +171,23 @@ export async function saveSettlementFlowPreference(groupId: string, change: Sett
 	});
 }
 export type GroupState = { state: AppState; actor: string; group: Group };
+export type GroupStateDelta = {
+	delta: true;
+	fromVersion: number;
+	group: Group;
+	actor: string;
+	changes: GroupDeltaChanges;
+};
+export type GroupStateReply =
+	| GroupState
+	| GroupStateDelta
+	| { unchanged: true; actor: string; group: Group };
 export async function fetchState(groupId: string): Promise<GroupState>;
-export async function fetchState(
-	groupId: string,
-	since: number | undefined
-): Promise<GroupState | { unchanged: true; actor: string; group: Group }>;
+export async function fetchState(groupId: string, since: number | undefined): Promise<GroupStateReply>;
 export async function fetchState(groupId: string, since?: number) {
-	return requestJson(`/api/groups/${groupId}/state${since === undefined ? '' : `?since=${since}`}`);
+	return requestJson(
+		`/api/groups/${groupId}/state${since === undefined ? '' : `?since=${since}&delta=1`}`
+	);
 }
 export async function sendCommand(
 	groupId: string,

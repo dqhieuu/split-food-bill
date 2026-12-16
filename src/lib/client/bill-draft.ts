@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import type { BillScan } from '../domain/ai';
-import { BILL_IMAGE_ID, createBillInput, discountShares, equalShares } from '../domain/ledger';
+import {
+	BILL_IMAGE_ID,
+	createBillInput,
+	discountShares,
+	equalShares,
+	participantMemberNames
+} from '../domain/ledger';
 import type { Bill, Member } from '../domain/types';
 import { ApiError } from './api-error';
 
@@ -191,7 +197,11 @@ export function reviewedBill(submission: BillSubmission, actor: string, members:
 		organizer: payerId,
 		creator: actor,
 		total: submission.lines.reduce((sum, line) => sum + line.amount, 0),
-		memberNames: Object.fromEntries(members.map(({ id, name }) => [id, name]))
+		memberNames: participantMemberNames(members, [
+			payerId,
+			actor,
+			...submission.lines.map((line) => line.memberId)
+		])
 	};
 }
 
