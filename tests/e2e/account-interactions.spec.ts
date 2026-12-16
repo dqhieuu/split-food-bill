@@ -2267,6 +2267,30 @@ for (const width of [1280, 390]) {
 			await expect(page.locator('.amount-input .money-suffix')).toHaveCount(1);
 		});
 
+		test('money fields evaluate math formulas live and resolve on blur or Enter', async ({ page }) => {
+			await openFixture(page, '/new-bill');
+			const individual = page.getByLabel('Số tiền của Minh An', { exact: true });
+			const totalInput = page.getByLabel('Tổng tiền cần chia', { exact: true });
+			await individual.fill('20+30');
+			await expect(individual).toHaveValue('20+30');
+			await expect(page.locator('.amount-input .money-suffix')).toContainText('= 50 nghìn đồng');
+			await expect(page.locator('.summary-total strong')).toHaveText('50.000 ₫');
+			await individual.press('Enter');
+			await expect(individual).toHaveValue('50');
+			await expect(page.locator('.amount-input .money-suffix')).toContainText('nghìn đồng');
+			await expect(page.locator('.amount-input .money-suffix')).not.toContainText('=');
+
+			await totalInput.fill('(100 - 20%) / 2');
+			await expect(page.locator('.total-entry .money-suffix')).toContainText('= 40 nghìn đồng');
+			await expect(page.locator('.summary-total strong')).toHaveText('40.000 ₫');
+			await totalInput.blur();
+			await expect(totalInput).toHaveValue('40');
+
+			await individual.fill('10+');
+			await individual.blur();
+			await expect(individual).toHaveAttribute('aria-invalid', 'true');
+		});
+
 		test('discounted bills highlight missing participant prices instead of the discounted total', async ({
 			page
 		}) => {
