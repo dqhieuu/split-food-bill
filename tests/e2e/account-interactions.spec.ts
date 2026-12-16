@@ -2279,11 +2279,11 @@ for (const width of [1280, 390]) {
 			await expect(discount).toHaveAttribute('aria-invalid', 'false');
 			await expect(missingPrice).toHaveAttribute('aria-invalid', 'true');
 			await page.getByRole('combobox', { name: 'Làm tròn lên mỗi phần', exact: true }).selectOption('0');
-			// A missing last price can still receive a positive remainder; it must not pass validation.
-			await expect(page.locator('.discounted-share').last()).toHaveText('→ 1 ₫');
+			// A missing last price stays 0 without absorbing rounding and must still fail validation.
+			await expect(page.locator('.discounted-share').last()).toHaveText('→ 0 ₫');
 			await page.getByRole('button', { name: 'Xem lại hóa đơn', exact: true }).click();
 			await expect(page.getByRole('dialog')).toHaveCount(0);
-			await expect(page.getByRole('alert')).toHaveText('Mỗi người được chọn cần có số tiền lớn hơn 0.');
+			await expect(page.getByRole('alert')).toHaveText('Hãy nhập số tiền cho mỗi người được chọn.');
 			await expect(discount).toHaveAttribute('aria-invalid', 'false');
 			await missingPrice.fill('30');
 			await expect(missingPrice).toHaveAttribute('aria-invalid', 'false');

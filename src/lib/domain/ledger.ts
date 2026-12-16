@@ -14,6 +14,7 @@ export class DomainError extends Error {
 const identifier = z.string().regex(/^[\w.-]{1,100}$/);
 const text = z.string().trim().min(1).max(300);
 const amount = z.number().int().positive().max(1_000_000_000);
+const billLineAmount = z.number().int().nonnegative().max(1_000_000_000);
 /** A server-issued upload name: random UUID plus the extension detected from the image bytes. */
 export const BILL_IMAGE_ID =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
@@ -29,7 +30,7 @@ export const createBillInput = z.object({
 		.array(
 			z.object({
 				memberId: identifier,
-				amount,
+				amount: billLineAmount,
 				description: z.string().trim().max(300),
 				note: z.string().trim().max(500)
 			})
@@ -135,7 +136,14 @@ export function discountShares(amounts: number[], discountedTotal: number, digit
 		return amounts;
 	if (digits > 0) return amounts.map((amount) => roundUpTo((amount * discountedTotal) / sum, digits));
 	const shares = amounts.map((amount) => Math.round((amount * discountedTotal) / sum));
-	shares[shares.length - 1] = discountedTotal - shares.slice(0, -1).reduce((a, b) => a + b, 0);
+	let last = -1;
+	for (let i = amounts.length - 1; i >= 0; i--) {
+		if (amounts[i] > 0) {
+			last = i;
+			break;
+		}
+	}
+	if (last >= 0) shares[last] += discountedTotal - shares.reduce((a, b) => a + b, 0);
 	return shares;
 }
 /** Ledger entries cancelled by an undo, together with their reversal entries. */
@@ -276,14 +284,14 @@ export function applyCommand(
 		requireAvailableEntryIds(
 			state,
 			bill.lines.flatMap((line, index) =>
-				line.memberId === payerId
+				line.memberId === payerId || line.amount === 0
 					? []
 					: [`${bill.id}-${index}`, ...(bill.alreadyPaid ? [`${bill.id}-${index}-paid`] : [])]
 			)
 		);
 		state.bills.push(bill);
 		bill.lines.forEach((line, i) => {
-			if (line.memberId !== payerId) {
+			if (line.memberId !== payerId && line.amount > 0) {
 				state.ledger.push({
 					id: `${bill.id}-${i}`,
 					from: line.memberId,

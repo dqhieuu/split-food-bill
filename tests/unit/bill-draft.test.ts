@@ -110,6 +110,52 @@ describe('bill drafts', () => {
 		expect(scanned.changes).toEqual({ name: true, date: false, total: true });
 		expect(billDraftDetails(scanned.draft, editor, people, true).total).toBe(98765);
 	});
+
+	it('allows 0 amounts in manual, discounted and equal modes while still rejecting blank inputs', () => {
+		const { editor, people } = setup();
+		const base = { ...defaultDraft(), description: 'Bữa trưa miễn phí', selected: ['an', 'linh', 'huy'] };
+
+		const manualWithZero = { ...base, amounts: { an: 50, linh: 0, huy: 20 } };
+		const manualDetails = billDraftDetails(manualWithZero, editor, people, true);
+		expect(manualDetails.error).toBe('');
+		expect(manualDetails.amountInvalid).toEqual([false, false, false]);
+		expect(manualDetails.total).toBe(70000);
+		expect(reviewBillDraft(manualWithZero, manualDetails, false)).toHaveProperty('submission');
+
+		const discountedWithZero = { ...base, amounts: { an: 20, linh: 20, huy: 0 }, discountInput: 10.001 };
+		const discountedDetails = billDraftDetails(discountedWithZero, editor, people, true);
+		expect(discountedDetails.error).toBe('');
+		expect(discountedDetails.shares).toEqual([5001, 5000, 0]);
+
+		const zeroAfterDiscount = { ...base, amounts: { an: 20, linh: 30, huy: 0 }, discountInput: 0 };
+		const zeroAfterDiscountDetails = billDraftDetails(zeroAfterDiscount, editor, people, true);
+		expect(zeroAfterDiscountDetails.error).toBe('');
+		expect(zeroAfterDiscountDetails.hasDiscount).toBe(true);
+		expect(zeroAfterDiscountDetails.shares).toEqual([0, 0, 0]);
+		expect(zeroAfterDiscountDetails.total).toBe(0);
+
+		const positiveDiscountOnZeroList = { ...base, amounts: { an: 0, linh: 0, huy: 0 }, discountInput: 10 };
+		const positiveDiscountDetails = billDraftDetails(positiveDiscountOnZeroList, editor, people, true);
+		expect(positiveDiscountDetails.discountInvalid).toBe(true);
+		expect(positiveDiscountDetails.error).toBe('Giá sau khi giảm giá không hợp lệ.');
+
+		const missingManual = { ...base, amounts: { an: 50, linh: 0, huy: null } };
+		const missingDetails = billDraftDetails(missingManual, editor, people, true);
+		expect(missingDetails.amountInvalid).toEqual([false, false, true]);
+		expect(missingDetails.error).toBe('Hãy nhập số tiền cho mỗi người được chọn.');
+
+		const equalZero = { ...base, mode: 'equal' as const, totalInput: 0 };
+		const equalZeroDetails = billDraftDetails(equalZero, editor, people, true);
+		expect(equalZeroDetails.totalInvalid).toBe(false);
+		expect(equalZeroDetails.error).toBe('');
+		expect(equalZeroDetails.shares).toEqual([0, 0, 0]);
+		expect(reviewBillDraft(equalZero, equalZeroDetails, false)).toHaveProperty('submission');
+
+		const equalMissing = { ...base, mode: 'equal' as const, totalInput: null };
+		const equalMissingDetails = billDraftDetails(equalMissing, editor, people, true);
+		expect(equalMissingDetails.totalInvalid).toBe(true);
+		expect(equalMissingDetails.error).toBe('Hãy nhập tổng tiền cần chia.');
+	});
 });
 
 describe('bill draft submissions', () => {

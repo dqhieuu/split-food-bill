@@ -228,6 +228,25 @@ describe('ledger accounting', () => {
 		expect(netBalance(state.ledger, 'an')).toBe(balance);
 		expect(state.ledger.length).toBe(before + 1);
 	});
+	it('accepts 0-amount bill lines without adding zero-value debt or payment entries to the ledger', () => {
+		const state = fresh();
+		const before = state.ledger.length;
+		const input = {
+			id: 'zero-line-bill',
+			description: 'Free drink',
+			date: now,
+			discordNotification: true,
+			lines: [
+				{ memberId: 'an', amount: 30000, description: 'Cơm', note: '' },
+				{ memberId: 'linh', amount: 0, description: 'Nước miễn phí', note: '' }
+			]
+		};
+		applyCommand(state, 'an', 'createBill', input, now);
+		expect(state.bills.find((b) => b.id === input.id)?.total).toBe(30000);
+		expect(state.bills.find((b) => b.id === input.id)?.lines).toHaveLength(2);
+		expect(state.ledger.length).toBe(before);
+		expect(state.receipts.find((r) => r.billId === input.id)?.recipients).toEqual(['an', 'linh']);
+	});
 	it('rejects non-admin settlement and stale preview versions', () => {
 		expect(() => applyCommand(fresh(), 'linh', 'settleDebts', { id: 'bad', version: 1 }, now)).toThrow();
 		expect(() => applyCommand(fresh(), 'an', 'settleDebts', { id: 'bad', version: 0 }, now)).toThrow();

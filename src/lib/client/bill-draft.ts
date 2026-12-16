@@ -99,11 +99,13 @@ export function billDraftDetails(draft: BillDraft, editor: Member, people: Membe
 	const discounted = dong(draft.discountInput, draft.unit);
 	const equalTotal = dong(draft.totalInput, draft.unit);
 	const equal = draft.mode === 'equal';
-	const hasDiscount = !equal && discounted > 0;
+	const hasDiscount = !equal && draft.discountInput != null && discounted >= 0;
 	const shares = equal
 		? equalShares(equalTotal, selected.length, draft.rounding)
 		: hasDiscount
-			? discountShares(listed, discounted, draft.rounding)
+			? discounted === 0
+				? selected.map(() => 0)
+				: discountShares(listed, discounted, draft.rounding)
 			: listed;
 	const lines = selected.map((memberId, index) => ({
 		memberId,
@@ -114,15 +116,19 @@ export function billDraftDetails(draft: BillDraft, editor: Member, people: Membe
 	const total = lines.reduce((sum, line) => sum + line.amount, 0);
 	const roundingExtra = equal || hasDiscount ? Math.max(0, total - (equal ? equalTotal : discounted)) : 0;
 	const dateInvalid = !billDay.safeParse(draft.date).success;
+	const totalMissing = draft.totalInput == null;
+	const allManualEntered = selected.every((id) => draft.amounts[id] != null && (draft.amounts[id] ?? 0) >= 0);
 	const discountInvalid =
 		!equal &&
 		((draft.discountInput ?? 0) < 0 ||
-			(hasDiscount && listed.every((price) => price > 0) && shares.some((share) => share <= 0)));
+			(hasDiscount &&
+				(!Number.isSafeInteger(discounted) ||
+					(allManualEntered && ((discounted > 0 && listedTotal <= 0) || shares.some((share) => share < 0))))));
 	const amountInvalid = selected.map(
 		(id, index) =>
 			!equal &&
 			((draft.amounts[id] ?? 0) < 0 ||
-				((attempted || hasDiscount) && (listed[index] <= 0 || shares[index] <= 0)))
+				((attempted || hasDiscount) && (draft.amounts[id] == null || listed[index] < 0 || shares[index] < 0)))
 	);
 	return {
 		selected,
@@ -135,7 +141,7 @@ export function billDraftDetails(draft: BillDraft, editor: Member, people: Membe
 		roundingExtra,
 		nameInvalid: attempted && !description,
 		dateInvalid,
-		totalInvalid: equal && ((draft.totalInput ?? 0) < 0 || (attempted && equalTotal <= 0)),
+		totalInvalid: equal && ((draft.totalInput ?? 0) < 0 || (attempted && totalMissing)),
 		discountInvalid,
 		amountInvalid,
 		error: validationMessage()
@@ -145,11 +151,15 @@ export function billDraftDetails(draft: BillDraft, editor: Member, people: Membe
 		if (!description) return 'Hãy đặt tên cho hóa đơn.';
 		if (dateInvalid) return 'Hãy chọn ngày hợp lệ.';
 		if (!lines.length) return 'Chọn ít nhất một thành viên.';
-		if (equal && equalTotal <= 0) return 'Hãy nhập tổng tiền cần chia.';
-		if (!equal && listed.some((price) => price <= 0)) return 'Mỗi người được chọn cần có số tiền lớn hơn 0.';
+		if (equal && totalMissing) return 'Hãy nhập tổng tiền cần chia.';
+		if (equal && (!Number.isSafeInteger(equalTotal) || equalTotal < 0))
+			return 'Tổng tiền cần chia không hợp lệ.';
+		if (!equal && selected.some((id) => draft.amounts[id] == null))
+			return 'Hãy nhập số tiền cho mỗi người được chọn.';
+		if (!equal && listed.some((price) => price < 0)) return 'Số tiền của mỗi người không được âm.';
 		if (discountInvalid) return 'Giá sau khi giảm giá không hợp lệ.';
-		if (lines.some(({ amount }) => !Number.isSafeInteger(amount) || amount <= 0))
-			return 'Mỗi người được chọn cần có số tiền lớn hơn 0.';
+		if (lines.some(({ amount }) => !Number.isSafeInteger(amount) || amount < 0))
+			return 'Số tiền của mỗi người không hợp lệ.';
 		if (total > 1_000_000_000) return 'Tổng hóa đơn tối đa là 1 tỷ đồng.';
 		return '';
 	}

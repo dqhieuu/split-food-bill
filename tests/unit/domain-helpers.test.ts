@@ -31,6 +31,8 @@ describe('bill splitting', () => {
 		expect(uneven).toEqual([23333, 23333, 23335]);
 		expect(uneven.reduce((a, b) => a + b, 0)).toBe(70001);
 		expect(uneven.every(Number.isInteger)).toBe(true);
+		expect(discountShares([20000, 20000, 0], 10001)).toEqual([5001, 5000, 0]);
+		expect(discountShares([30000, 30000, 30000, 0], 70000)).toEqual([23333, 23333, 23334, 0]);
 		expect(discountShares([10000, 20000], 0)).toEqual([10000, 20000]);
 	});
 
