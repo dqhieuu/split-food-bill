@@ -1,7 +1,9 @@
 import type { Bill, LedgerEntry } from './types';
+import { individualAllocations } from './calendar';
 import { cancelledEntryIds, compareLedgerEntries, localDate } from './ledger';
 
 export type SpendingGranularity = 'day' | 'week' | 'month';
+export type SpendingScope = 'group' | 'me';
 
 const dateFromKey = (key: string) => new Date(`${key}T00:00:00Z`);
 const keyFromDate = (date: Date) => date.toISOString().slice(0, 10);
@@ -25,7 +27,8 @@ export function spendingWindow(
 	bills: Bill[],
 	granularity: SpendingGranularity,
 	windowOffset = 0,
-	today = localDate(new Date())
+	today = localDate(new Date()),
+	memberId?: string
 ) {
 	const count = granularity === 'day' ? 7 : 6;
 	const current = periodStart(today, granularity);
@@ -41,9 +44,10 @@ export function spendingWindow(
 	});
 	for (const bill of bills) {
 		if (!Number.isFinite(bill.total)) continue;
+		const amount = memberId ? (individualAllocations(bill).get(memberId) ?? 0) : bill.total;
 		const key = localDate(bill.date);
 		const bucket = buckets.find((period) => key >= period.key && key < period.end);
-		if (bucket) bucket.value += bill.total;
+		if (bucket) bucket.value += amount;
 	}
 	const lastDay = dateFromKey(buckets.at(-1)!.end);
 	lastDay.setUTCDate(lastDay.getUTCDate() - 1);

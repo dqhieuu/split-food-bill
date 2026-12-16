@@ -59,6 +59,46 @@ describe('spending windows', () => {
 		const months = spendingWindow([bill('leap-day', '2028-02-29T05:00:00Z', 100)], 'month', 0, '2028-03-01');
 		expect(months.buckets.at(-2)).toMatchObject({ key: '2028-02-01', end: '2028-03-01', value: 100 });
 	});
+	it('computes personal spending from the selected member share across bills', () => {
+		const shared: Bill = {
+			id: 'shared',
+			date: '2026-10-10T05:00:00Z',
+			total: 100000,
+			organizer: 'an',
+			description: 'Lunch',
+			discordNotification: false,
+			lines: [
+				{ memberId: 'an', amount: 35000, description: 'Cơm', note: '' },
+				{ memberId: 'linh', amount: 65000, description: 'Phở', note: '' }
+			]
+		};
+		const otherOnly: Bill = {
+			id: 'other-only',
+			date: '2026-10-11T05:00:00Z',
+			total: 40000,
+			organizer: 'an',
+			description: 'Coffee',
+			discordNotification: false,
+			lines: [{ memberId: 'linh', amount: 40000, description: 'Cà phê', note: '' }]
+		};
+		const paidByOther: Bill = {
+			id: 'paid-by-other',
+			date: '2026-10-12T05:00:00Z',
+			total: 80000,
+			organizer: 'linh',
+			description: 'Dinner',
+			discordNotification: false,
+			lines: [
+				{ memberId: 'an', amount: 25000, description: 'Bún', note: '' },
+				{ memberId: 'linh', amount: 55000, description: 'Lẩu', note: '' }
+			]
+		};
+		const bills = [shared, otherOnly, paidByOther];
+		expect(spendingWindow(bills, 'month', 0, '2026-10-20').buckets.at(-1)?.value).toBe(220000);
+		expect(spendingWindow(bills, 'month', 0, '2026-10-20', 'an').buckets.at(-1)?.value).toBe(60000);
+		expect(spendingWindow(bills, 'month', 0, '2026-10-20', 'linh').buckets.at(-1)?.value).toBe(160000);
+		expect(spendingWindow(bills, 'month', 0, '2026-10-20', 'huy').buckets.at(-1)?.value).toBe(0);
+	});
 });
 
 describe('personal payment history', () => {

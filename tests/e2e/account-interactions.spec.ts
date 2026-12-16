@@ -2692,6 +2692,11 @@ for (const width of [1280, 390]) {
 				delete bill.undoneAt;
 				delete bill.undoneBy;
 				bill.date = `${currentMonth}-05T12:00:00Z`;
+				bill.lines = [
+					{ memberId: ACTOR, amount: 12000, description: 'Phần của An', note: '' },
+					{ memberId: 'linh', amount: 18000, description: 'Phần của Linh', note: '' }
+				];
+				bill.total = 30000;
 				bill.memberNames = { [ACTOR]: 'Tên cũ' };
 				state.members.find((member) => member.id === ACTOR)!.name = 'Tên hiện tại';
 				state.bills.push({
@@ -2705,6 +2710,11 @@ for (const width of [1280, 390]) {
 			const bars = page.locator('button.chart-column');
 			const monthText = (key: string) => `Tháng ${Number(key.slice(5, 7))}/${key.slice(0, 4)}`;
 			await expect(bars).toHaveCount(6);
+			await expect(bars.last().locator('.bar-value')).toHaveText('30.000 ₫');
+			await page.getByRole('button', { name: 'Bạn', exact: true }).click();
+			await expect(bars.last().locator('.bar-value')).toHaveText('12.000 ₫');
+			await page.getByRole('button', { name: 'Cả nhóm', exact: true }).click();
+			await expect(bars.last().locator('.bar-value')).toHaveText('30.000 ₫');
 			await bars.first().locator('.bar').click();
 			await expect(monthLabel).toHaveText(monthText(oldestMonth));
 			await expect(page.locator('.cal-subtitle')).toHaveText('30.000 ₫');

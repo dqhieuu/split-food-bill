@@ -15,7 +15,12 @@
 		localDate,
 		compareBillsByCreatedAt
 	} from '$lib/domain/ledger';
-	import { spendingWindow, personalPaymentHistory, type SpendingGranularity } from '$lib/domain/spending';
+	import {
+		spendingWindow,
+		personalPaymentHistory,
+		type SpendingGranularity,
+		type SpendingScope
+	} from '$lib/domain/spending';
 	let {
 		appState,
 		actor,
@@ -28,6 +33,7 @@
 	const selectedBill = $derived(appState.bills.find((bill) => bill.id === selectedBillId));
 	const name = (id: string) => appState.members.find((member) => member.id === id)?.name || id;
 	let granularity = $state<SpendingGranularity>('month');
+	let scope = $state<SpendingScope>('group');
 	let windowOffset = $state(0);
 	let calendarMonth = $state(localDate(new Date()).slice(0, 7));
 	const names = { day: 'ngày', week: 'tuần', month: 'tháng' };
@@ -38,7 +44,9 @@
 	// Undone bills stay in the ledger for history but no longer count as spending.
 	const liveBills = $derived(appState.bills.filter((bill) => !bill.undoneAt));
 	const recentBills = $derived([...liveBills].sort(compareBillsByCreatedAt).slice(0, 10));
-	const window = $derived(spendingWindow(liveBills, granularity, windowOffset));
+	const window = $derived(
+		spendingWindow(liveBills, granularity, windowOffset, undefined, scope === 'me' ? actor : undefined)
+	);
 	const max = $derived(Math.max(1, ...window.buckets.map((bucket) => bucket.value)));
 	const shortDate = (key: string) => `${Number(key.slice(8))}/${Number(key.slice(5, 7))}`;
 	const bucketLabel = (key: string) =>
@@ -127,13 +135,26 @@
 	<section class="panel spending-panel">
 		<div class="panel-heading spending-heading">
 			<h2>Chi tiêu theo {names[granularity]}</h2>
-			<div class="segmented-control" role="group" aria-label="Đơn vị thời gian chi tiêu">
-				{#each ['day', 'week', 'month'] as value}{@const unit = value as SpendingGranularity}<button
-						class:active={granularity === unit}
-						aria-pressed={granularity === unit}
-						onclick={() => changeGranularity(unit)}
-						>{unit === 'day' ? 'Ngày' : unit === 'week' ? 'Tuần' : 'Tháng'}</button
-					>{/each}
+			<div class="spending-controls">
+				<div class="segmented-control" role="group" aria-label="Phạm vi chi tiêu">
+					<button
+						class:active={scope === 'group'}
+						aria-pressed={scope === 'group'}
+						onclick={() => (scope = 'group')}>Cả nhóm</button
+					><button
+						class:active={scope === 'me'}
+						aria-pressed={scope === 'me'}
+						onclick={() => (scope = 'me')}>Bạn</button
+					>
+				</div>
+				<div class="segmented-control" role="group" aria-label="Đơn vị thời gian chi tiêu">
+					{#each ['day', 'week', 'month'] as value}{@const unit = value as SpendingGranularity}<button
+							class:active={granularity === unit}
+							aria-pressed={granularity === unit}
+							onclick={() => changeGranularity(unit)}
+							>{unit === 'day' ? 'Ngày' : unit === 'week' ? 'Tuần' : 'Tháng'}</button
+						>{/each}
+				</div>
 			</div>
 		</div>
 		<div class="spending-window-controls">
@@ -153,7 +174,7 @@
 		<div
 			class="bar-chart"
 			role="group"
-			aria-label={`Chi tiêu theo ${names[granularity]} từ ${dateLabel(window.start)} đến ${dateLabel(window.end)}`}
+			aria-label={`Chi tiêu ${scope === 'me' ? 'của bạn' : 'cả nhóm'} theo ${names[granularity]} từ ${dateLabel(window.start)} đến ${dateLabel(window.end)}`}
 		>
 			<div class="chart-grid-lines">
 				<span>{shortCurrency(max)}</span><span>{shortCurrency(max / 2)}</span><span>0 ₫</span>
