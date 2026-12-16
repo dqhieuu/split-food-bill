@@ -99,6 +99,31 @@ export function netBalance(ledger: LedgerEntry[], memberId: string): number {
 		);
 	}, 0);
 }
+export function memberCashflowTotals(
+	ledger: LedgerEntry[],
+	memberIds: Iterable<string>
+): Map<string, { paid: number; received: number }> {
+	const ids = new Set(memberIds);
+	const cancelled = cancelledEntryIds(ledger);
+	const totals = new Map<string, { paid: number; received: number }>(
+		[...ids].map((id) => [id, { paid: 0, received: 0 }])
+	);
+	for (const entry of ledger) {
+		if (
+			entry.source === 'settlement' ||
+			cancelled.has(entry.id) ||
+			entry.from === entry.to ||
+			!ids.has(entry.from) ||
+			!ids.has(entry.to)
+		)
+			continue;
+		const payer = entry.type === 'debt' ? entry.to : entry.from;
+		const recipient = entry.type === 'debt' ? entry.from : entry.to;
+		totals.get(payer)!.paid += entry.amount;
+		totals.get(recipient)!.received += entry.amount;
+	}
+	return totals;
+}
 export function splitAmount(total: number, weights: number[]): number[] {
 	if (
 		!Number.isSafeInteger(total) ||

@@ -1,12 +1,18 @@
 <script lang="ts">
-	import { Scale, ShieldCheck, Clock, Undo2 } from '@lucide/svelte';
+	import { Scale, ShieldCheck, Clock, Undo2, Crown } from '@lucide/svelte';
 	import { Tooltip } from 'bits-ui';
 	import { Button } from '$lib/components/ui/button';
 	import Modal from '../Modal.svelte';
 	import Avatar from '../Avatar.svelte';
 	import type { AppState, SettlementPlan } from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
-	import { currency, pairBalance, settlementPlan, dateTimeLabel } from '$lib/domain/ledger';
+	import {
+		currency,
+		memberCashflowTotals,
+		pairBalance,
+		settlementPlan,
+		dateTimeLabel
+	} from '$lib/domain/ledger';
 	let { appState, actor, run, busy }: { appState: AppState; actor: string; run: RunCommand; busy: boolean } =
 		$props();
 	let confirmOpen = $state(false);
@@ -19,6 +25,18 @@
 	const settlementHistory = $derived([...appState.settlements].sort((a, b) => b.date.localeCompare(a.date)));
 	const undoBatch = $derived(appState.settlements.find((batch) => batch.id === undoBatchId));
 	const members = $derived(appState.members.filter((m) => m.active));
+	const cashflowTotals = $derived(
+		memberCashflowTotals(
+			appState.ledger,
+			members.map((member) => member.id)
+		)
+	);
+	const highestPaid = $derived(
+		Math.max(0, ...members.map((member) => cashflowTotals.get(member.id)?.paid ?? 0))
+	);
+	const highestReceived = $derived(
+		Math.max(0, ...members.map((member) => cashflowTotals.get(member.id)?.received ?? 0))
+	);
 	const columnTotals = $derived(
 		members.map((column) =>
 			members.reduce((sum, row) => sum + pairBalance(appState.ledger, row.id, column.id), 0)
@@ -72,17 +90,52 @@
 				<div class="table-scroll">
 					<table class="matrix-table">
 						<thead>
+							{#snippet summaryValue(amount: number, isHighest: boolean)}
+								<span
+									class="matrix-summary-value"
+									class:is-zero={amount === 0}
+									class:is-highest={isHighest}>{currency(amount)}</span
+								>
+							{/snippet}
 							<tr>
 								<th class="matrix-corner" aria-label="Hàng: Con nợ. Cột: Chủ nợ.">
 									<span class="matrix-column-label">Chủ nợ</span>
 									<span class="matrix-row-label">Con nợ</span>
 								</th>
 								{#each members as member}
+									{@const isHighestPaid =
+										highestPaid > 0 && (cashflowTotals.get(member.id)?.paid ?? 0) === highestPaid}
 									<th scope="col" title={member.name} aria-label={member.name}>
 										<div class="matrix-member-heading">
-											<Avatar {member} size="small" />
+											<span class="matrix-member-avatar">
+												<Avatar {member} size="small" />
+												{#if isHighestPaid}
+													<Crown class="matrix-member-crown" size={13} aria-hidden="true" />
+												{/if}
+											</span>
 											<span class="matrix-member-name">{member.name.split(' ').slice(-1)[0]}</span>
 										</div>
+									</th>
+								{/each}
+							</tr>
+							<tr class="matrix-summary-row matrix-paid-row">
+								<th scope="row">Tổng đã trả</th>
+								{#each members as member}
+									{@const paid = cashflowTotals.get(member.id)?.paid ?? 0}
+									<th scope="col" aria-label={`${member.name}, Tổng đã trả: ${currency(paid)}`}>
+										{@render summaryValue(paid, highestPaid > 0 && paid === highestPaid)}
+									</th>
+								{/each}
+							</tr>
+							<tr class="matrix-summary-row matrix-received-row">
+								<th scope="row">Tổng đã nhận</th>
+								{#each members as member}
+									{@const received = cashflowTotals.get(member.id)?.received ?? 0}
+									<th scope="col" aria-label={`${member.name}, Tổng đã nhận: ${currency(received)}`}>
+										{@render summaryValue(
+											received,
+											highestReceived > 0 && received === highestReceived
+										)}
 									</th>
 								{/each}
 							</tr>

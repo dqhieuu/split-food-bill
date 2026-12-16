@@ -1184,6 +1184,49 @@ for (const width of [1280, 390]) {
 			await expect(
 				page.locator('.matrix-net-row').getByRole('rowheader', { name: 'Tổng cộng', exact: true })
 			).toBeVisible();
+			await expect(
+				page.locator('.matrix-paid-row').getByRole('rowheader', { name: 'Tổng đã trả', exact: true })
+			).toBeVisible();
+			await expect(
+				page.locator('.matrix-received-row').getByRole('rowheader', { name: 'Tổng đã nhận', exact: true })
+			).toBeVisible();
+			await expect(
+				page.getByRole('columnheader', { name: 'Minh An, Tổng đã trả: 110.000 ₫', exact: true })
+			).toBeVisible();
+			await expect(
+				page
+					.getByRole('columnheader', { name: 'Minh An, Tổng đã trả: 110.000 ₫', exact: true })
+					.locator('.matrix-summary-value')
+			).toHaveClass(/is-highest/);
+			await expect(
+				page.getByRole('columnheader', { name: 'Minh An, Tổng đã nhận: 150.000 ₫', exact: true })
+			).toBeVisible();
+			await expect(
+				page
+					.getByRole('columnheader', { name: 'Minh An, Tổng đã nhận: 150.000 ₫', exact: true })
+					.locator('.matrix-summary-value')
+			).toHaveClass(/is-highest/);
+			await expect(page.locator('.matrix-paid-row .matrix-summary-value.is-highest')).toHaveCount(1);
+			await expect(page.locator('.matrix-received-row .matrix-summary-value.is-highest')).toHaveCount(1);
+			await expect(page.locator('.matrix-member-crown')).toHaveCount(1);
+			await expect(
+				page.getByRole('columnheader', { name: 'Minh An', exact: true }).locator('.matrix-member-crown')
+			).toBeVisible();
+			const summaryOrderAndMath = await page.locator('.matrix-table thead tr').evaluateAll((rows) => {
+				const amount = (el: Element) => Number(el.textContent!.replace(/[^\d-]/g, ''));
+				const labels = rows.map((row) => row.querySelector('th')?.textContent?.trim() ?? '');
+				const paidCells = [...rows[1].querySelectorAll('.matrix-summary-value')].map(amount);
+				const receivedCells = [...rows[2].querySelectorAll('.matrix-summary-value')].map(amount);
+				const netCells = [...rows[3].querySelectorAll('.matrix-net')].map(amount);
+				return {
+					labels: labels.slice(1),
+					matches: netCells.every((net, index) => paidCells[index] - receivedCells[index] === net)
+				};
+			});
+			expect(summaryOrderAndMath).toEqual({
+				labels: ['Tổng đã trả', 'Tổng đã nhận', 'Tổng cộng'],
+				matches: true
+			});
 			await expect(page.locator('.matrix-table thead tr').first().locator('.matrix-net')).toHaveCount(0);
 			await expect(page.locator('.matrix-table thead .matrix-net')).toHaveCount(8);
 			await expect(page.locator('.matrix-corner')).toContainText('Chủ nợ');

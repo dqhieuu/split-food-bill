@@ -1750,6 +1750,19 @@ footer {
 	align-items: center;
 	gap: 5px;
 }
+.matrix-member-avatar {
+	position: relative;
+	display: inline-flex;
+}
+.matrix-member-avatar .matrix-member-crown {
+	position: absolute;
+	top: -4px;
+	right: -6px;
+	color: light-dark(#a97e32, #f2ce7b);
+	fill: light-dark(#f2ce7b, #a97e32);
+	transform: rotate(48deg);
+	pointer-events: none;
+}
 .matrix-member-name {
 	font-size: 12px;
 	max-width: 88px;
@@ -1762,12 +1775,59 @@ footer {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+.matrix-table thead tr.matrix-summary-row th {
+	border-top: 1px solid light-dark(#ecebe6, #2d2d28);
+	background: light-dark(#f8f9f2, #1c1c18);
+	padding-top: 9px;
+	padding-bottom: 9px;
+	font-variant-numeric: tabular-nums;
+}
+.matrix-summary-value {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--foreground);
+}
+.matrix-summary-value.is-zero {
+	font-weight: 500;
+	color: var(--muted-foreground);
+}
+.matrix-summary-value.is-highest {
+	display: inline-block;
+	font-weight: 750;
+	background-image: linear-gradient(
+		110deg,
+		light-dark(#7f4b00, #d49b35) 0%,
+		light-dark(#b47106, #f4d378) 28%,
+		light-dark(#edbd40, #fff8d6) 46%,
+		light-dark(#9f5e00, #d69c35) 55%,
+		light-dark(#734200, #ba8222) 76%,
+		light-dark(#c38213, #f5d882) 100%
+	);
+	background-size: 220% 100%;
+	background-position: 0% 50%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	filter: drop-shadow(0 0.5px 0 light-dark(rgb(255 248 220 / 0.5), rgb(0 0 0 / 0.7)))
+		drop-shadow(0 0 6px light-dark(rgb(200 140 20 / 0.22), rgb(242 206 123 / 0.35)));
+	animation: matrix-gold-sheen 4.5s ease-in-out infinite;
+}
+@keyframes matrix-gold-sheen {
+	0%,
+	100% {
+		background-position: 0% 50%;
+	}
+	50% {
+		background-position: 100% 50%;
+	}
+}
 .matrix-table thead tr.matrix-net-row th {
 	border-top: 1px solid light-dark(#e2e1dc, #363636);
 	border-bottom: 1px solid light-dark(#e2e1dc, #363636);
-	background: light-dark(#f5f4f1, #242424);
+	background: light-dark(#f8f9f2, #1c1c18);
 	padding-top: 12px;
 	padding-bottom: 12px;
+	font-variant-numeric: tabular-nums;
 }
 .matrix-net {
 	font-size: 16px;

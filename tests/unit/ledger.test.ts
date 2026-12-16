@@ -3,6 +3,7 @@ import {
 	applyCommand,
 	pairBalance,
 	netBalance,
+	memberCashflowTotals,
 	settlementPlan,
 	compareLedgerEntries,
 	compareBillsByCreatedAt,
@@ -157,6 +158,65 @@ describe('ledger accounting', () => {
 		expect(pairBalance(state.ledger, 'linh', 'an')).toBe(-45000);
 		expect(netBalance(state.ledger, 'an')).toBe(-45000);
 		expect(netBalance(state.ledger, 'linh')).toBe(45000);
+	});
+	it('computes active cashflow paid and received totals matching net balances while ignoring settlements and reversals', () => {
+		const state = fresh();
+		state.ledger = [];
+		state.bills = [];
+		state.receipts = [];
+		state.settlements = [];
+		applyCommand(
+			state,
+			'an',
+			'createBill',
+			{
+				id: 'bill-1',
+				description: 'Lunch',
+				date: now,
+				discordNotification: false,
+				lines: [
+					{ memberId: 'an', amount: 30000, description: '', note: '' },
+					{ memberId: 'linh', amount: 60000, description: '', note: '' }
+				]
+			},
+			now
+		);
+		applyCommand(
+			state,
+			'an',
+			'createBill',
+			{
+				id: 'bill-undone',
+				description: 'Mistake',
+				date: now,
+				discordNotification: false,
+				lines: [{ memberId: 'huy', amount: 40000, description: '', note: '' }]
+			},
+			now
+		);
+		applyCommand(state, 'an', 'undoBill', { id: 'bill-undone' }, now);
+		applyCommand(state, 'linh', 'confirmQrPayment', { id: 'qr-1', to: 'an', amount: 25000 }, now);
+		state.ledger.push({
+			id: 'inactive-entry',
+			from: 'former',
+			to: 'an',
+			type: 'debt',
+			amount: 50000,
+			date: now,
+			description: 'Old',
+			note: '',
+			creator: 'an',
+			source: 'import',
+			reference: 'old'
+		});
+		const activeIds = state.members.filter((m) => m.active).map((m) => m.id);
+		const before = memberCashflowTotals(state.ledger, activeIds);
+		expect(before.get('an')).toEqual({ paid: 60000, received: 25000 });
+		expect(before.get('linh')).toEqual({ paid: 25000, received: 60000 });
+		expect(before.get('huy')).toEqual({ paid: 0, received: 0 });
+		applyCommand(state, 'an', 'settleDebts', { id: 'settle-1', version: state.version }, now);
+		const after = memberCashflowTotals(state.ledger, activeIds);
+		expect(after).toEqual(before);
 	});
 	it('preserves every net position across hub reassignment and never adds self debt', () => {
 		for (let sample = 1; sample <= 40; sample++) {
