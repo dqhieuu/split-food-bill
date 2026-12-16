@@ -470,8 +470,8 @@
 						/></label
 					>
 				{:else}<label class="field total-entry"
-						><span>Giá sau khi giảm giá <span class="optional-label">(không bắt buộc)</span></span><MoneyInput
-							label="Giá sau khi giảm giá"
+						><span>Tổng tiền hoá đơn <span class="optional-label">(không bắt buộc)</span></span><MoneyInput
+							label="Tổng tiền hoá đơn"
 							{unit}
 							invalid={discountInvalid}
 							placeholder={listedTotal ? String(listedTotal / unit) : '0'}
@@ -499,6 +499,7 @@
 									label={`Số tiền của ${person.name}`}
 									{unit}
 									invalid={amountInvalid[i]}
+									hideSuffix={hasDiscount}
 									bind:value={draft.amounts[id]}
 								/>{#if hasDiscount}<span class="discounted-share">→ {currency(shares[i] ?? 0)}</span
 									>{/if}{:else}<strong>{currency(shares[i] ?? 0)}</strong>{/if}

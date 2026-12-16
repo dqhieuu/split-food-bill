@@ -5,13 +5,15 @@
 		unit,
 		invalid = false,
 		placeholder = '0',
-		label
+		label,
+		hideSuffix = false
 	}: {
 		value: number | undefined | null;
 		unit: number;
 		invalid?: boolean;
 		placeholder?: string;
 		label: string;
+		hideSuffix?: boolean;
 	} = $props();
 	let inputText = $state('');
 	const amountPattern = /^\d*(?:[.,]\d*)?$/;
@@ -53,9 +55,9 @@
 		onbeforeinput={preventInvalidInput}
 		onpaste={validatePaste}
 	/>
-	<span class="money-suffix" aria-hidden="true"
-		><span class="money-mirror">{inputText || placeholder}</span><span
-			>{' ' + (unit === 1000 ? 'nghìn đồng' : 'đồng')}</span
-		></span
-	>
+	{#if !hideSuffix}<span class="money-suffix" aria-hidden="true"
+			><span class="money-mirror">{inputText || placeholder}</span><span
+				>{' ' + (unit === 1000 ? 'nghìn đồng' : 'đồng')}</span
+			></span
+		>{/if}
 </div>

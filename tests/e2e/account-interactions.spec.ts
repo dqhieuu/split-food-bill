@@ -2023,7 +2023,7 @@ for (const width of [1280, 390]) {
 			await expect(page.locator('.member-picker button[aria-pressed="true"]')).toContainText('Minh An');
 			await expect(page.getByLabel('Số tiền của Minh An', { exact: true })).toHaveValue('');
 			await expect(page.getByLabel('Món ăn của Minh An', { exact: true })).toHaveValue('');
-			await expect(page.getByLabel('Giá sau khi giảm giá', { exact: true })).toHaveValue('');
+			await expect(page.getByLabel('Tổng tiền hoá đơn', { exact: true })).toHaveValue('');
 			await expect(
 				page
 					.getByRole('group', { name: 'Đơn vị', exact: true })
@@ -2243,8 +2243,10 @@ for (const width of [1280, 390]) {
 			const equal = page.getByLabel('Tổng tiền cần chia', { exact: true });
 			await equal.fill('100.001');
 			await page.getByRole('button', { name: 'Nhập từng người', exact: true }).click();
-			const discount = page.getByLabel('Giá sau khi giảm giá', { exact: true });
+			const discount = page.getByLabel('Tổng tiền hoá đơn', { exact: true });
 			await expect(discount).toHaveValue('100.001');
+			await expect(page.locator('.total-entry .money-suffix')).toHaveCount(1);
+			await expect(page.locator('.amount-input .money-suffix')).toHaveCount(0);
 			await expect(individual).toHaveValue('120');
 			await page
 				.getByRole('group', { name: 'Đơn vị', exact: true })
@@ -2262,6 +2264,7 @@ for (const width of [1280, 390]) {
 			await equal.fill('');
 			await page.getByRole('button', { name: 'Nhập từng người', exact: true }).click();
 			await expect(discount).toHaveValue('');
+			await expect(page.locator('.amount-input .money-suffix')).toHaveCount(1);
 		});
 
 		test('discounted bills highlight missing participant prices instead of the discounted total', async ({
@@ -2273,7 +2276,7 @@ for (const width of [1280, 390]) {
 				await page.locator('.member-picker').getByRole('button', { name, exact: true }).click();
 			for (const name of ['Minh An', 'Thảo Linh', 'Quang Huy'])
 				await page.getByLabel(`Số tiền của ${name}`, { exact: true }).fill('30');
-			const discount = page.getByLabel('Giá sau khi giảm giá', { exact: true });
+			const discount = page.getByLabel('Tổng tiền hoá đơn', { exact: true });
 			const missingPrice = page.getByLabel('Số tiền của Ngọc Mai', { exact: true });
 			await discount.fill('70');
 			await expect(discount).toHaveAttribute('aria-invalid', 'false');
@@ -2323,7 +2326,7 @@ for (const width of [1280, 390]) {
 						['Quang Huy', '20']
 					])
 						await page.getByLabel(`Số tiền của ${name}`, { exact: true }).fill(value);
-					await page.getByLabel('Giá sau khi giảm giá', { exact: true }).fill('80.001');
+					await page.getByLabel('Tổng tiền hoá đơn', { exact: true }).fill('80.001');
 				} else {
 					await page.getByRole('button', { name: 'Chia đều', exact: true }).click();
 					await page.getByLabel('Tổng tiền cần chia', { exact: true }).fill('100.001');
@@ -2360,10 +2363,10 @@ for (const width of [1280, 390]) {
 				await expect(rounding).toHaveValue('0');
 				await expect(amounts).toHaveText(exactAmounts);
 				if (mode === 'manual') {
-					await page.getByLabel('Giá sau khi giảm giá', { exact: true }).fill('');
+					await page.getByLabel('Tổng tiền hoá đơn', { exact: true }).fill('');
 					await expect(rounding).toHaveCount(0);
 					await expect(page.locator('.summary-total strong')).toHaveText('100.000 ₫');
-					await page.getByLabel('Giá sau khi giảm giá', { exact: true }).fill('80.001');
+					await page.getByLabel('Tổng tiền hoá đơn', { exact: true }).fill('80.001');
 				}
 				await page
 					.locator('.form-panel')

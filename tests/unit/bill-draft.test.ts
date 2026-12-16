@@ -137,7 +137,7 @@ describe('bill drafts', () => {
 		const positiveDiscountOnZeroList = { ...base, amounts: { an: 0, linh: 0, huy: 0 }, discountInput: 10 };
 		const positiveDiscountDetails = billDraftDetails(positiveDiscountOnZeroList, editor, people, true);
 		expect(positiveDiscountDetails.discountInvalid).toBe(true);
-		expect(positiveDiscountDetails.error).toBe('Giá sau khi giảm giá không hợp lệ.');
+		expect(positiveDiscountDetails.error).toBe('Tổng tiền hoá đơn không hợp lệ.');
 
 		const missingManual = { ...base, amounts: { an: 50, linh: 0, huy: null } };
 		const missingDetails = billDraftDetails(missingManual, editor, people, true);
