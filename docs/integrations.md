@@ -223,19 +223,6 @@ It deploys the API and provisions its declared Durable Object class. Set Discord
 
 Use a separate staging Worker/Firebase project and configured staging origin for previews requiring login; do not broaden production CORS to every preview hostname. See [Vercel environment variables](https://vercel.com/docs/environment-variables).
 
-## Automatic Worker deployment from this repository
-
-`.github/workflows/deploy-worker.yml` uses the official Wrangler GitHub Action. It runs Worker type checks and unit tests, then deploys on relevant pushes to `master` or manual dispatch. It is **disabled by default** using the repository variable gate.
-
-After reviewing the implementation and configuring production:
-
-1. Configure the production values in `wrangler.jsonc` and perform the initial deployment with the secrets file above.
-2. In GitHub repository settings, add secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Use a token authorized to edit Workers in the intended Cloudflare account, including the declared Durable Object binding.
-3. Configure the GitHub `production` environment if using environment-level secrets or review rules.
-4. Set repository variable `CLOUDFLARE_DEPLOY_ENABLED` to `true` only when automatic deployment is wanted. Push to `master` or manually dispatch the workflow. Application secrets remain in Cloudflare and are not copied into build artifacts.
-
-Vercel's Git integration can independently build the frontend on pushes. Worker CI does not deploy Firestore rules; publish those explicitly as shown above. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
-
 ## API permissions
 
 Group configuration is restricted to active group admins, independently of the global admin role. Its server selector uses `GET /api/discord/guilds?groupId=GROUP_ID`. The `configureGroup` command accepts `{name, discordGuildId}` and atomically updates the name, server association, uniqueness index and audit record. A server already linked to another group is rejected. Reassignment preserves the group ID, financial history and member activation; the member refresh action can import new users from the newly linked server.
@@ -254,22 +241,11 @@ All `/api/*` routes require `Authorization: Bearer <Firebase ID token>`. Inputs 
 | `POST /api/groups/{id}/commands/{command}`                       | Active membership plus command-specific group role                        |
 | `GET /api/discord/guilds`                                        | Global admin; `?groupId=` also permits an active admin of that group      |
 | `GET /api/discord/guilds/{guildId}/members`                      | Global admin, or active group admin with matching `?groupId=`             |
-| `POST /api/discord/dm`                                           | Bill organizer or active group admin; recipients come from the saved bill |
-
-| `POST /api/admin/database-reset` | Start: global admin; continue: verified UID of the initiating admin |
-
-Bill notification retry body:
-
-```json
-{
-	"groupId": "GROUP_ID",
-	"billId": "BILL_ID"
-}
-```
+| `POST /api/admin/database-reset`                                 | Start: global admin; continue: verified UID of the initiating admin       |
 
 Logging a bill with `discordNotification: true` creates a notification outbox atomically with the bill and debt entries, then dispatches its DMs after the financial transaction commits. Recipients are the saved bill's participants, including the payer when they have a meal line. The backend constructs personalized Vietnamese content from the frozen bill; callers cannot supply arbitrary messages or recipient IDs. The toggle defaults on and opt-out creates no outbox.
 
-Per-recipient status is `queued`, `sending`, `sent`, `simulated` (local only), or `failed`. These results are retained for backend diagnostics and are not displayed in bill details. Organizers and group admins can retry failed notifications through this endpoint or `retryBillNotification`; retries skip successful deliveries. A Firestore claim prevents concurrent/repeated bill requests from resending completed notifications. Discord requests use stable per-bill/recipient nonces with `enforce_nonce`, providing Discord's additional short-window duplicate suppression. See [Create Message](https://docs.discord.com/developers/resources/message#create-message).
+Per-recipient status is `queued`, `sending`, `sent`, `simulated` (local only), or `failed`. These results are retained for backend diagnostics and are not displayed in bill details. A Firestore claim prevents concurrent/repeated bill requests from resending completed notifications. Discord requests use stable per-bill/recipient nonces with `enforce_nonce`, providing Discord's additional short-window duplicate suppression. See [Create Message](https://docs.discord.com/developers/resources/message#create-message).
 
 DM failures never roll back a committed bill or post additional debt. Recipient privacy settings, bot permissions or rate limits can prevent delivery. Results are saved per recipient; interrupted requests may leave a `sending` status requiring operator inspection, rather than an automatic retry with an uncertain outcome. Delivery is currently processed within the request with up to four sends in parallel, not a background delivery queue. Larger recipient lists can exceed a Worker plan's subrequest budget; use a suitable plan or add a queue before scaling. No real DMs are sent in local mode.
 

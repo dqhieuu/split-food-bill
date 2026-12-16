@@ -167,7 +167,7 @@ function requireAvailableEntryIds(state: AppState, ids: string[]) {
 	if (new Set(ids).size !== ids.length || ids.some((id) => existing.has(id)))
 		throw new DomainError('Mã giao dịch đã tồn tại. Vui lòng tải lại và thử một giao dịch mới.', 409);
 }
-export function requireAdmin(state: AppState, actor: string) {
+function requireAdmin(state: AppState, actor: string) {
 	if (requireMember(state, actor, true).role !== 'admin')
 		throw new DomainError('Chỉ quản trị viên được thực hiện thao tác này.', 403);
 }

@@ -90,7 +90,7 @@ export async function sessionOperation<T>(env: Env, op: string, key: string, ext
 	});
 	return response.json() as Promise<T>;
 }
-export function base64url(bytes: Uint8Array) {
+function base64url(bytes: Uint8Array) {
 	return btoa(String.fromCharCode(...bytes))
 		.replace(/\+/g, '-')
 		.replace(/\//g, '_')
