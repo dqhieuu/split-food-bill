@@ -1296,6 +1296,14 @@ for (const width of [1280, 390]) {
 			);
 			await expect(tooltip).toHaveCount(0);
 			await owing.hover();
+			await expect(row.locator('th[scope="row"]')).toHaveClass(/is-hover-row/);
+			await expect(row.locator('td.is-hover-row')).toHaveCount(8);
+			await expect(page.locator('.matrix-table thead th.is-hover-col')).toHaveCount(4);
+			await expect(page.locator('.matrix-table tbody td.is-hover-col')).toHaveCount(8);
+			await expect(page.locator('.matrix-table td.is-hover-row.is-hover-col')).toHaveCount(1);
+			await page.mouse.move(0, 0);
+			await expect(page.locator('.matrix-table .is-hover-row')).toHaveCount(0);
+			await expect(page.locator('.matrix-table .is-hover-col')).toHaveCount(0);
 			await expect(tooltip).toHaveText('Minh An nợ Thảo Linh 40.000 ₫');
 			const bounds = (await tooltip.boundingBox())!;
 			expect(bounds.x).toBeGreaterThanOrEqual(0);

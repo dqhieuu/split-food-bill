@@ -21,6 +21,17 @@
 	let undoOpen = $state(false);
 	let undoBatchId = $state('');
 	let historyLimit = $state(5);
+	let hoveredRow = $state<string | null>(null);
+	let hoveredCol = $state<string | null>(null);
+	function handleHover(event: PointerEvent, rowId: string | null, colId: string | null) {
+		if (event.pointerType === 'touch') return;
+		hoveredRow = rowId;
+		hoveredCol = colId;
+	}
+	function clearHover() {
+		hoveredRow = null;
+		hoveredCol = null;
+	}
 	const matrixTooltip = Tooltip.createTether<string>();
 	const settlementHistory = $derived([...appState.settlements].sort((a, b) => b.date.localeCompare(a.date)));
 	const undoBatch = $derived(appState.settlements.find((batch) => batch.id === undoBatchId));
@@ -88,7 +99,7 @@
 		{#snippet children({ payload })}
 			<section class="panel matrix-panel">
 				<div class="table-scroll">
-					<table class="matrix-table">
+					<table class="matrix-table" onmouseleave={clearHover}>
 						<thead>
 							{#snippet summaryValue(amount: number, isHighest: boolean)}
 								<span
@@ -98,14 +109,24 @@
 								>
 							{/snippet}
 							<tr>
-								<th class="matrix-corner" aria-label="Hàng: Con nợ. Cột: Chủ nợ.">
+								<th
+									class="matrix-corner"
+									aria-label="Hàng: Con nợ. Cột: Chủ nợ."
+									onpointerenter={(event) => handleHover(event, null, null)}
+								>
 									<span class="matrix-column-label">Chủ nợ</span>
 									<span class="matrix-row-label">Con nợ</span>
 								</th>
 								{#each members as member}
 									{@const isHighestPaid =
 										highestPaid > 0 && (cashflowTotals.get(member.id)?.paid ?? 0) === highestPaid}
-									<th scope="col" title={member.name} aria-label={member.name}>
+									<th
+										scope="col"
+										title={member.name}
+										aria-label={member.name}
+										class:is-hover-col={hoveredCol === member.id}
+										onpointerenter={(event) => handleHover(event, null, member.id)}
+									>
 										<div class="matrix-member-heading">
 											<span class="matrix-member-avatar">
 												<Avatar {member} size="small" />
@@ -119,19 +140,29 @@
 								{/each}
 							</tr>
 							<tr class="matrix-summary-row matrix-paid-row">
-								<th scope="row">Tổng đã trả</th>
+								<th scope="row" onpointerenter={(event) => handleHover(event, null, null)}>Tổng đã trả</th>
 								{#each members as member}
 									{@const paid = cashflowTotals.get(member.id)?.paid ?? 0}
-									<th scope="col" aria-label={`${member.name}, Tổng đã trả: ${currency(paid)}`}>
+									<th
+										scope="col"
+										aria-label={`${member.name}, Tổng đã trả: ${currency(paid)}`}
+										class:is-hover-col={hoveredCol === member.id}
+										onpointerenter={(event) => handleHover(event, null, member.id)}
+									>
 										{@render summaryValue(paid, highestPaid > 0 && paid === highestPaid)}
 									</th>
 								{/each}
 							</tr>
 							<tr class="matrix-summary-row matrix-received-row">
-								<th scope="row">Tổng đã nhận</th>
+								<th scope="row" onpointerenter={(event) => handleHover(event, null, null)}>Tổng đã nhận</th>
 								{#each members as member}
 									{@const received = cashflowTotals.get(member.id)?.received ?? 0}
-									<th scope="col" aria-label={`${member.name}, Tổng đã nhận: ${currency(received)}`}>
+									<th
+										scope="col"
+										aria-label={`${member.name}, Tổng đã nhận: ${currency(received)}`}
+										class:is-hover-col={hoveredCol === member.id}
+										onpointerenter={(event) => handleHover(event, null, member.id)}
+									>
 										{@render summaryValue(
 											received,
 											highestReceived > 0 && received === highestReceived
@@ -140,10 +171,15 @@
 								{/each}
 							</tr>
 							<tr class="matrix-net-row">
-								<th scope="row">Tổng cộng</th>
+								<th scope="row" onpointerenter={(event) => handleHover(event, null, null)}>Tổng cộng</th>
 								{#each members as member, index}
 									{@const net = columnTotals[index]}
-									<th scope="col" aria-label={`${member.name}, Tổng cộng: ${currency(net)}`}>
+									<th
+										scope="col"
+										aria-label={`${member.name}, Tổng cộng: ${currency(net)}`}
+										class:is-hover-col={hoveredCol === member.id}
+										onpointerenter={(event) => handleHover(event, null, member.id)}
+									>
 										<strong
 											class="matrix-net"
 											class:net-owing={net > 0}
@@ -157,7 +193,12 @@
 						</thead>
 						<tbody
 							>{#each members as row}<tr
-									><th scope="row" title={row.name}><span>{row.name}</span></th
+									><th
+										scope="row"
+										title={row.name}
+										class:is-hover-row={hoveredRow === row.id}
+										onpointerenter={(event) => handleHover(event, row.id, null)}
+										><span>{row.name}</span></th
 									>{#each members as column}{@const balance = pairBalance(
 											appState.ledger,
 											row.id,
@@ -166,6 +207,9 @@
 											class:self-cell={row.id === column.id}
 											class:debt-cell={balance > 0}
 											class:credit-cell={balance < 0}
+											class:is-hover-row={hoveredRow === row.id}
+											class:is-hover-col={hoveredCol === column.id}
+											onpointerenter={(event) => handleHover(event, row.id, column.id)}
 											>{#if row.id === column.id}—{:else if balance === 0}{currency(
 													0
 												)}{:else}{@const message =
