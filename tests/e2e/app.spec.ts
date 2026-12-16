@@ -246,7 +246,7 @@ test('bill creation, profile editing and detail dialogs work with scoped Discord
 		const title = `Bữa trưa kiểm thử ${Date.now()}`;
 		await page.getByLabel('Ngày thanh toán', { exact: true }).fill('2026-10-25');
 		await expect(page.locator('.bill-date-label')).toContainText('Chủ Nhật');
-		const money = page.getByRole('textbox', { name: 'Tổng tiền hoá đơn', exact: true });
+		const money = page.getByRole('textbox', { name: 'Tổng tiền cần chia', exact: true });
 		await money.fill('12.5');
 		await money.press('e');
 		await expect(money).toHaveValue('12.5');

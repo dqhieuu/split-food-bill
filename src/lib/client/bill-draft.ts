@@ -157,7 +157,7 @@ export function billDraftDetails(draft: BillDraft, editor: Member, people: Membe
 		if (!equal && selected.some((id) => draft.amounts[id] == null))
 			return 'Hãy nhập số tiền cho mỗi người được chọn.';
 		if (!equal && listed.some((price) => price < 0)) return 'Số tiền của mỗi người không được âm.';
-		if (discountInvalid) return 'Tổng tiền hoá đơn không hợp lệ.';
+		if (discountInvalid) return 'Tổng tiền cần chia không hợp lệ.';
 		if (lines.some(({ amount }) => !Number.isSafeInteger(amount) || amount < 0))
 			return 'Số tiền của mỗi người không hợp lệ.';
 		if (total > 1_000_000_000) return 'Tổng hóa đơn tối đa là 1 tỷ đồng.';

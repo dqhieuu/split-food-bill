@@ -1142,12 +1142,16 @@ footer {
 	gap: 12px;
 	align-items: center;
 }
+.participant-split-row:has(.discounted-share) {
+	align-items: start;
+}
 .participant-name {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 7px;
 	min-width: 0;
+	min-height: 35px;
 }
 .participant-name strong {
 	font-size: 14px;

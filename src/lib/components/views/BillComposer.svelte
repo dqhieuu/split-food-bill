@@ -470,8 +470,8 @@
 						/></label
 					>
 				{:else}<label class="field total-entry"
-						><span>Tổng tiền hoá đơn <span class="optional-label">(không bắt buộc)</span></span><MoneyInput
-							label="Tổng tiền hoá đơn"
+						><span>Tổng tiền cần chia <span class="optional-label">(không bắt buộc)</span></span><MoneyInput
+							label="Tổng tiền cần chia"
 							{unit}
 							invalid={discountInvalid}
 							placeholder={listedTotal ? String(listedTotal / unit) : '0'}
