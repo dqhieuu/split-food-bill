@@ -120,9 +120,7 @@ describe('active group session', () => {
 		const late = Promise.withResolvers<StateReply>();
 		fetchState.mockReturnValueOnce(late.promise);
 		const polling = session.refresh();
-		fetchState.mockResolvedValueOnce(
-			groupState(lunch, { receipts: [{ ...activeReceipt, status: 'sent' }] })
-		);
+		fetchState.mockResolvedValueOnce(groupState(lunch, { receipts: [{ ...activeReceipt, status: 'sent' }] }));
 		await session.refresh();
 		expect(fetchState).toHaveBeenLastCalledWith(lunch.id, undefined);
 		late.resolve(groupState(lunch, { receipts: [activeReceipt] }));
@@ -291,6 +289,53 @@ describe('active group session', () => {
 				state: expect.objectContaining({ version: 7 })
 			})
 		);
+	});
+
+	it('overlaps the linked group state request with the session request', async () => {
+		const { session, api, fetchState, snapshot } = setup(lunch.id);
+		const pendingSession = Promise.withResolvers<Session>();
+		api.getSession.mockReturnValueOnce(pendingSession.promise);
+		const pendingState = Promise.withResolvers<StateReply>();
+		fetchState.mockReturnValueOnce(pendingState.promise);
+
+		const initializing = session.initialize();
+		await vi.waitFor(() => expect(fetchState).toHaveBeenCalledWith(lunch.id));
+		expect(api.getSession).toHaveBeenCalledOnce();
+		expect(snapshot().loading).toBe(true);
+
+		pendingState.resolve(groupState(lunch));
+		pendingSession.resolve({ user, groups: [lunch, dinner], selectedGroupId: lunch.id });
+		await initializing;
+		expect(snapshot().active?.group).toEqual(lunch);
+		expect(fetchState).toHaveBeenCalledOnce();
+	});
+
+	it('prefetches the last group state in parallel with the session on repeat visits', async () => {
+		const stored = new Map([['split-food-bill:active-group:' + user.id, lunch.id]]);
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => stored.get(key) ?? null,
+			setItem: (key: string, value: string) => stored.set(key, String(value))
+		});
+		try {
+			const { session, api, fetchState, snapshot } = setup();
+			const pendingSession = Promise.withResolvers<Session>();
+			api.getSession.mockReturnValueOnce(pendingSession.promise);
+			const pendingState = Promise.withResolvers<StateReply>();
+			fetchState.mockReturnValueOnce(pendingState.promise);
+
+			const initializing = session.initialize();
+			await vi.waitFor(() => expect(fetchState).toHaveBeenCalledWith(lunch.id));
+			expect(api.getSession).toHaveBeenCalledOnce();
+
+			pendingState.resolve(groupState(lunch));
+			pendingSession.resolve({ user, groups: [lunch, dinner], selectedGroupId: lunch.id });
+			await initializing;
+			expect(snapshot().active?.group).toEqual(lunch);
+			expect(fetchState).toHaveBeenCalledOnce();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('applies delta patches on refresh without downloading full state', async () => {

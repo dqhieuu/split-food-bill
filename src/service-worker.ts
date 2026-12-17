@@ -44,19 +44,32 @@ sw.addEventListener('activate', (event) => {
 	);
 });
 
-/** Network first so deploys show up immediately; the cache only answers when offline. */
+/** Network first for non-shell requests; the cache only answers when offline. */
 async function networkFirst(request: Request) {
 	const cache = await caches.open(CACHE);
-	const key = request.mode === 'navigate' ? SHELL : request;
 	try {
 		const response = await fetch(request);
-		if (response.ok && response.type === 'basic') await cache.put(key, response.clone());
+		if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
 		return response;
 	} catch (error) {
-		const cached = await cache.match(key);
+		const cached = await cache.match(request);
 		if (cached) return cached;
 		throw error;
 	}
+}
+
+async function refreshShell(request: Request) {
+	const response = await fetch(request);
+	if (response.ok && response.type === 'basic') {
+		const cache = await caches.open(CACHE);
+		await cache.put(SHELL, response.clone());
+	}
+	return response;
+}
+
+async function cachedShell() {
+	const cache = await caches.open(CACHE);
+	return cache.match(SHELL);
 }
 
 sw.addEventListener('fetch', (event) => {
@@ -66,6 +79,13 @@ sw.addEventListener('fetch', (event) => {
 	if (request.method !== 'GET' || url.origin !== sw.location.origin) return;
 	if (IMMUTABLE.has(url.pathname)) {
 		event.respondWith(cacheFirst(request));
+		return;
+	}
+	if (request.mode === 'navigate') {
+		// Paint the cached shell immediately and refresh it asynchronously for the next launch.
+		const update = refreshShell(request);
+		event.waitUntil(update.catch(() => {}));
+		event.respondWith(cachedShell().then((cached) => cached ?? update));
 		return;
 	}
 	event.respondWith(networkFirst(request));

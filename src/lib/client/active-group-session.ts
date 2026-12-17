@@ -10,7 +10,7 @@ import {
 } from '../domain/types';
 import type { GroupState, GroupStateReply } from './api';
 import { ApiError } from './api-error';
-import type { GroupStateCache } from './group-cache';
+import type { CachedGroupState, GroupStateCache } from './group-cache';
 
 type SessionApi = Pick<
 	typeof import('./api'),
@@ -36,9 +36,36 @@ type GroupContext = {
 	issued: number;
 	applied: number;
 };
+type GroupPrefetch = {
+	groupId: string;
+	session: Promise<Session>;
+	cached: Promise<CachedGroupState | null>;
+	state: Promise<GroupStateReply | null>;
+	cancel: () => void;
+};
+type PrefetchSeed = { groupId: string; uid: string };
 
 const deniedLink = 'Bạn chưa được kích hoạt trong nhóm của liên kết này.';
 const RECENT_DELIVERY_MS = 10 * 60 * 1000;
+const GROUP_HINT_PREFIX = 'split-food-bill:active-group:';
+
+function readGroupHint(uid: string): string | null {
+	if (typeof window === 'undefined') return null;
+	try {
+		return localStorage.getItem(`${GROUP_HINT_PREFIX}${uid}`);
+	} catch {
+		return null;
+	}
+}
+
+function writeGroupHint(uid: string, groupId: string) {
+	if (typeof window === 'undefined') return;
+	try {
+		localStorage.setItem(`${GROUP_HINT_PREFIX}${uid}`, groupId);
+	} catch {
+		/* A browser that blocks storage simply loses the prefetch hint. */
+	}
+}
 
 function hasActiveDelivery(receipts: Receipt[], now = Date.now()) {
 	return receipts.some((receipt) => {
@@ -130,6 +157,7 @@ export function createActiveGroupSession(
 	function publishActive(current: GroupContext, session: Session, active: GroupState) {
 		const latest = withGroup(snapshot.session ?? session, active.group);
 		const group = latest.groups.find((entry) => entry.id === active.group.id) ?? active.group;
+		writeGroupHint(latest.user.id, active.group.id);
 		// Keep commands bound to the selection that supplied the view's data.
 		publish({
 			active: {
@@ -142,11 +170,45 @@ export function createActiveGroupSession(
 		});
 	}
 
-	async function loadGroup(current: GroupContext, explicitId: string | null, isLink = false) {
+	function startPrefetch(current: GroupContext, seed: PrefetchSeed): GroupPrefetch {
+		let cancelled = false;
+		const session = api.getSession();
+		const cached = cache ? cache.read(seed.uid, seed.groupId) : Promise.resolve(null);
+		// The state endpoint is authenticated by the bearer token and does not need the session reply.
+		// Start it as soon as the cached version is known so both requests overlap.
+		const state = cached.then((value) => {
+			if (cancelled || current !== context) return null;
+			const knownVersion =
+				value && !hasActiveDelivery(value.state.receipts) ? value.state.version : undefined;
+			return knownVersion !== undefined
+				? api.fetchState(seed.groupId, knownVersion)
+				: api.fetchState(seed.groupId);
+		});
+		// A prefetched request can become irrelevant after an early session rejection or group switch.
+		void cached.catch(() => {});
+		void state.catch(() => {});
+		return {
+			groupId: seed.groupId,
+			session,
+			cached,
+			state,
+			cancel: () => {
+				cancelled = true;
+			}
+		};
+	}
+
+	async function loadGroup(
+		current: GroupContext,
+		explicitId: string | null,
+		isLink = false,
+		prefetchSeed?: PrefetchSeed
+	) {
 		try {
 			await preferenceWrites;
 			if (current !== context) return false;
-			const session = await api.getSession();
+			const prefetch = prefetchSeed ? startPrefetch(current, prefetchSeed) : null;
+			const session = await (prefetch?.session ?? api.getSession());
 			if (current !== context) return false;
 			if (persistedGroupId === null || snapshot.session?.user.id !== session.user.id)
 				persistedGroupId = session.selectedGroupId;
@@ -160,7 +222,13 @@ export function createActiveGroupSession(
 				publish({ active: null });
 				return false;
 			}
-			const cached = cache ? await cache.read(session.user.id, groupId) : null;
+			const usePrefetch = prefetch?.groupId === groupId;
+			if (prefetch && !usePrefetch) prefetch.cancel();
+			const cached = usePrefetch
+				? await prefetch!.cached
+				: cache
+					? await cache.read(session.user.id, groupId)
+					: null;
 			if (current !== context) return false;
 			if (cached && cached.group.id === groupId && cached.actor === session.user.id)
 				publishActive(current, snapshot.session ?? session, cached);
@@ -178,10 +246,15 @@ export function createActiveGroupSession(
 			}
 			const knownVersion =
 				cached && !hasActiveDelivery(cached.state.receipts) ? cached.state.version : undefined;
-			const reply =
-				knownVersion !== undefined
-					? await api.fetchState(groupId, knownVersion)
-					: await api.fetchState(groupId);
+			let reply: GroupStateReply | null;
+			if (usePrefetch) {
+				reply = await prefetch!.state;
+				if (!reply) return false;
+			} else
+				reply =
+					knownVersion !== undefined
+						? await api.fetchState(groupId, knownVersion)
+						: await api.fetchState(groupId);
 			if (current !== context) return false;
 			if (reply.group.id !== groupId || reply.actor !== session.user.id)
 				throw new Error('Không tải được dữ liệu của nhóm đã chọn.');
@@ -217,7 +290,10 @@ export function createActiveGroupSession(
 			if (current !== context) return;
 			if (auth.signedIn) {
 				const groupId = requestedGroup();
-				await loadGroup(current, groupId, !!groupId);
+				const uid = auth.uid ?? '';
+				const prefetchGroup = groupId ?? (uid ? readGroupHint(uid) : null);
+				const prefetchSeed = uid && prefetchGroup ? { groupId: prefetchGroup, uid } : undefined;
+				await loadGroup(current, groupId, !!groupId, prefetchSeed);
 			} else publish({ session: null });
 		} catch (cause) {
 			if (current === context) publish({ error: (cause as Error).message });
