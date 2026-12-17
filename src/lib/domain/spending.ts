@@ -64,29 +64,58 @@ export function isPaymentNotificationUnread(
 	return Number.isFinite(cutoff) && Number.isFinite(created) && created > cutoff;
 }
 
+type PaymentHistoryDirection = 'you-paid-for' | 'paid-for-you' | 'sent-transfer' | 'received-transfer';
+
+type PaymentHistoryItem = {
+	entry: LedgerEntry;
+	counterpartyId: string;
+	direction: PaymentHistoryDirection;
+};
+
 /** Bill debts describe who paid on whose behalf; repayments describe actual transfer direction. */
-export function personalPaymentHistory(ledger: LedgerEntry[], actor: string, activeIds: Set<string>) {
+export function personalPaymentHistory(
+	ledger: LedgerEntry[],
+	actor: string,
+	activeIds: Set<string>
+): PaymentHistoryItem[] {
 	const cancelled = cancelledEntryIds(ledger);
-	return ledger
-		.filter(
-			(entry) =>
-				entry.source !== 'settlement' &&
-				!cancelled.has(entry.id) &&
-				entry.from !== entry.to &&
-				(entry.from === actor || entry.to === actor) &&
-				activeIds.has(entry.from === actor ? entry.to : entry.from)
+	const items: PaymentHistoryItem[] = [];
+	const paidBills = new Map<string, PaymentHistoryItem>();
+	for (const entry of ledger) {
+		if (
+			entry.source === 'settlement' ||
+			cancelled.has(entry.id) ||
+			entry.from === entry.to ||
+			(entry.from !== actor && entry.to !== actor)
 		)
-		.map((entry) => ({
+			continue;
+		const counterpartyId = entry.from === actor ? entry.to : entry.from;
+		if (!activeIds.has(counterpartyId)) continue;
+		const item: PaymentHistoryItem = {
 			entry,
-			counterpartyId: entry.from === actor ? entry.to : entry.from,
+			counterpartyId,
 			direction:
 				entry.type === 'debt'
 					? entry.to === actor
-						? ('you-paid-for' as const)
-						: ('paid-for-you' as const)
+						? 'you-paid-for'
+						: 'paid-for-you'
 					: entry.from === actor
-						? ('sent-transfer' as const)
-						: ('received-transfer' as const)
-		}))
-		.sort((a, b) => compareLedgerEntries(a.entry, b.entry));
+						? 'sent-transfer'
+						: 'received-transfer'
+		};
+		if (entry.source === 'bill' && entry.type === 'debt' && entry.to === actor) {
+			// A bill you paid is one event, not one row per person you covered.
+			const grouped = paidBills.get(entry.reference);
+			if (grouped) {
+				grouped.entry.amount += entry.amount;
+				continue;
+			}
+			const copy = { ...item, entry: { ...entry } };
+			paidBills.set(entry.reference, copy);
+			items.push(copy);
+		} else {
+			items.push(item);
+		}
+	}
+	return items.sort((a, b) => compareLedgerEntries(a.entry, b.entry));
 }

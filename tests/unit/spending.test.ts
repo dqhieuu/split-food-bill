@@ -125,6 +125,35 @@ describe('personal payment history', () => {
 			personalPaymentHistory(entries, 'an', new Set(['an', 'linh'])).map((item) => item.entry.id)
 		).toEqual(['new-created', 'legacy', 'old-created']);
 	});
+	it('collapses a bill you paid into one row instead of one row per participant', () => {
+		const entry = (id: string, from: string, to: string, reference: string, amount: number): LedgerEntry => ({
+			id,
+			from,
+			to,
+			type: 'debt',
+			source: 'bill',
+			amount,
+			date: '2026-10-26T05:00:00Z',
+			createdAt: '2026-10-26T05:00:00Z',
+			description: id,
+			note: '',
+			creator: 'an',
+			reference
+		});
+		const history = personalPaymentHistory(
+			[
+				entry('bill-1-0', 'linh', 'an', 'bill-1', 40000),
+				entry('bill-1-1', 'huy', 'an', 'bill-1', 20000),
+				entry('bill-2-0', 'an', 'linh', 'bill-2', 30000)
+			],
+			'an',
+			new Set(['an', 'linh', 'huy'])
+		);
+		expect(history).toHaveLength(2);
+		const paidBill = history.find((item) => item.entry.reference === 'bill-1')!;
+		expect(paidBill.entry).toMatchObject({ id: 'bill-1-0', amount: 60000 });
+		expect(history.find((item) => item.entry.reference === 'bill-2')!.entry.amount).toBe(30000);
+	});
 	it('distinguishes covering a meal from sending a repayment and omits synthetic/self/inactive entries', () => {
 		const entry = (
 			id: string,

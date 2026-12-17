@@ -252,9 +252,9 @@ for (const width of [1280, 390]) {
 				createdAt: new Date().toISOString(),
 				description: 'Khoản mới',
 				note: '',
-				creator: ACTOR,
-				source: 'manual',
-				reference: 'fresh-notification'
+				creator: 'linh',
+				source: 'bill',
+				reference: state.bills[0].id
 			});
 			state.version++;
 			await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -263,14 +263,20 @@ for (const width of [1280, 390]) {
 			const menu = page.locator('.notification-menu');
 			await expect(menu).toBeVisible();
 			await expect(menu).toContainText('Các khoản tiền liên quan đến bạn');
-			await expect(menu).toContainText('Khoản mới');
+			await expect(menu).toContainText('Bạn trả tiền cho Hóa đơn mẫu');
 			await expect(menu.locator('.notification-item.unread')).toHaveCount(1);
-			await expect(menu.locator('.notification-item.unread')).toContainText('Khoản mới');
+			await expect(menu.locator('.notification-item.unread')).toContainText('Hóa đơn mẫu');
 			await expect(page.locator('.notification-bubble')).toHaveCount(0);
 			await expect
 				.poll(() => Date.parse(userPreferences.notifications?.local?.cursor ?? ''))
 				.toBeGreaterThan(Date.parse(oldCursor));
+			await menu.locator('.notification-item.unread').click();
+			await expect(page).toHaveURL(/\/balances$/);
+			await expect(page.getByRole('dialog', { name: 'Hóa đơn mẫu', exact: true })).toBeVisible();
+			await expect(menu).toBeVisible();
 			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			if (await menu.count()) await page.keyboard.press('Escape');
 			await expect(menu).toHaveCount(0);
 			await page.getByRole('button', { name: 'Thông báo', exact: true }).click();
 			await expect(menu.locator('.notification-item.unread')).toHaveCount(0);

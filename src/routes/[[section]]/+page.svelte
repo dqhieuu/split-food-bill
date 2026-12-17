@@ -28,6 +28,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { sidebarSwipe } from '$lib/client/sidebar-swipe';
+	import BillDetail from '$lib/components/BillDetail.svelte';
 	import MemberProfileDialog from '$lib/components/MemberProfileDialog.svelte';
 	import DatabaseReset from '$lib/components/DatabaseReset.svelte';
 	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
@@ -112,7 +113,10 @@
 	let accountOpen = $state(false);
 	let profileOpen = $state(false);
 	let focusMissingBank = $state(false);
+	let notificationBillOpen = $state(false);
+	let notificationBillId = $state('');
 	let resetOpen = $state(false);
+	const notificationBill = $derived(appState?.bills.find((bill) => bill.id === notificationBillId));
 	let mainContent = $state<HTMLElement>();
 	let mobilePageAnimation: Animation | undefined;
 	let cameraInput = $state<HTMLInputElement>();
@@ -225,16 +229,24 @@
 	function changeGroup(id: string) {
 		profileOpen = false;
 		accountOpen = false;
+		notificationBillOpen = false;
+		notificationBillId = '';
 		return groupSession.select(id);
 	}
 	function signOutUser() {
 		accountOpen = false;
 		profileOpen = false;
+		notificationBillOpen = false;
+		notificationBillId = '';
 		return groupSession.signOut();
 	}
 	function markNotificationsSeen() {
 		if (!selectedGroupId) return;
 		void groupSession.changeNotificationCursor(selectedGroupId, new Date().toISOString()).catch(() => {});
+	}
+	function openNotificationBill(billId: string) {
+		notificationBillId = billId;
+		notificationBillOpen = true;
 	}
 	$effect(() => {
 		if (!selectedGroupId) {
@@ -397,6 +409,7 @@
 								{actor}
 								cursor={notificationCursor}
 								onSeen={markNotificationsSeen}
+								onBillClick={openNotificationBill}
 							/>{/key}{/if}
 					<div class="topbar-divider"></div>
 					<DropdownMenu.Root bind:open={accountOpen}>
@@ -620,6 +633,15 @@
 				onclick={() => (toast = '')}><X size={15} /></button
 			>
 		</div>{/if}
+	{#if appState}<BillDetail
+			bind:open={notificationBillOpen}
+			bill={notificationBill}
+			{appState}
+			{actor}
+			{run}
+			{busy}
+			groupId={selectedGroupId}
+		/>{/if}
 	<MemberProfileDialog
 		bind:open={profileOpen}
 		{focusMissingBank}

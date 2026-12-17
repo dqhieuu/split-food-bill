@@ -112,16 +112,25 @@
 				{@const recipientId = item.entry.type === 'debt' ? item.entry.from : item.entry.to}
 				{@const bill =
 					item.entry.source === 'bill' && appState.bills.find((bill) => bill.id === item.entry.reference)}
+				{@const paidBill = bill && item.entry.type === 'debt' && item.entry.to === actor}
 				{#snippet rowContent()}
-					<Avatar {member} size="small" />
-					<div>
-						<strong
-							>{payerId === actor ? 'Bạn' : name(payerId)} trả tiền cho {recipientId === actor
-								? 'bạn'
-								: name(recipientId)}</strong
-						>
-						<small>{dateTimeLabel(item.entry.createdAt)} · {item.entry.description}</small>
-					</div>
+					{#if paidBill}
+						<span class="payment-history-bill-icon"><Utensils size={17} aria-hidden="true" /></span>
+						<div>
+							<strong>Bạn trả tiền cho {bill.description}</strong>
+							<small>{dateTimeLabel(item.entry.createdAt)} · {bill.lines.length} người</small>
+						</div>
+					{:else}
+						<Avatar {member} size="small" />
+						<div>
+							<strong
+								>{payerId === actor ? 'Bạn' : name(payerId)} trả tiền cho {recipientId === actor
+									? 'bạn'
+									: name(recipientId)}</strong
+							>
+							<small>{dateTimeLabel(item.entry.createdAt)} · {item.entry.description}</small>
+						</div>
+					{/if}
 					<strong class="payment-history-amount">{currency(item.entry.amount)}</strong>
 				{/snippet}
 				{#if bill}<button class="payment-history-row" onclick={() => openBill(bill.id)}>
@@ -141,10 +150,8 @@
 						class:active={scope === 'group'}
 						aria-pressed={scope === 'group'}
 						onclick={() => (scope = 'group')}>Cả nhóm</button
-					><button
-						class:active={scope === 'me'}
-						aria-pressed={scope === 'me'}
-						onclick={() => (scope = 'me')}>Bạn</button
+					><button class:active={scope === 'me'} aria-pressed={scope === 'me'} onclick={() => (scope = 'me')}
+						>Bạn</button
 					>
 				</div>
 				<div class="segmented-control" role="group" aria-label="Đơn vị thời gian chi tiêu">
