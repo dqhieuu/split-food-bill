@@ -110,6 +110,20 @@
 	);
 	const owed = $derived(pairs.reduce((s, p) => s + Math.max(0, -p.balance), 0));
 	const owing = $derived(pairs.reduce((s, p) => s + Math.max(0, p.balance), 0));
+	const emptyState = $derived.by(() => {
+		if (filter === 'owe') return { title: 'Không có nợ', description: `${subject} không nợ ai.` };
+		if (filter === 'owed')
+			return {
+				title: 'Không có nợ',
+				description: `Không có ai đang nợ ${isOwnAccount ? 'bạn' : (account?.name ?? 'thành viên này')}.`
+			};
+		if (!pairs.length)
+			return { title: 'Chưa có thành viên khác', description: 'Nhóm chưa có thành viên nào khác.' };
+		return {
+			title: 'Chưa có thành viên đang hoạt động',
+			description: 'Không có thành viên nào khác đang hoạt động trong nhóm.'
+		};
+	});
 	const recipient = $derived(qrPayment?.recipient);
 	const availableBankApps = $derived(
 		mobilePlatform && currentMember ? bankAppsForMember(currentMember, mobilePlatform) : []
@@ -367,8 +381,8 @@
 						</p>{/if}
 				</div>{/if}
 		</div>{/each}{#if !visible.length}<EmptyState
-			title="Không có nợ"
-			description="Không có nợ trong phạm vi bạn đã chọn."
+			title={emptyState.title}
+			description={emptyState.description}
 		/>{/if}
 </section>
 <BillDetail

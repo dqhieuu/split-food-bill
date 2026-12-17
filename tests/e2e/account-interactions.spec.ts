@@ -284,7 +284,7 @@ for (const width of [1280, 390]) {
 			await expect(profile.getByLabel('Vai trò', { exact: true })).toBeDisabled();
 			await expect(
 				profile.getByRole('switch', { name: 'Thành viên đang hoạt động', exact: true })
-			).toBeDisabled();
+			).toHaveCount(0);
 			await profile.getByLabel('Tên', { exact: true }).fill('Minh An của nhóm');
 			await expect(profile.locator('datalist option[value="Vietcombank"]')).toHaveAttribute(
 				'label',

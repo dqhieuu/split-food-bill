@@ -32,6 +32,7 @@
 	} = $props();
 	const uid = $props.id();
 	const memberId = $derived(member?.id ?? '');
+	const canEditActive = $derived(canManageRoles && !!memberId && memberId !== actor);
 	let draft = $state<Member>({
 		id: '',
 		name: '',
@@ -133,15 +134,14 @@
 			>
 		</div>
 	</div>
-	<div class="button-row">
-		<label class="checkbox-label"
-			><Switch
-				bind:checked={draft.active}
-				disabled={busy || !canManageRoles || draft.id === actor}
-				aria-label="Thành viên đang hoạt động"
-			/>Đang hoạt động</label
-		>
-	</div>
+	{#if canEditActive}
+		<div class="button-row">
+			<label class="checkbox-label"
+				><Switch bind:checked={draft.active} disabled={busy} aria-label="Thành viên đang hoạt động" />Đang
+				hoạt động</label
+			>
+		</div>
+	{/if}
 	{#if validation}<p class="validation-error" role="alert">{validation}</p>{/if}
 	<Button onclick={save} disabled={busy || !member}>Lưu hồ sơ</Button>
 </Modal>
