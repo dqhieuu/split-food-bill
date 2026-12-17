@@ -13,6 +13,7 @@
 		RefreshCw,
 		Sun,
 		Moon,
+		SunMoon,
 		ChevronDown,
 		LoaderCircle,
 		Menu,
@@ -49,11 +50,13 @@
 	import {
 		initPreferences,
 		isTestEnv,
+		nextTheme,
 		preferences,
 		setTestView,
 		setTheme
 	} from '$lib/client/preferences.svelte';
 	import type { SettlementFlowUpdate } from '$lib/domain/types';
+	const themeLabels = { light: 'Sáng', dark: 'Tối', system: 'Hệ thống' } as const;
 	const loadBalancesDebug = isTestEnv ? () => import('$lib/components/views/BalancesDebug.svelte') : null;
 	// Lazy-load secondary views (especially Leaderboard/three and BillComposer/mathjs) out of the initial chunk.
 	const viewLoaders: Record<string, () => Promise<{ default: any }>> = {
@@ -335,11 +338,7 @@
 							><strong>Giao diện QA</strong><small
 								>{preferences.testView ? 'Đang xem bản thử nghiệm' : 'Đang xem như bản chính thức'}</small
 							></button
-						><Switch
-							aria-label="Giao diện QA"
-							checked={preferences.testView}
-							onCheckedChange={setTestView}
-						/>
+						><Switch aria-label="Giao diện QA" checked={preferences.testView} onCheckedChange={setTestView} />
 					</div>{/if}
 				{#if preferences.testView}<div class="local-status">
 						<span></span> Môi trường thử nghiệm cục bộ
@@ -364,11 +363,11 @@
 				<div class="topbar-actions">
 					{#if preferences.testView}<span class="demo-badge"><span></span> Dữ liệu mẫu</span>{/if}<button
 						class="icon-button theme-button"
-						aria-label={preferences.theme === 'dark'
-							? 'Chuyển sang giao diện sáng'
-							: 'Chuyển sang giao diện tối'}
-						onclick={() => setTheme(preferences.theme === 'dark' ? 'light' : 'dark')}
-						>{#if preferences.theme === 'dark'}<Sun size={19} />{:else}<Moon size={19} />{/if}</button
+						aria-label={`Giao diện: ${themeLabels[preferences.theme]}. Chuyển sang ${themeLabels[nextTheme(preferences.theme)]}.`}
+						onclick={() => setTheme(nextTheme(preferences.theme))}
+						>{#if preferences.theme === 'light'}<Sun size={19} />{:else if preferences.theme === 'dark'}<Moon
+								size={19}
+							/>{:else}<SunMoon size={19} />{/if}</button
 					>
 					<div class="topbar-divider"></div>
 					<DropdownMenu.Root bind:open={accountOpen}>
@@ -604,8 +603,4 @@
 		description={`Nhóm: ${group?.name ?? ''}. Thông tin ngân hàng dùng để tạo QR.`}
 	/>
 {/if}
-<DatabaseReset
-	bind:open={resetOpen}
-	{actor}
-	onComplete={signOutUser}
-/>
+<DatabaseReset bind:open={resetOpen} {actor} onComplete={signOutUser} />
