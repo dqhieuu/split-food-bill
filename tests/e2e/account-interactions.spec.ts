@@ -102,13 +102,20 @@ async function openFixture(
 	);
 	await page.route('**/api/groups/local/select', (route) => route.fulfill({ json: {} }));
 	await page.route('**/api/preferences', (route) => {
-		const { discordBillNotifications, settlementFlow } = route.request().postDataJSON();
+		const { discordBillNotifications, settlementFlow, notifications } = route.request().postDataJSON();
 		if (typeof discordBillNotifications === 'boolean')
 			userPreferences.discordBillNotifications = discordBillNotifications;
 		if (settlementFlow) {
 			const { groupId, ...change } = settlementFlow;
 			const flows = (userPreferences.settlementFlow ??= {});
 			flows[groupId] = updateSettlementFlowPreference(flows[groupId], change);
+		}
+		if (notifications) {
+			const cursors = (userPreferences.notifications ??= {});
+			cursors[notifications.groupId] = {
+				...cursors[notifications.groupId],
+				cursor: notifications.cursor
+			};
 		}
 		return route.fulfill({ json: { preferences: userPreferences } });
 	});
@@ -225,6 +232,48 @@ for (const width of [1280, 390]) {
 				expect(await page.evaluate(() => history.length)).toBe(historyLength);
 			}
 			await expect(page).toHaveURL(/\/$/);
+		});
+
+		test('notifications highlight new money entries, update the backend cursor and clear the bubble', async ({
+			page
+		}) => {
+			const { state, userPreferences } = await openFixture(page, '/balances');
+			await expect.poll(() => userPreferences.notifications?.local?.cursor).toBeTruthy();
+			const oldCursor = userPreferences.notifications?.local?.cursor ?? '';
+			await expect(page.locator('.notification-bubble')).toHaveCount(0);
+			await page.waitForTimeout(25);
+			state.ledger.push({
+				id: 'fresh-notification',
+				from: 'linh',
+				to: ACTOR,
+				amount: 15000,
+				type: 'debt',
+				date: new Date().toISOString(),
+				createdAt: new Date().toISOString(),
+				description: 'Khoản mới',
+				note: '',
+				creator: ACTOR,
+				source: 'manual',
+				reference: 'fresh-notification'
+			});
+			state.version++;
+			await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+			await expect(page.locator('.notification-bubble')).toHaveText('1');
+			await page.getByRole('button', { name: 'Thông báo (1 mới)', exact: true }).click();
+			const menu = page.locator('.notification-menu');
+			await expect(menu).toBeVisible();
+			await expect(menu).toContainText('Các khoản tiền liên quan đến bạn');
+			await expect(menu).toContainText('Khoản mới');
+			await expect(menu.locator('.notification-item.unread')).toHaveCount(1);
+			await expect(menu.locator('.notification-item.unread')).toContainText('Khoản mới');
+			await expect(page.locator('.notification-bubble')).toHaveCount(0);
+			await expect
+				.poll(() => Date.parse(userPreferences.notifications?.local?.cursor ?? ''))
+				.toBeGreaterThan(Date.parse(oldCursor));
+			await page.keyboard.press('Escape');
+			await expect(menu).toHaveCount(0);
+			await page.getByRole('button', { name: 'Thông báo', exact: true }).click();
+			await expect(menu.locator('.notification-item.unread')).toHaveCount(0);
 		});
 
 		test('account dropdown edits this group profile in a popup and supports logout', async ({ page }) => {
@@ -1462,7 +1511,9 @@ for (const width of [1280, 390]) {
 			await expect(date).toContainText('14:00:00');
 			const badge = date.getByText('Mới', { exact: true });
 			await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
-			await page.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
+			if (width < 760) await page.getByRole('button', { name: 'Mở trình đơn', exact: true }).click();
+			await page.locator('.theme-picker').getByRole('button', { name: 'Tối', exact: true }).click();
+			if (width < 760) await page.getByRole('button', { name: 'Đóng trình đơn', exact: true }).click();
 			await expect(badge).toHaveCSS('color', 'rgb(28, 33, 29)');
 			await expect.poll(() => saved()?.seenBatchIds).toEqual(['third']);
 			await date.click();

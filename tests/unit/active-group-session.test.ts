@@ -70,7 +70,8 @@ function setup(link: string | null = null, cache?: GroupStateCache | null) {
 		sendCommand: vi.fn<SessionApi['sendCommand']>(),
 		logout: vi.fn<SessionApi['logout']>().mockResolvedValue(undefined),
 		saveDiscordNotificationPreference: vi.fn<SessionApi['saveDiscordNotificationPreference']>(),
-		saveSettlementFlowPreference: vi.fn<SessionApi['saveSettlementFlowPreference']>()
+		saveSettlementFlowPreference: vi.fn<SessionApi['saveSettlementFlowPreference']>(),
+		saveNotificationCursor: vi.fn<SessionApi['saveNotificationCursor']>().mockResolvedValue(undefined)
 	};
 	const session = createActiveGroupSession(api, () => link, cache);
 	return { session, api, fetchState, snapshot: () => get(session) };
@@ -336,6 +337,25 @@ describe('active group session', () => {
 		} finally {
 			vi.unstubAllGlobals();
 		}
+	});
+
+	it('optimistically stores notification cursors per group and queues their writes', async () => {
+		const { session, api, snapshot } = setup();
+		await session.initialize();
+		const firstWrite = Promise.withResolvers<void>();
+		api.saveNotificationCursor.mockReturnValueOnce(firstWrite.promise);
+		const first = session.changeNotificationCursor(lunch.id, date);
+		const secondDate = '2026-11-12T02:00:00.000Z';
+		const second = session.changeNotificationCursor(lunch.id, secondDate);
+		expect(snapshot().session?.user.preferences?.notifications?.[lunch.id]?.cursor).toBe(secondDate);
+		await vi.waitFor(() => expect(api.saveNotificationCursor).toHaveBeenLastCalledWith(lunch.id, date));
+		expect(api.saveNotificationCursor).toHaveBeenCalledTimes(1);
+		firstWrite.resolve();
+		await Promise.all([first, second]);
+		expect(api.saveNotificationCursor.mock.calls).toEqual([
+			[lunch.id, date],
+			[lunch.id, secondDate]
+		]);
 	});
 
 	it('applies delta patches on refresh without downloading full state', async () => {

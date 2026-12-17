@@ -53,9 +53,6 @@ export function setTheme(theme: Theme) {
 	applyTheme(theme);
 	write(THEME_KEY, theme);
 }
-export function nextTheme(theme: Theme): Theme {
-	return themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
-}
 export function setTestView(testView: boolean) {
 	preferences.testView = isTestEnv && testView;
 	write('lunchroom-test-view', testView ? 'test' : 'prod');

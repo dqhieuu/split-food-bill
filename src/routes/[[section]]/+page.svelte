@@ -30,6 +30,7 @@
 	import { sidebarSwipe } from '$lib/client/sidebar-swipe';
 	import MemberProfileDialog from '$lib/components/MemberProfileDialog.svelte';
 	import DatabaseReset from '$lib/components/DatabaseReset.svelte';
+	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
 	import Overview from '$lib/components/views/Overview.svelte';
 	import Balances from '$lib/components/views/Balances.svelte';
 	import { Switch } from '$lib/components/ui/switch';
@@ -42,6 +43,7 @@
 		getSession,
 		selectGroup,
 		saveDiscordNotificationPreference,
+		saveNotificationCursor,
 		saveSettlementFlowPreference,
 		sendCommand
 	} from '$lib/client/api';
@@ -50,13 +52,16 @@
 	import {
 		initPreferences,
 		isTestEnv,
-		nextTheme,
 		preferences,
 		setTestView,
 		setTheme
 	} from '$lib/client/preferences.svelte';
 	import type { SettlementFlowUpdate } from '$lib/domain/types';
-	const themeLabels = { light: 'Sáng', dark: 'Tối', system: 'Hệ thống' } as const;
+	const themeOptions = [
+		{ value: 'light', label: 'Sáng', icon: Sun },
+		{ value: 'dark', label: 'Tối', icon: Moon },
+		{ value: 'system', label: 'Hệ thống', icon: SunMoon }
+	] as const;
 	const loadBalancesDebug = isTestEnv ? () => import('$lib/components/views/BalancesDebug.svelte') : null;
 	// Lazy-load secondary views (especially Leaderboard/three and BillComposer/mathjs) out of the initial chunk.
 	const viewLoaders: Record<string, () => Promise<{ default: any }>> = {
@@ -86,7 +91,8 @@
 			fetchState,
 			sendCommand,
 			saveDiscordNotificationPreference,
-			saveSettlementFlowPreference
+			saveSettlementFlowPreference,
+			saveNotificationCursor
 		},
 		() => page.url.searchParams.get('group'),
 		createIndexedDbGroupCache(apiBase())
@@ -96,6 +102,9 @@
 	const group = $derived($groupSession.active?.group ?? null);
 	const selectedGroupId = $derived(group?.id ?? '');
 	const actor = $derived(sessionData?.user.id ?? '');
+	const notificationCursor = $derived(
+		selectedGroupId ? (sessionData?.user.preferences?.notifications?.[selectedGroupId]?.cursor ?? null) : null
+	);
 	const { loading, error, busy } = $derived($groupSession);
 	let toast = $state('');
 	let toastIsError = $state(false);
@@ -223,11 +232,19 @@
 		profileOpen = false;
 		return groupSession.signOut();
 	}
+	function markNotificationsSeen() {
+		if (!selectedGroupId) return;
+		void groupSession.changeNotificationCursor(selectedGroupId, new Date().toISOString()).catch(() => {});
+	}
 	$effect(() => {
 		if (!selectedGroupId) {
 			accountOpen = false;
 			profileOpen = false;
 		}
+	});
+	$effect(() => {
+		if (!appState || !selectedGroupId || notificationCursor !== null) return;
+		void groupSession.changeNotificationCursor(selectedGroupId, new Date().toISOString()).catch(() => {});
 	});
 	$effect(() => {
 		const target = !appState && sessionData ? '/groups' : section;
@@ -333,6 +350,19 @@
 				{/each}
 			</nav>
 			<div class="sidebar-bottom">
+				<div class="theme-picker" role="group" aria-label="Giao diện">
+					{#each themeOptions as option}
+						<button
+							type="button"
+							class:active={preferences.theme === option.value}
+							aria-pressed={preferences.theme === option.value}
+							title={option.label}
+							onclick={() => setTheme(option.value)}
+						>
+							<option.icon size={16} aria-hidden="true" /><span>{option.label}</span>
+						</button>
+					{/each}
+				</div>
 				{#if isTestEnv}<div class="env-toggle">
 						<button type="button" tabindex="-1" onclick={() => setTestView(!preferences.testView)}
 							><strong>Giao diện QA</strong><small
@@ -361,14 +391,13 @@
 					>
 				</div>
 				<div class="topbar-actions">
-					{#if preferences.testView}<span class="demo-badge"><span></span> Dữ liệu mẫu</span>{/if}<button
-						class="icon-button theme-button"
-						aria-label={`Giao diện: ${themeLabels[preferences.theme]}. Chuyển sang ${themeLabels[nextTheme(preferences.theme)]}.`}
-						onclick={() => setTheme(nextTheme(preferences.theme))}
-						>{#if preferences.theme === 'light'}<Sun size={19} />{:else if preferences.theme === 'dark'}<Moon
-								size={19}
-							/>{:else}<SunMoon size={19} />{/if}</button
-					>
+					{#if preferences.testView}<span class="demo-badge"><span></span> Dữ liệu mẫu</span
+						>{/if}{#if appState && actor && selectedGroupId}{#key selectedGroupId + actor}<NotificationsMenu
+								{appState}
+								{actor}
+								cursor={notificationCursor}
+								onSeen={markNotificationsSeen}
+							/>{/key}{/if}
 					<div class="topbar-divider"></div>
 					<DropdownMenu.Root bind:open={accountOpen}>
 						<DropdownMenu.Trigger class="account-button" aria-label="Tài khoản">

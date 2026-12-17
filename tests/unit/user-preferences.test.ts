@@ -91,6 +91,23 @@ describe('account Discord notification preference', () => {
 	});
 });
 
+it('stores a notification time cursor per group and accepts an explicit null cursor', async () => {
+	const { users, store } = fixture();
+	const cursor = '2026-11-12T01:00:00.000Z';
+	await saveUserPreferences(store, first.id, { notifications: { groupId: 'lunch', cursor } });
+	expect(users.get(`users/${first.id}`)?.preferences?.notifications).toEqual({
+		lunch: { cursor }
+	});
+	await saveUserPreferences(store, first.id, { notifications: { groupId: 'dinner', cursor: null } });
+	expect(users.get(`users/${first.id}`)?.preferences?.notifications).toEqual({
+		lunch: { cursor },
+		dinner: { cursor: null }
+	});
+	await expect(
+		saveUserPreferences(store, first.id, { notifications: { groupId: 'lunch', cursor: 'not-a-date' } })
+	).rejects.toThrow();
+});
+
 it('merges flow updates per group and keeps the original baseline and every viewed batch', async () => {
 	const { users, store } = fixture();
 	const save = (groupId: string, change: object) =>

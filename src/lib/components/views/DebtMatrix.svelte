@@ -252,8 +252,8 @@
 		</div>
 		<ol class="simplification-steps">
 			<li>Bước 1: Cân bằng nợ nần về 0</li>
-			<li>Bước 2: Những người bị nợ gom hết tiền về cho nợ chúa</li>
-			<li>Bước 3: Nợ chúa trả tiền cho toàn bộ người bị nợ</li>
+			<li>Bước 2: Toàn bộ con nợ gom hết tiền về cho nợ chúa</li>
+			<li>Bước 3: Nợ chúa trả tiền cho toàn bộ chủ nợ</li>
 		</ol>
 		{#if !isAdmin}<p class="fine-print">Chỉ quản trị viên được tối giản nợ.</p>{/if}
 	</section>

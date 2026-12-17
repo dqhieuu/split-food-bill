@@ -22,6 +22,7 @@ type SessionApi = Pick<
 	| 'sendCommand'
 	| 'saveDiscordNotificationPreference'
 	| 'saveSettlementFlowPreference'
+	| 'saveNotificationCursor'
 >;
 type Snapshot = {
 	session: Session | null;
@@ -454,6 +455,31 @@ export function createActiveGroupSession(
 		});
 	}
 
+	function changeNotificationCursor(groupId: string, cursor: string | null) {
+		const { session } = snapshot;
+		if (!session || snapshot.active?.group.id !== groupId) return Promise.resolve();
+		const signedInAccount = account;
+		const notifications = session.user.preferences?.notifications;
+		const user = {
+			...session.user,
+			preferences: {
+				...session.user.preferences,
+				notifications: {
+					...notifications,
+					[groupId]: { ...notifications?.[groupId], cursor }
+				}
+			}
+		};
+		publish({ session: { ...session, user } });
+		const write = preferenceWrites.then(async () => {
+			if (account === signedInAccount) await api.saveNotificationCursor(groupId, cursor);
+		});
+		preferenceWrites = write.catch(() => {});
+		return write.catch((cause: unknown) => {
+			if (account === signedInAccount) throw cause;
+		});
+	}
+
 	return {
 		subscribe: store.subscribe,
 		initialize,
@@ -462,6 +488,7 @@ export function createActiveGroupSession(
 		refresh,
 		configure: (groupId: string, command: string, input: unknown) => send(groupId, command, input),
 		changeDiscordNotificationPreference,
-		changeSettlementFlowPreference
+		changeSettlementFlowPreference,
+		changeNotificationCursor
 	};
 }

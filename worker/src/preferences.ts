@@ -19,17 +19,24 @@ const preferenceUpdate = z
 				({ expanded, baselineVersion, seenBatchId }) =>
 					expanded !== undefined || baselineVersion !== undefined || seenBatchId !== undefined
 			)
+			.optional(),
+		notifications: z
+			.object({
+				groupId: identifier,
+				cursor: z.iso.datetime().nullable()
+			})
+			.strict()
 			.optional()
 	})
 	.strict()
 	.refine(
-		({ discordBillNotifications, settlementFlow }) =>
-			discordBillNotifications !== undefined || !!settlementFlow
+		({ discordBillNotifications, settlementFlow, notifications }) =>
+			discordBillNotifications !== undefined || !!settlementFlow || !!notifications
 	);
 
 /** The caller supplies the authenticated uid, never a user id from the request body. */
 export async function saveUserPreferences(store: Store, uid: string, input: unknown) {
-	const { discordBillNotifications, settlementFlow } = preferenceUpdate.parse(input);
+	const { discordBillNotifications, settlementFlow, notifications } = preferenceUpdate.parse(input);
 	return store.transaction(async (tx, writes) => {
 		const user = await store.get<GlobalUser>(`users/${uid}`, tx);
 		if (!user) throw new DomainError('Không tìm thấy tài khoản.', 404);
@@ -40,6 +47,13 @@ export async function saveUserPreferences(store: Store, uid: string, input: unkn
 			updated.settlementFlow = {
 				...updated.settlementFlow,
 				[groupId]: updateSettlementFlowPreference(updated.settlementFlow?.[groupId], change)
+			};
+		}
+		if (notifications) {
+			const { groupId, cursor } = notifications;
+			updated.notifications = {
+				...updated.notifications,
+				[groupId]: { ...updated.notifications?.[groupId], cursor }
 			};
 		}
 		writes.push(

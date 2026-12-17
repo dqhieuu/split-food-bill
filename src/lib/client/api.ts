@@ -9,13 +9,7 @@ import {
 	updateProfile,
 	type Auth
 } from 'firebase/auth';
-import type {
-	AppState,
-	Group,
-	GroupDeltaChanges,
-	Session,
-	SettlementFlowUpdate
-} from '$lib/domain/types';
+import type { AppState, Group, GroupDeltaChanges, Session, SettlementFlowUpdate } from '$lib/domain/types';
 import { ApiError } from './api-error';
 
 export { ApiError } from './api-error';
@@ -170,6 +164,13 @@ export async function saveSettlementFlowPreference(groupId: string, change: Sett
 		body: JSON.stringify({ settlementFlow: { groupId, ...change } })
 	});
 }
+export async function saveNotificationCursor(groupId: string, cursor: string | null) {
+	await requestJson('/api/preferences', {
+		method: 'POST',
+		keepalive: true,
+		body: JSON.stringify({ notifications: { groupId, cursor } })
+	});
+}
 export type GroupState = { state: AppState; actor: string; group: Group };
 export type GroupStateDelta = {
 	delta: true;
@@ -178,16 +179,11 @@ export type GroupStateDelta = {
 	actor: string;
 	changes: GroupDeltaChanges;
 };
-export type GroupStateReply =
-	| GroupState
-	| GroupStateDelta
-	| { unchanged: true; actor: string; group: Group };
+export type GroupStateReply = GroupState | GroupStateDelta | { unchanged: true; actor: string; group: Group };
 export async function fetchState(groupId: string): Promise<GroupState>;
 export async function fetchState(groupId: string, since: number | undefined): Promise<GroupStateReply>;
 export async function fetchState(groupId: string, since?: number) {
-	return requestJson(
-		`/api/groups/${groupId}/state${since === undefined ? '' : `?since=${since}&delta=1`}`
-	);
+	return requestJson(`/api/groups/${groupId}/state${since === undefined ? '' : `?since=${since}&delta=1`}`);
 }
 export async function sendCommand(
 	groupId: string,

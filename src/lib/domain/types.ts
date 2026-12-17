@@ -17,9 +17,13 @@ export type SettlementFlowPreference = {
 export type SettlementFlowUpdate = Pick<SettlementFlowPreference, 'expanded' | 'baselineVersion'> & {
 	seenBatchId?: string;
 };
+export type NotificationPreference = {
+	cursor?: string | null;
+};
 export type UserPreferences = {
 	discordBillNotifications?: boolean;
 	settlementFlow?: Record<string, SettlementFlowPreference>;
+	notifications?: Record<string, NotificationPreference>;
 };
 export function updateSettlementFlowPreference(
 	current: SettlementFlowPreference | undefined,

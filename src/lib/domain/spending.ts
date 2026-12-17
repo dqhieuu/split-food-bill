@@ -54,6 +54,16 @@ export function spendingWindow(
 	return { buckets, start: buckets[0].key, end: keyFromDate(lastDay) };
 }
 
+export function isPaymentNotificationUnread(
+	entry: Pick<LedgerEntry, 'createdAt' | 'date'>,
+	cursor?: string | null
+) {
+	if (!cursor) return false;
+	const cutoff = Date.parse(cursor);
+	const created = Date.parse(entry.createdAt ?? entry.date);
+	return Number.isFinite(cutoff) && Number.isFinite(created) && created > cutoff;
+}
+
 /** Bill debts describe who paid on whose behalf; repayments describe actual transfer direction. */
 export function personalPaymentHistory(ledger: LedgerEntry[], actor: string, activeIds: Set<string>) {
 	const cancelled = cancelledEntryIds(ledger);
