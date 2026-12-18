@@ -537,6 +537,7 @@ for (const width of [1280, 390]) {
 				data: { name: 'balance' }
 			});
 			await expect(repl.locator('.discord-sim-chat')).toContainText('Chọn nhóm để xem thông tin nợ của bạn:');
+			await expect(repl.getByLabel('Chọn một nhóm')).toHaveValue('');
 			await repl.getByLabel('Chọn một nhóm').selectOption('local');
 			await expect.poll(() => requests.length).toBe(2);
 			expect(requests[1]).toMatchObject({

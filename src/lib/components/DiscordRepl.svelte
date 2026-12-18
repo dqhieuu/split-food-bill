@@ -356,7 +356,10 @@
 			}
 		};
 		const request = JSON.stringify(requestPayload, null, 2);
+		const previous = { ...message };
 		simBusy = true;
+		messages = messages.map((entry) => (entry.id === message.id ? { ...entry, pending: true } : entry));
+		await scrollChat();
 		try {
 			const body = await runDiscordReplInteraction(requestPayload);
 			const parsed = parseInteractionResponse(body);
@@ -365,6 +368,7 @@
 					entry.id === message.id
 						? {
 								...entry,
+								pending: false,
 								content: parsed.content,
 								embeds: parsed.embeds,
 								selects: parsed.selects,
@@ -376,7 +380,7 @@
 				);
 			} else {
 				messages = [
-					...messages,
+					...messages.map((entry) => (entry.id === message.id ? { ...entry, pending: false } : entry)),
 					{
 						id: crypto.randomUUID(),
 						kind: 'bot',
@@ -392,6 +396,7 @@
 				];
 			}
 		} catch (cause) {
+			messages = messages.map((entry) => (entry.id === message.id ? { ...previous, pending: false } : entry));
 			pushSystemMessage(describeError(cause), true);
 		} finally {
 			simBusy = false;
@@ -536,7 +541,7 @@
 													disabled={simBusy}
 													onchange={(event) => chooseSelect(message, select, event)}
 												>
-													<option value="" disabled>{select.placeholder}</option>
+													<option value="" disabled selected>{select.placeholder}</option>
 													{#each select.options as option (option.value)}
 														<option value={option.value}>{option.label}</option>
 													{/each}
