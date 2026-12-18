@@ -40,6 +40,14 @@
 	const shortDate = (key: string) => `${Number(key.slice(8))}/${Number(key.slice(5, 7))}`;
 	const bucketLabel = (key: string) =>
 		granularity === 'month' ? `T${Number(key.slice(5, 7))}/${key.slice(2, 4)}` : shortDate(key);
+	function compactBarValue(value: number) {
+		if (value >= 1_000_000_000)
+			return `${(value / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}ty`;
+		if (value >= 1_000_000)
+			return `${(value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}tr`;
+		if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+		return String(Math.round(value));
+	}
 	function changeGranularity(value: SpendingGranularity) {
 		granularity = value;
 		windowOffset = 0;
@@ -109,7 +117,11 @@
 								style:height={`${Math.max(bucket.value ? 3 : 0, (bucket.value / max) * 100)}%`}
 								title={`${dateLabel(bucket.key)}: ${currency(bucket.value)}`}
 							>
-								<span class="bar-value">{currency(bucket.value)}</span>
+								<span class="bar-value"
+									><span class="bar-value-full">{currency(bucket.value)}</span><span class="bar-value-compact"
+										>{compactBarValue(bucket.value)}</span
+									></span
+								>
 							</div>
 						</div>
 						<span class:today-label={bucket.current}>{bucketLabel(bucket.key)}</span>

@@ -72,6 +72,11 @@ select,
 textarea {
 	font: inherit;
 }
+input,
+select,
+textarea {
+	font-weight: 400;
+}
 button {
 	text-align: inherit;
 }
@@ -407,14 +412,27 @@ aside nav a.active:before {
 	display: flex;
 	align-items: center;
 	gap: 9px;
-	margin-left: 4px;
-	background: none;
+	margin-left: -3px;
+	padding: 4px 7px;
 	border: 0;
+	border-radius: 8px;
+	background: none;
 	font-size: 14px;
 	color: light-dark(#626b5c, #a0a999);
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+.account-button:hover {
+	background: light-dark(#eef0e6, #262a24);
+	color: var(--foreground);
 }
 .account-button > svg {
 	color: light-dark(#6e7865, #a3ab9c);
+	transition: color 0.15s;
+}
+.account-button:hover > svg {
+	color: var(--foreground);
 }
 .account-menu {
 	z-index: 100;
@@ -2611,6 +2629,7 @@ footer {
 		display: none;
 	}
 	.account-button {
+		margin-left: 0;
 		padding: 0;
 	}
 	.demo-badge {
@@ -3840,29 +3859,43 @@ select[aria-invalid='true'] {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 8px;
+	min-height: 39px;
 	padding: 9px 14px;
-	border: 1px dashed light-dark(#c9d0bd, #454545);
+	border: 1px solid var(--color-border);
 	border-radius: var(--radius-md);
-	color: var(--primary);
+	background: light-dark(#fffefa, #1c211d);
+	color: var(--foreground);
 	font-weight: 600;
 	font-size: 14px;
+	line-height: 1.2;
 	cursor: pointer;
 	transition:
 		background-color 150ms ease,
-		border-color 150ms ease;
+		border-color 150ms ease,
+		color 150ms ease;
 }
 .bill-image-picker:hover {
 	border-color: var(--primary);
+	background: light-dark(#f4f8ef, #1f261f);
+	color: var(--primary);
 }
 .bill-image-picker:focus-visible,
 .bill-image-picker:has(input:focus-visible) {
 	outline: 2px solid var(--color-ring);
 	outline-offset: 2px;
 }
+.bill-image-picker:disabled,
 .bill-image-picker[aria-disabled='true'] {
 	opacity: 0.6;
 	cursor: progress;
+}
+.ai-scan-picker svg {
+	color: var(--primary);
+}
+.ai-scan-complete svg {
+	color: currentColor !important;
 }
 .bill-image-picker input {
 	position: absolute;
@@ -3972,11 +4005,6 @@ select[aria-invalid='true'] {
 	overflow: visible;
 	scrollbar-gutter: auto;
 	padding-right: 0;
-}
-.ai-scan-picker {
-	border-style: solid;
-	border-color: var(--color-border);
-	color: var(--foreground);
 }
 .ai-scan-notice {
 	font-size: 13px;
@@ -4112,7 +4140,8 @@ select[aria-invalid='true'] {
 /* Overview recent bills, spending controls, and payment history list. */
 .overview-grid > .recent-panel {
 	flex: 1 1 calc(40% - var(--overview-gap-half));
-	min-width: 500px;
+	min-width: min(500px, 100%);
+	max-width: 100%;
 	align-self: stretch;
 }
 .overview-grid > .calendar-panel {
@@ -4374,6 +4403,17 @@ select[aria-invalid='true'] {
 	white-space: nowrap;
 	color: var(--foreground);
 	font-variant-numeric: tabular-nums;
+}
+.bar-value-compact {
+	display: none;
+}
+@container (max-width: 460px) {
+	.bar-value-full {
+		display: none;
+	}
+	.bar-value-compact {
+		display: inline;
+	}
 }
 .spending-panel .bar-chart {
 	flex: 1;
