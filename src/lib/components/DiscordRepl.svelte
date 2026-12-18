@@ -5,12 +5,9 @@
 	import { LoaderCircle, Play, Send, Trash2 } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { ApiError, runDiscordReplInteraction } from '$lib/client/api';
-	import type { RunCommand } from '$lib/client/types';
-	import { pairBalance } from '$lib/domain/ledger';
 	import type { DiscordEmbed } from '$lib/domain/notifications';
 	import type { AppState } from '$lib/domain/types';
 	import DiscordPreview from './DiscordPreview.svelte';
-	import QrPaymentDialog from './QrPaymentDialog.svelte';
 
 	type Preset = 'balance' | 'select' | 'ping' | 'custom';
 	type Mode = 'simulator' | 'json';
@@ -59,13 +56,7 @@
 	const RESPONSE_UPDATE_MESSAGE = 7;
 	const EPHEMERAL_FLAG = 64;
 
-	let {
-		appState,
-		actor,
-		groupId = '',
-		run,
-		busy
-	}: { appState: AppState; actor: string; groupId?: string; run: RunCommand; busy: boolean } = $props();
+	let { appState, actor, groupId = '' }: { appState: AppState; actor: string; groupId?: string } = $props();
 
 	const discordIdFor = (uid: string) => (uid.startsWith('discord_') ? uid.slice(8) : uid);
 	// The view is keyed by group + actor, so the initial prop is the intended starting selection.
@@ -80,8 +71,6 @@
 	let command = $state('');
 	let messages = $state<SimMessage[]>([]);
 	let simBusy = $state(false);
-	let qrOpen = $state(false);
-	let qrRecipientId = $state('');
 	let chatHost: HTMLDivElement;
 	let editorHost: HTMLDivElement;
 	let editorView: EditorView | undefined;
@@ -94,9 +83,6 @@
 				label: `${member.name} · ${discordIdFor(member.id)}${member.active ? '' : ' (ngừng hoạt động)'}`,
 				value: discordIdFor(member.id)
 			}))
-	);
-	const simulatedPayerId = $derived(
-		appState.members.find((member) => discordIdFor(member.id) === actorId)?.id ?? ''
 	);
 
 	function buildPreset(kind: Exclude<Preset, 'custom'>, userId = actorId): string {
@@ -270,47 +256,6 @@
 			buttons: components.buttons,
 			ephemeral: (flags & EPHEMERAL_FLAG) !== 0
 		};
-	}
-
-	function openPaymentLink(href: string): boolean {
-		if (!simulatedPayerId) return false;
-		let url: URL;
-		try {
-			url = new URL(href, location.origin);
-		} catch {
-			return false;
-		}
-		if (url.pathname !== '/balances') return false;
-		const payable = appState.members.some(
-			(member) =>
-				member.id !== simulatedPayerId &&
-				member.active &&
-				member.bankCode &&
-				member.bankAccount &&
-				pairBalance(appState.ledger, simulatedPayerId, member.id) > 0
-		);
-		if (!payable) return false;
-		const to = url.searchParams.get('to') ?? '';
-		const hasTarget = appState.members.some(
-			(member) =>
-				member.id === to &&
-				member.id !== simulatedPayerId &&
-				member.active &&
-				member.bankCode &&
-				member.bankAccount &&
-				pairBalance(appState.ledger, simulatedPayerId, member.id) > 0
-		);
-		qrRecipientId = hasTarget ? to : '';
-		qrOpen = true;
-		return true;
-	}
-
-	function handleLinkButton(url: string) {
-		if (!openPaymentLink(url)) window.open(url, '_blank', 'noopener,noreferrer');
-	}
-
-	function handlePaid() {
-		pushSystemMessage('Đã ghi thanh toán bằng QR. Gửi lại /balance để xem công nợ mới.');
 	}
 
 	function timeLabel() {
@@ -613,16 +558,16 @@
 										<DiscordPreview
 											message={{ content: '', embeds: message.embeds ?? [] }}
 											showAuthor={false}
-											onLinkClick={openPaymentLink}
 										/>
 									{/if}
 									{#if message.buttons?.length}
 										<div class="discord-sim-buttons">
 											{#each message.buttons as button (button.url + button.label)}
-												<button
-													type="button"
+												<a
 													class="discord-sim-button"
-													onclick={() => handleLinkButton(button.url)}>{button.label}</button
+													href={button.url}
+													target="_blank"
+													rel="noopener noreferrer">{button.label}</a
 												>
 											{/each}
 										</div>
@@ -721,10 +666,7 @@
 							</header>
 							{#if entry.content}<p class="discord-repl-content">{entry.content}</p>{/if}
 							{#if entry.embeds.length}
-								<DiscordPreview
-									message={{ content: entry.content, embeds: entry.embeds }}
-									onLinkClick={openPaymentLink}
-								/>
+								<DiscordPreview message={{ content: entry.content, embeds: entry.embeds }} />
 							{/if}
 							<pre>{entry.response}</pre>
 							<details>
@@ -738,15 +680,3 @@
 		</div>
 	</div>
 </section>
-<QrPaymentDialog
-	bind:open={qrOpen}
-	{appState}
-	{actor}
-	{run}
-	{busy}
-	payerId={simulatedPayerId}
-	recipientId={qrRecipientId}
-	allowRecipientSwitch
-	returnGroupId={groupId}
-	onPaid={handlePaid}
-/>

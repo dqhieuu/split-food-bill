@@ -2298,6 +2298,8 @@ footer {
 	margin-top: 4px;
 }
 .discord-sim-button {
+	display: inline-flex;
+	align-items: center;
 	padding: 6px 14px;
 	border: 0;
 	border-radius: 4px;
@@ -2305,6 +2307,7 @@ footer {
 	color: #fff;
 	font-size: 13px;
 	font-weight: 500;
+	text-decoration: none;
 }
 .discord-sim-button:hover {
 	background: #6d6f78;

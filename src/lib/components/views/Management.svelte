@@ -254,7 +254,7 @@
 				Các thay đổi tiếp theo sẽ được ghi lại tại đây.
 			</div>{/if}{/if}
 </section>
-{#if preferences.testView && ReplView}<ReplView {appState} {actor} {groupId} {run} {busy} />{/if}
+{#if preferences.testView && ReplView}<ReplView {appState} {actor} {groupId} />{/if}
 <MemberProfileDialog
 	bind:open={memberOpen}
 	member={selectedMember}
