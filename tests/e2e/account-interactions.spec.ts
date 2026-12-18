@@ -1871,6 +1871,8 @@ for (const width of [1280, 390]) {
 			await page.keyboard.press('Escape');
 			await expect(detail).toHaveCount(0);
 			await expect(linh.locator('.counterpart-history')).toBeVisible();
+			await expect(linh.locator('.counterpart-history-entry')).toHaveCount(2);
+			await expect(linh.getByRole('button', { name: 'Xem thêm 2 mục', exact: true })).toBeVisible();
 			await expect(
 				linh.locator('.counterpart-history-entry').filter({ hasText: 'Khoản nợ ghi tay' }).getByRole('button')
 			).toHaveCount(0);
@@ -1879,6 +1881,12 @@ for (const width of [1280, 390]) {
 			await expect(huy.locator('.counterpart-history-entry')).toHaveCount(2);
 			await expect(huy.locator('.counterpart-history')).toContainText('Auto trả tiền bằng QR');
 			await expect(huy.locator('.counterpart-history')).toContainText('Quang Huy đã trả bạn');
+			await expect(
+				huy
+					.locator('.counterpart-history-entry')
+					.filter({ hasText: 'Auto trả tiền bằng QR' })
+					.locator('.counterpart-history-amount')
+			).toHaveClass(/loss-amount/);
 			await expect(huy.locator('.counterpart-history-entry').getByRole('button')).toHaveCount(0);
 		});
 

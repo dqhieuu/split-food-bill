@@ -85,6 +85,11 @@
 	const canManage = $derived(!onSimulateMember && !!currentMember?.active && (isOwnAccount || !!isAdmin));
 	let openedAccount = '';
 	let openedRecipient = '';
+	let billWasOpen = false;
+	$effect(() => {
+		if (billWasOpen && !billOpen) historyExpanded = [];
+		billWasOpen = billOpen;
+	});
 	$effect(() => {
 		if (openedAccount !== accountId) {
 			openedAccount = accountId;
@@ -394,7 +399,7 @@
 							</div>
 							<strong
 								class="counterpart-history-amount"
-								class:loss-amount={!isPayment && entry.from === accountId}
+								class:loss-amount={isPayment || entry.from === accountId}
 								class:owed-amount={!isPayment && entry.to === accountId}>{currency(entry.amount)}</strong
 							>
 						</div>{/each}{#if !showAll && allEntries.length > initialCount}<button
