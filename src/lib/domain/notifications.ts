@@ -117,17 +117,19 @@ export function memberBalanceMessage(
 			lines.push(...rows.slice(0, count));
 			const remaining = rows.length - count;
 			if (remaining > 0) lines.push(`- … và ${remaining} người khác ([xem chi tiết](<${paymentUrl.href}>)).`);
+			lines.push(`**Tổng cộng:** ${currency(total)}`);
 		}
-		lines.push(`**Tổng cộng:** ${currency(total)}`);
 		return lines.join('\n');
 	};
-	const render = (owedCount: number, owingCount: number) =>
-		[
+	const render = (owedCount: number, owingCount: number) => {
+		const sections = [
 			renderSection('**Những người đang nợ bạn:**', owedRows, owedCount, owedTotal),
-			renderSection('**Những người bạn đang nợ:**', owingRows, owingCount, owingTotal),
-			`**Tổng công nợ:** ${currency(net)}`,
-			`[Link nhóm](<${paymentUrl.href}>)`
-		].join('\n\n');
+			renderSection('**Những người bạn đang nợ:**', owingRows, owingCount, owingTotal)
+		];
+		if (owedByOthers.length && owesOthers.length) sections.push(`**Tổng công nợ:** ${currency(net)}`);
+		sections.push(`[Link nhóm](<${paymentUrl.href}>)`);
+		return sections.join('\n\n');
+	};
 
 	let owedCount = owedRows.length;
 	let owingCount = owingRows.length;

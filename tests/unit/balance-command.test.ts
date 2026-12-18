@@ -303,11 +303,12 @@ describe('memberBalanceMessage', () => {
 		const message = memberBalanceMessage(members, ledger, { id: 'group-a', name: 'Group A' }, ME, ORIGIN);
 		const [embed] = message.embeds;
 
-		expect(embed.description).toContain('**Những người đang nợ bạn:**\nKhông có.\n**Tổng cộng:** 0 ₫');
+		expect(embed.description).toContain('**Những người đang nợ bạn:**\nKhông có.');
+		expect(embed.description).not.toContain('**Tổng cộng:** 0 ₫');
 		expect(embed.description).toContain(
 			'**Những người bạn đang nợ:**\n- Bạn phải trả D 45.000 ₫\n**Tổng cộng:** 45.000 ₫'
 		);
-		expect(embed.description).toContain('**Tổng công nợ:** -45.000 ₫');
+		expect(embed.description).not.toContain('**Tổng công nợ:**');
 		expect(embed.description).toContain('[Link nhóm](<https://app.example/balances?group=group-a>)');
 		expect(embed.description).not.toContain('&to=');
 	});
@@ -327,8 +328,9 @@ describe('memberBalanceMessage', () => {
 		expect(description).toContain('- A đang nợ bạn 30.000 ₫');
 		expect(description).toContain('**Tổng cộng:** 30.000 ₫');
 		expect(description).not.toContain('B');
-		expect(description).toContain('**Những người bạn đang nợ:**\nKhông có.\n**Tổng cộng:** 0 ₫');
-		expect(description).toContain('**Tổng công nợ:** 30.000 ₫');
+		expect(description).toContain('**Những người bạn đang nợ:**\nKhông có.');
+		expect(description).not.toContain('**Tổng cộng:** 0 ₫');
+		expect(description).not.toContain('**Tổng công nợ:**');
 	});
 
 	it('escapes Discord markdown in member names and respects Discord embed limits for large groups', () => {
@@ -661,7 +663,8 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(embedBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
 		expect(embedBody.data.embeds).toHaveLength(1);
 		expect(embedBody.data.embeds[0].title).toBe('Nhóm: Group B');
-		expect(embedBody.data.embeds[0].description).toContain('**Tổng công nợ:** 0 ₫');
+		expect(embedBody.data.embeds[0].description).not.toContain('**Tổng công nợ:**');
+		expect(embedBody.data.embeds[0].description).not.toContain('**Tổng cộng:** 0 ₫');
 		expect(embedBody.data.components).toEqual([]);
 	});
 
@@ -729,7 +732,8 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(settledBody.data.content).toBe('Đã ghi thanh toán 45.000 ₫ cho A.');
 		expect(settledBody.data.components).toEqual([]);
 		expect(settledBody.data.attachments).toEqual([]);
-		expect(settledBody.data.embeds[0].description).toContain('**Tổng công nợ:** 0 ₫');
+		expect(settledBody.data.embeds[0].description).not.toContain('**Tổng công nợ:**');
+		expect(settledBody.data.embeds[0].description).not.toContain('**Tổng cộng:** 0 ₫');
 	});
 
 	it('informs users who have no active groups without rendering an empty select menu', async () => {
