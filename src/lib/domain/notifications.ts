@@ -67,47 +67,6 @@ export function billNotificationMessage(
 	};
 }
 
-export type MemberBalanceItem = { id: string; name: string; amount: number };
-export type MemberBalanceSummary = {
-	owedByOthers: MemberBalanceItem[];
-	owesOthers: MemberBalanceItem[];
-	owedTotal: number;
-	owingTotal: number;
-	net: number;
-};
-
-/** Aggregates a member's net pair balances from the ledger. */
-export function memberBalanceSummary(
-	members: Pick<Member, 'id' | 'name'>[],
-	ledger: LedgerEntry[],
-	memberId: string
-): MemberBalanceSummary {
-	const names = new Map(members.map((member) => [member.id, member.name]));
-	const counterpartyIds = new Set(members.map((member) => member.id));
-	for (const entry of ledger) {
-		if (entry.from === memberId) counterpartyIds.add(entry.to);
-		else if (entry.to === memberId) counterpartyIds.add(entry.from);
-	}
-	counterpartyIds.delete(memberId);
-
-	const owedByOthers: MemberBalanceItem[] = [];
-	const owesOthers: MemberBalanceItem[] = [];
-	for (const id of counterpartyIds) {
-		const balance = pairBalance(ledger, memberId, id);
-		if (!balance) continue;
-		const name = names.get(id) ?? id;
-		if (balance < 0) owedByOthers.push({ id, name, amount: -balance });
-		else owesOthers.push({ id, name, amount: balance });
-	}
-	const byAmountDesc = (a: MemberBalanceItem, b: MemberBalanceItem) =>
-		b.amount - a.amount || a.name.localeCompare(b.name, 'vi');
-	owedByOthers.sort(byAmountDesc);
-	owesOthers.sort(byAmountDesc);
-	const owedTotal = owedByOthers.reduce((sum, item) => sum + item.amount, 0);
-	const owingTotal = owesOthers.reduce((sum, item) => sum + item.amount, 0);
-	return { owedByOthers, owesOthers, owedTotal, owingTotal, net: owedTotal - owingTotal };
-}
-
 /** Builds a single-embed personal debt book for a group member. */
 export function memberBalanceMessage(
 	members: Pick<Member, 'id' | 'name'>[],
@@ -116,11 +75,30 @@ export function memberBalanceMessage(
 	memberId: string,
 	origin: string
 ): DiscordMessage {
-	const { owedByOthers, owesOthers, owedTotal, owingTotal, net } = memberBalanceSummary(
-		members,
-		ledger,
-		memberId
-	);
+	const names = new Map(members.map((member) => [member.id, member.name]));
+	const counterpartyIds = new Set(members.map((member) => member.id));
+	for (const entry of ledger) {
+		if (entry.from === memberId) counterpartyIds.add(entry.to);
+		else if (entry.to === memberId) counterpartyIds.add(entry.from);
+	}
+	counterpartyIds.delete(memberId);
+
+	const owedByOthers: { id: string; name: string; amount: number }[] = [];
+	const owesOthers: { id: string; name: string; amount: number }[] = [];
+	for (const id of counterpartyIds) {
+		const balance = pairBalance(ledger, memberId, id);
+		if (!balance) continue;
+		const name = names.get(id) ?? id;
+		if (balance < 0) owedByOthers.push({ id, name, amount: -balance });
+		else owesOthers.push({ id, name, amount: balance });
+	}
+	const byAmountDesc = (a: { name: string; amount: number }, b: { name: string; amount: number }) =>
+		b.amount - a.amount || a.name.localeCompare(b.name, 'vi');
+	owedByOthers.sort(byAmountDesc);
+	owesOthers.sort(byAmountDesc);
+	const owedTotal = owedByOthers.reduce((sum, item) => sum + item.amount, 0);
+	const owingTotal = owesOthers.reduce((sum, item) => sum + item.amount, 0);
+	const net = owedTotal - owingTotal;
 
 	const paymentUrl = new URL('/balances', origin);
 	paymentUrl.searchParams.set('group', group.id);
