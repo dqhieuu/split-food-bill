@@ -613,12 +613,19 @@ main {
 	color: var(--amount-owed) !important;
 }
 .overview-grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-	gap: 22px;
+	--overview-gap: 22px;
+	--overview-gap-half: 11px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: var(--overview-gap);
 }
 .spending-panel {
-	grid-column: 1 / -1;
+	display: flex;
+	flex: 1 1 calc(60% - var(--overview-gap-half));
+	flex-direction: column;
+	min-width: 0;
+	align-self: stretch;
 }
 .panel {
 	background: light-dark(#fffefa, #1c211d);
@@ -2262,6 +2269,8 @@ footer {
 		padding: 25px 27px;
 	}
 	.overview-grid {
+		--overview-gap: 25px;
+		--overview-gap-half: 12.5px;
 		gap: 25px;
 	}
 	.bar-chart {
@@ -2303,7 +2312,9 @@ footer {
 		font-size: 24px;
 	}
 	.overview-grid {
-		grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+		grid-template-columns: minmax(700px, 1.5fr) minmax(0, 1fr);
+		--overview-gap: 17px;
+		--overview-gap-half: 8.5px;
 		gap: 17px;
 	}
 	.panel-heading {
@@ -2346,7 +2357,7 @@ footer {
 }
 @media (max-width: 1000px) {
 	.overview-grid {
-		grid-template-columns: 1.4fr 1fr;
+		grid-template-columns: minmax(700px, 1.4fr) minmax(0, 1fr);
 	}
 	.page-heading {
 		gap: 15px;
@@ -4056,20 +4067,18 @@ select[aria-invalid='true'] {
 	}
 }
 
-/* Overview payment history and period navigation. */
-.overview-grid > .recent-panel,
-.overview-grid > .payment-history-panel {
+/* Overview recent bills, spending controls, and payment history list. */
+.overview-grid > .recent-panel {
+	flex: 1 1 calc(40% - var(--overview-gap-half));
+	min-width: 500px;
 	align-self: stretch;
 }
-.payment-history-panel {
-	display: flex;
-	flex-direction: column;
+.overview-grid > .calendar-panel {
+	flex: 1 0 100%;
 }
-.payment-history-panel > .panel-heading,
 .spending-panel > .panel-heading {
 	position: relative;
 }
-.payment-history-panel > .panel-heading::after,
 .spending-panel > .panel-heading::after {
 	content: '';
 	position: absolute;
@@ -4184,7 +4193,7 @@ select[aria-invalid='true'] {
 }
 @media (max-width: 1000px) {
 	.overview-grid {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-columns: minmax(700px, 1fr) minmax(0, 1fr);
 	}
 	.payment-history-row {
 		grid-template-columns: auto minmax(0, 1fr);
@@ -4195,7 +4204,14 @@ select[aria-invalid='true'] {
 }
 @media (max-width: 760px) {
 	.overview-grid {
-		grid-template-columns: minmax(0, 1fr);
+		flex-direction: column;
+	}
+	.overview-grid > .recent-panel,
+	.overview-grid > .spending-panel,
+	.overview-grid > .calendar-panel {
+		flex: 0 0 auto;
+		width: 100%;
+		min-width: 0;
 	}
 	.payment-history-row {
 		grid-template-columns: auto minmax(0, 1fr) auto;
@@ -4318,7 +4334,15 @@ select[aria-invalid='true'] {
 	font-variant-numeric: tabular-nums;
 }
 .spending-panel .bar-chart {
+	flex: 1;
+	height: auto;
+	min-height: 185px;
 	margin-top: 16px;
+}
+.spending-panel .bar-track {
+	flex: 1;
+	height: auto;
+	min-height: 157px;
 }
 .simplification-heading {
 	display: flex;

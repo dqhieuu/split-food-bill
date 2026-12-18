@@ -782,7 +782,7 @@ for (const width of [1280, 390]) {
 			await expect(page.getByRole('dialog')).toContainText('Thảo Linh');
 		});
 
-		test('overview payment history shows the newest creation first', async ({ page }) => {
+		test('notification payment history shows the newest creation first', async ({ page }) => {
 			await openFixture(page, '/overview', (state) => {
 				const base = { ...state.ledger[0], source: 'qr' as const, from: ACTOR, to: 'linh' };
 				state.ledger = [
@@ -2656,26 +2656,15 @@ for (const width of [1280, 390]) {
 					reference: bill.id
 				});
 			});
-			const rows = page.locator('.payment-history-row');
-			await expect(rows).toHaveCount(10);
-			const separator = await rows.first().evaluate((element) => {
-				const style = getComputedStyle(element);
-				return {
-					width: style.borderBottomWidth,
-					color: style.borderBottomColor,
-					padding: parseFloat(style.paddingTop)
-				};
-			});
-			expect(separator.width).toBe('1px');
-			expect(separator.color).not.toBe('rgba(0, 0, 0, 0)');
-			expect(separator.padding).toBeLessThan(13);
-			await page.locator('div.payment-history-row').first().click();
+			await page.getByRole('button', { name: 'Thông báo', exact: true }).click();
+			const menu = page.locator('.notification-menu');
+			await expect(menu).toBeVisible();
+			await expect(menu.locator('.notification-item')).toHaveCount(10);
+			await menu.locator('div.notification-item').first().click();
 			await expect(page.getByRole('dialog')).toHaveCount(0);
-			await page
-				.locator('.payment-history-panel')
-				.screenshot({ path: `artifacts/compact-payments-${width}.png` });
+			await menu.screenshot({ path: `artifacts/compact-payments-${width}.png` });
 			await page.setViewportSize({ width, height: 600 });
-			await page.locator('button.payment-history-row').click();
+			await menu.locator('button.notification-item').click();
 			const dialog = page.getByRole('dialog', { name: 'Hóa đơn mẫu', exact: true });
 			await expect(dialog).toBeVisible();
 			await expect(dialog.locator('.bill-detail-lines')).toContainText('Minh An (Trả tiền hoá đơn)');
@@ -2877,18 +2866,12 @@ for (const width of [1280, 390]) {
 			await page.locator('.spending-panel').screenshot({ path: `artifacts/month-bar-calendar-${width}.png` });
 		});
 
-		test('calendar browses future months and payment history links to the Transactions tab', async ({
-			page
-		}) => {
+		test('calendar browses future months and activity tabs keep their state', async ({ page }) => {
 			await openFixture(page, '/overview', (state) => {
 				delete state.bills[0].undoneAt;
 				delete state.bills[0].undoneBy;
 				state.ledger[0].reference = state.bills[0].id;
 			});
-			await page.locator('button.payment-history-row').hover();
-			await page
-				.locator('.payment-history-panel')
-				.screenshot({ path: `artifacts/payment-hover-${width}.png` });
 			const monthLabel = page.locator('.cal-month strong');
 			const initial = (await monthLabel.innerText()).match(/(\d+)\/(\d{4})/)!;
 			const future = new Date(Date.UTC(Number(initial[2]), Number(initial[1]) + 2, 1));
@@ -2905,7 +2888,7 @@ for (const width of [1280, 390]) {
 				await page.getByRole('button', { name: 'Tháng trước', exact: true }).click();
 			await expect(monthLabel).toHaveText(`Tháng ${Number(initial[1])}/${initial[2]}`);
 			await page.locator('.spending-panel').screenshot({ path: `artifacts/spending-header-${width}.png` });
-			await page.getByRole('link', { name: 'Xem lịch sử', exact: true }).click();
+			await page.goto('/activity?tab=ledger');
 			await expect(page).toHaveURL(/\/activity\?tab=ledger$/);
 			await expect(page.locator('.ledger-table')).toBeVisible();
 			await expect(page.locator('.filter-toolbar button.active')).toContainText('Giao dịch');
