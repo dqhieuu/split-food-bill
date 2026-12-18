@@ -162,7 +162,13 @@
 		</div>
 		<div class="table-scroll">
 			<table class="data-table members-table">
-				<thead><tr><th>Thành viên</th><th>Vai trò</th><th>Ngân hàng</th><th></th></tr></thead><tbody
+				<thead
+					><tr
+						><th>Thành viên</th><th>Vai trò</th><th>Ngân hàng</th><th
+							><span class="sr-only">Thao tác</span></th
+						></tr
+					></thead
+				><tbody
 					>{#each members as member (member.id)}<tr class:inactive-member={!member.active}
 							><td
 								><div class="table-person">

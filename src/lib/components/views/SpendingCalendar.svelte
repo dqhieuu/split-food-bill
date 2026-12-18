@@ -78,6 +78,15 @@
 			})
 		];
 	});
+	const cellRows = $derived.by(() => {
+		const rows = [];
+		for (let start = 0; start < cells.length; start += 7) {
+			const week = [...cells.slice(start, start + 7)];
+			while (week.length < 7) week.push(null);
+			rows.push(week);
+		}
+		return rows;
+	});
 	const dateLabel = billDateLabel;
 	const selectedDay = $derived(cells.find((cell) => cell?.key === selectedKey));
 	function shift(step: number) {
@@ -187,80 +196,85 @@
 	</header>
 
 	<div class="cal-grid" role="grid" aria-label={`Chi tiêu tháng ${cursor.month}/${cursor.year}`}>
-		{#each WEEKDAYS as weekday}<span class="cal-weekday" role="columnheader">{weekday}</span>{/each}
-		{#each cells as cell}{#if cell}{@const hidden = cell.bills.length - COMPACT_BARS}
-				<div
-					class="cal-day"
-					class:selected={cell.key === selectedKey}
-					class:today={cell.key === today}
-					role="gridcell"
-					tabindex="0"
-					aria-selected={cell.key === selectedKey}
-					aria-label={`${cell.day}/${cursor.month}: ${currency(cell.total)}, ${cell.bills.length} hóa đơn`}
-					onclick={() => selectDay(cell.key)}
-					onkeydown={(event) => onCellKey(event, cell.key)}
-				>
-					<div class="cal-date">
-						<strong class:muted={cell.key > today && !cell.total}>{cell.day}</strong>
-						<span class="cal-lunar">
-							<small class:lunar-start={cell.isLunarMonthStart}>{cell.lunar}</small>
-							<a
-								class="cal-add-inline"
-								href={`/new-bill?date=${cell.key}`}
-								aria-label={`Thêm hoá đơn ngày ${dateLabel(cell.key)}`}
-								title={`Thêm hoá đơn ngày ${dateLabel(cell.key)}`}><Plus size={14} /></a
-							>
-						</span>
-					</div>
-					<div class="cal-pay">
-						<div class="cal-track" aria-hidden="true">
-							<span
-								style:width={`${Math.max(0, Math.min(100, cell.ratio * 100))}%`}
-								style:background-color={cell.barColor}
-							></span>
-						</div>
-						<div class="cal-pay-meta">
-							<span class="cal-amount" style:--spend-color={cell.barColor}
-								>{cell.total ? currency(cell.total) : ''}</span
-							>{#if cell.bills.length}<small>{cell.bills.length} khoản</small>{/if}
-						</div>
-					</div>
-					<div class="cal-events" class:scrollable={!mobile.current && overflowMode === 'scroll'}>
-						{#if mobile.current}
-							{#each cell.bills.slice(0, MAX_BARS) as bill (bill.id)}{@render billBar(bill)}{/each}
-							{#if cell.bills.length > MAX_BARS}<span class="cal-mobile-count" aria-hidden="true"
-									>+{cell.bills.length - MAX_BARS}</span
-								>{/if}
-						{:else if overflowMode === 'scroll' || cell.bills.length <= MAX_BARS}{#each cell.bills as bill (bill.id)}{@render billBar(
-									bill
-								)}{/each}{:else}{#each cell.bills.slice(0, COMPACT_BARS) as bill (bill.id)}{@render billBar(
-									bill
-								)}{/each}<Popover.Root
-								open={openPopover === cell.key}
-								onOpenChange={(open) => (openPopover = open ? cell.key : null)}
-								><Popover.Trigger class="cal-more" title={`Xem đầy đủ ${cell.bills.length} hóa đơn`}
-									><span>+{hidden}<span class="cal-more-label">{' hóa đơn khác'}</span></span><ChevronDown
-										size={12}
-									/></Popover.Trigger
-								><Popover.Portal
-									><Popover.Content class="cal-popover" side="bottom" align="start" sideOffset={8}
-										><div class="cal-popover-head">
-											<div>
-												<strong>Ngày {dateLabel(cell.key)}</strong><small>Âm lịch: {cell.lunarFull}</small>
-												<p class="cal-amount" style:--spend-color={cell.barColor}>
-													Tổng cộng: {currency(cell.total)} ({cell.bills.length} hóa đơn)
-												</p>
-											</div>
-											<Popover.Close class="icon-button" aria-label="Đóng"><X size={15} /></Popover.Close>
-										</div>
-										<div class="cal-popover-list">
-											{#each cell.bills as bill, index (bill.id)}{@render billRow(bill, index)}{/each}
-										</div></Popover.Content
-									></Popover.Portal
-								></Popover.Root
-							>{/if}
-					</div>
-				</div>{:else}<div class="cal-day empty" aria-hidden="true"></div>{/if}{/each}
+		<div class="cal-grid-row cal-week-row" role="row">
+			{#each WEEKDAYS as weekday}<span class="cal-weekday" role="columnheader">{weekday}</span>{/each}
+		</div>
+		{#each cellRows as week}<div class="cal-grid-row" role="row">
+				{#each week as cell}{#if cell}{@const hidden = cell.bills.length - COMPACT_BARS}
+						<div
+							class="cal-day"
+							class:selected={cell.key === selectedKey}
+							class:today={cell.key === today}
+							role="gridcell"
+							tabindex="0"
+							aria-selected={cell.key === selectedKey}
+							aria-label={`${cell.day}/${cursor.month}: ${currency(cell.total)}, ${cell.bills.length} hóa đơn`}
+							onclick={() => selectDay(cell.key)}
+							onkeydown={(event) => onCellKey(event, cell.key)}
+						>
+							<div class="cal-date">
+								<strong class:muted={cell.key > today && !cell.total}>{cell.day}</strong>
+								<span class="cal-lunar">
+									<small class:lunar-start={cell.isLunarMonthStart}>{cell.lunar}</small>
+									<a
+										class="cal-add-inline"
+										href={`/new-bill?date=${cell.key}`}
+										aria-label={`Thêm hoá đơn ngày ${dateLabel(cell.key)}`}
+										title={`Thêm hoá đơn ngày ${dateLabel(cell.key)}`}><Plus size={14} /></a
+									>
+								</span>
+							</div>
+							<div class="cal-pay">
+								<div class="cal-track" aria-hidden="true">
+									<span
+										style:width={`${Math.max(0, Math.min(100, cell.ratio * 100))}%`}
+										style:background-color={cell.barColor}
+									></span>
+								</div>
+								<div class="cal-pay-meta">
+									<span class="cal-amount" style:--spend-color={cell.barColor}
+										>{cell.total ? currency(cell.total) : ''}</span
+									>{#if cell.bills.length}<small>{cell.bills.length} khoản</small>{/if}
+								</div>
+							</div>
+							<div class="cal-events" class:scrollable={!mobile.current && overflowMode === 'scroll'}>
+								{#if mobile.current}
+									{#each cell.bills.slice(0, MAX_BARS) as bill (bill.id)}{@render billBar(bill)}{/each}
+									{#if cell.bills.length > MAX_BARS}<span class="cal-mobile-count" aria-hidden="true"
+											>+{cell.bills.length - MAX_BARS}</span
+										>{/if}
+								{:else if overflowMode === 'scroll' || cell.bills.length <= MAX_BARS}{#each cell.bills as bill (bill.id)}{@render billBar(
+											bill
+										)}{/each}{:else}{#each cell.bills.slice(0, COMPACT_BARS) as bill (bill.id)}{@render billBar(
+											bill
+										)}{/each}<Popover.Root
+										open={openPopover === cell.key}
+										onOpenChange={(open) => (openPopover = open ? cell.key : null)}
+										><Popover.Trigger class="cal-more" title={`Xem đầy đủ ${cell.bills.length} hóa đơn`}
+											><span>+{hidden}<span class="cal-more-label">{' hóa đơn khác'}</span></span><ChevronDown
+												size={12}
+											/></Popover.Trigger
+										><Popover.Portal
+											><Popover.Content class="cal-popover" side="bottom" align="start" sideOffset={8}
+												><div class="cal-popover-head">
+													<div>
+														<strong>Ngày {dateLabel(cell.key)}</strong><small>Âm lịch: {cell.lunarFull}</small
+														>
+														<p class="cal-amount" style:--spend-color={cell.barColor}>
+															Tổng cộng: {currency(cell.total)} ({cell.bills.length} hóa đơn)
+														</p>
+													</div>
+													<Popover.Close class="icon-button" aria-label="Đóng"><X size={15} /></Popover.Close>
+												</div>
+												<div class="cal-popover-list">
+													{#each cell.bills as bill, index (bill.id)}{@render billRow(bill, index)}{/each}
+												</div></Popover.Content
+											></Popover.Portal
+										></Popover.Root
+									>{/if}
+							</div>
+						</div>{:else}<div class="cal-day empty" aria-hidden="true"></div>{/if}{/each}
+			</div>{/each}
 	</div>
 	{#if mobile.current && selectedDay}
 		<section

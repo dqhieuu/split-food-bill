@@ -189,7 +189,8 @@
 				<thead
 					><tr
 						><th>Hóa đơn</th><th>Người trả</th><th>Thành viên</th><th class="align-right">Tổng tiền</th><th
-						></th></tr
+							><span class="sr-only">Thao tác</span></th
+						></tr
 					></thead
 				><tbody
 					>{#each bills.slice(0, rowLimit) as bill}
