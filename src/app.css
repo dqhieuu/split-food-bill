@@ -1000,20 +1000,31 @@ footer {
 	align-items: center;
 	gap: 8px;
 	padding: 7px 10px 7px 7px;
-	border: 1px solid light-dark(#e6e8dd, #292a23);
+	border: 1px solid light-dark(#e6e8dd, #2e3128);
 	background: light-dark(#fffefa, #1c211d);
 	border-radius: 8px;
 	font-size: 13px;
-	color: light-dark(#87937a, #748067);
+	color: light-dark(#87937a, #7f8b73);
+	transition:
+		background-color 0.15s,
+		border-color 0.15s,
+		color 0.15s;
+}
+.member-picker > button:hover {
+	border-color: light-dark(#cdd6c2, #445040);
 }
 .member-picker > button.selected {
-	border-color: light-dark(#dce3d2, #2c3124);
-	background: light-dark(#f1f5eb, #1e201b);
-	color: light-dark(#536f44, #94b385);
+	border-color: light-dark(#aec2a3, #5f9470);
+	background: light-dark(#eef5e7, #233a2b);
+	color: light-dark(#3b5f34, #c0dfc4);
+	box-shadow: 0 0 0 1px light-dark(#aec2a355, #5f947055);
 }
 .pick-check {
 	color: light-dark(#6e7865, #a3ab9c);
 	margin-left: 3px;
+}
+.member-picker > button.selected .pick-check {
+	color: light-dark(#315e47, #8ed3a2);
 }
 .split-controls {
 	display: flex;
@@ -3890,12 +3901,6 @@ select[aria-invalid='true'] {
 .bill-image-picker[aria-disabled='true'] {
 	opacity: 0.6;
 	cursor: progress;
-}
-.ai-scan-picker svg {
-	color: var(--primary);
-}
-.ai-scan-complete svg {
-	color: currentColor !important;
 }
 .bill-image-picker input {
 	position: absolute;
