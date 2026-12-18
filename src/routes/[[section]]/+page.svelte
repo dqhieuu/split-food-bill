@@ -344,11 +344,6 @@
 			<a class="brand" href="/overview" onclick={() => (mobileMenu = false)}
 				><span class="brand-mark"><Utensils size={23} /></span><span>Chia tiền ăn</span></a
 			>
-			<button
-				class="mobile-close icon-button"
-				aria-label="Đóng trình đơn"
-				onclick={() => (mobileMenu = false)}><X size={20} /></button
-			>
 			<div class="workspace group-selector">
 				<span class="workspace-symbol" aria-hidden="true">{groupInitials}</span>
 				<strong class="workspace-label" aria-hidden="true">{group?.name || 'Chọn nhóm'}</strong>
@@ -446,6 +441,7 @@
 								sideOffset={8}
 								align="end"
 								collisionPadding={12}
+								strategy="fixed"
 								onCloseAutoFocus={(event) => {
 									if (profileOpen) event.preventDefault();
 								}}

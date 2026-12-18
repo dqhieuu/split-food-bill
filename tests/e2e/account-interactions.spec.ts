@@ -1519,7 +1519,10 @@ for (const width of [1280, 390]) {
 			await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
 			if (width < 760) await page.getByRole('button', { name: 'Mở trình đơn', exact: true }).click();
 			await page.locator('.theme-picker').getByRole('button', { name: 'Tối', exact: true }).click();
-			if (width < 760) await page.getByRole('button', { name: 'Đóng trình đơn', exact: true }).click();
+			if (width < 760)
+				await page
+					.getByRole('button', { name: 'Đóng trình đơn bên', exact: true })
+					.click({ position: { x: width - 24, y: 120 } });
 			await expect(badge).toHaveCSS('color', 'rgb(28, 33, 29)');
 			await expect.poll(() => saved()?.seenBatchIds).toEqual(['third']);
 			await date.click();
@@ -1665,7 +1668,10 @@ for (const width of [1280, 390]) {
 			await expect(flow).toHaveCount(0);
 
 			await testView.click();
-			if (width < 768) await page.getByRole('button', { name: 'Đóng trình đơn', exact: true }).click();
+			if (width < 768)
+				await page
+					.getByRole('button', { name: 'Đóng trình đơn bên', exact: true })
+					.click({ position: { x: width - 24, y: 120 } });
 			await expect(scenario).toHaveValue('');
 			expect(commands).toEqual([]);
 		});
@@ -2756,14 +2762,15 @@ for (const width of [1280, 390]) {
 				await page
 					.locator('.calendar-panel')
 					.screenshot({ path: `artifacts/mobile-calendar-multiple-bills-${width}.png` });
-				// A desktop scroll preference must not make mobile dates overflow after resizing.
+				// Compact mode stays consistent when resizing between desktop and mobile.
 				await page.setViewportSize({ width: 1280, height: 844 });
-				await page.getByRole('button', { name: 'Cuộn trong ô', exact: true }).click();
-				await expect(crowded.locator('.cal-bill')).toHaveCount(6);
+				await expect(crowded.locator('.cal-bill')).toHaveCount(2);
+				await expect(page.locator('.cal-toggle')).toHaveCount(0);
+				await expect(crowded.locator('.cal-more')).toBeVisible();
 				for (const mobileWidth of [300, 320, 390, 760]) {
 					await page.setViewportSize({ width: mobileWidth, height: 844 });
 					await expect(crowded.locator('.cal-bill')).toHaveCount(3);
-					await expect(crowded.locator('.cal-events')).not.toHaveClass(/scrollable/);
+					await expect(crowded.locator('.cal-more')).toHaveCount(0);
 					await expect(inspector.locator('.cal-row')).toHaveCount(6);
 					await expect(day(6).locator('.cal-track')).toBeHidden();
 					await expect(day(6).locator('.cal-bill:visible')).toHaveCount(1);
@@ -2787,8 +2794,8 @@ for (const width of [1280, 390]) {
 						await page.locator('.cal-grid').screenshot({ path: 'artifacts/mobile-calendar-grid-300.png' });
 				}
 				await page.getByRole('button', { name: 'Tháng sau', exact: true }).click();
-				await expect(inspector.locator('.cal-row')).toHaveCount(0);
-				await expect(inspector).toContainText('Chưa có hóa đơn trong ngày này.');
+				await expect(inspector).toHaveCount(0);
+				await expect(page.locator('.cal-day.selected')).toHaveCount(0);
 			} else {
 				await expect(day(6).locator('.cal-track')).toBeVisible();
 				await expect(crowded.locator('.cal-bill')).toHaveCount(2);

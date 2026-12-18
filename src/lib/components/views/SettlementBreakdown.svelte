@@ -243,6 +243,7 @@
 								class="z-100 max-h-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-lg border bg-background p-1.5 text-foreground shadow-lg"
 								sideOffset={8}
 								collisionPadding={12}
+								strategy="fixed"
 							>
 								<DropdownMenu.RadioGroup value={batch.id} onValueChange={selectBatch}>
 									{#each history as { batch: option } (option.id)}

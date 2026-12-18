@@ -340,15 +340,17 @@ aside nav a.active:before {
 .main-shell {
 	width: calc(100% - 255px);
 	margin-left: 255px;
+	padding-top: 77px;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 }
 .topbar {
-	position: sticky;
+	position: fixed;
 	top: 0;
+	right: 0;
+	left: 255px;
 	z-index: 20;
-	flex-shrink: 0;
 	height: 77px;
 	display: flex;
 	align-items: center;
@@ -464,6 +466,9 @@ aside nav a.active:before {
 .notification-button {
 	position: relative;
 	border-radius: 8px;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
 }
 .notification-button:hover {
 	background: light-dark(#eef0e6, #262a24);
@@ -1870,12 +1875,21 @@ footer {
 	place-items: center;
 	color: light-dark(#6e7865, #a3ab9c);
 }
+.matrix-panel .table-scroll {
+	max-height: max(260px, calc(100dvh - 180px));
+	overflow: auto;
+}
 .matrix-table {
 	width: 100%;
 	border-collapse: collapse;
 	text-align: right;
 	font-size: 13px;
 	white-space: nowrap;
+}
+.matrix-table thead {
+	position: sticky;
+	top: 0;
+	z-index: 5;
 }
 .matrix-table th {
 	font-weight: 500;
@@ -2274,7 +2288,6 @@ footer {
 	color: light-dark(#af7756, #ad7554);
 }
 .mobile-toggle,
-.mobile-close,
 .mobile-backdrop {
 	display: none;
 }
@@ -2578,6 +2591,7 @@ footer {
 	}
 	.matrix-panel .table-scroll {
 		-webkit-overflow-scrolling: touch;
+		max-height: max(240px, calc(100dvh - 235px - env(safe-area-inset-bottom, 0px)));
 	}
 	.matrix-table tbody th > span {
 		max-width: 110px;
@@ -2603,12 +2617,6 @@ footer {
 		margin-left: 0;
 		width: 100%;
 		padding-top: 65px;
-	}
-	.mobile-close {
-		display: flex;
-		position: absolute;
-		top: 9px;
-		right: 7px;
 	}
 	.mobile-toggle {
 		display: flex;
@@ -2641,13 +2649,10 @@ footer {
 	}
 	.account-button {
 		margin-left: 0;
-		padding: 0;
+		padding: 4px 7px;
 	}
 	.demo-badge {
 		font-size: 11px;
-	}
-	.topbar-actions .icon-button {
-		width: 25px;
 	}
 	.brand {
 		font-size: 23px;
@@ -3011,9 +3016,6 @@ footer {
 		flex-direction: column;
 		align-items: stretch;
 	}
-	.topbar-actions {
-		gap: 5px;
-	}
 	.page-heading > select {
 		max-width: 130px;
 		font-size: 12px;
@@ -3366,61 +3368,36 @@ select[aria-invalid='true'] {
 	align-items: center;
 	gap: 10px;
 }
-.cal-toggle,
-.cal-filter,
-.cal-month {
+.cal-filter {
 	display: flex;
 	align-items: center;
-	border: 1px solid var(--cal-line);
-	background: var(--cal-cell);
-	border-radius: 12px;
-	font-size: 11px;
-}
-.cal-toggle {
-	padding: 3px;
-}
-.cal-toggle button {
-	padding: 4px 10px;
-	border: 0;
-	border-radius: 8px;
-	background: none;
-	color: var(--cal-muted);
-	font-weight: 500;
-}
-.cal-toggle button:hover {
-	color: var(--foreground);
-}
-.cal-toggle button.active {
-	background: light-dark(#e6e9dc, #303030);
-	color: var(--foreground);
-	font-weight: 600;
-}
-.cal-filter {
 	flex-wrap: wrap;
-	gap: 4px;
-	padding: 5px 10px;
+	gap: 3px;
+	max-width: 100%;
+	padding: 3px 5px;
+	border-radius: 8px;
+	background: light-dark(#f0f1e9, #22221e);
+	font-size: 14px;
 }
 .cal-filter > span {
-	color: var(--cal-muted);
-	margin-right: 2px;
+	padding: 0 6px;
+	color: light-dark(#6e7865, #a3ab9c);
+	font-size: 12px;
+	white-space: nowrap;
 }
 .cal-filter button {
 	--payer: var(--cal-muted);
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding: 2px 8px;
+	gap: 5px;
+	padding: 4px 9px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 5px;
 	background: none;
-	color: light-dark(
-		color-mix(in oklab, var(--payer) 80%, black),
-		color-mix(in oklab, var(--payer) 55%, white)
-	);
+	color: light-dark(#6e7865, #a3ab9c);
+	font-size: 13px;
 	font-weight: 500;
-}
-.cal-filter button:first-of-type {
-	color: var(--foreground);
+	white-space: nowrap;
 }
 .cal-filter button > i {
 	width: 6px;
@@ -3430,26 +3407,31 @@ select[aria-invalid='true'] {
 }
 .cal-filter button:hover {
 	background: color-mix(in oklab, var(--payer) 15%, transparent);
+	color: var(--foreground);
 }
 .cal-filter button.active {
-	background: light-dark(#0000000f, #ffffff26);
-	box-shadow: inset 0 0 0 1px light-dark(#0000002e, #ffffff4d);
+	background: light-dark(#fffefa, #1c211d);
+	color: var(--foreground);
+	box-shadow: 0 1px 3px light-dark(#20351b0c, #00000016);
 	font-weight: 600;
 }
 .cal-month {
+	display: flex;
+	align-items: center;
 	gap: 8px;
-	padding: 4px 10px;
-	font-size: 13.5px;
+	font-size: 14px;
 	font-weight: 600;
+	color: var(--foreground);
 	white-space: nowrap;
 }
 .cal-month .icon-button {
-	width: 24px;
-	height: 24px;
-	border-radius: 6px;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
 }
 .cal-month .icon-button:hover:not(:disabled) {
-	background: light-dark(#0000000a, #ffffff0d);
+	background: light-dark(#eef0e6, #262a24);
+	color: var(--foreground);
 }
 .cal-month .icon-button:disabled {
 	opacity: 0.35;
@@ -3594,12 +3576,6 @@ select[aria-invalid='true'] {
 	flex-direction: column;
 	gap: 4px;
 	overflow: hidden;
-}
-.cal-events.scrollable {
-	overflow-y: auto;
-	padding-right: 2px;
-	scrollbar-width: thin;
-	scrollbar-color: light-dark(#0000002e, #ffffff38) transparent;
 }
 .cal-bill {
 	height: 22px;
@@ -4078,9 +4054,6 @@ select[aria-invalid='true'] {
 
 @media (max-width: 760px) {
 	/* Phones: cells shrink and each bill becomes a colour chip; details live in the inspector below. */
-	.cal-toggle {
-		display: none;
-	}
 	.calendar-panel {
 		padding: 16px 12px;
 	}
@@ -4249,8 +4222,50 @@ select[aria-invalid='true'] {
 	flex-wrap: wrap;
 	gap: 8px;
 	padding: 16px 24px 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--foreground);
+	white-space: nowrap;
+}
+.spending-window-controls .icon-button {
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+}
+.spending-window-controls .icon-button:hover:not(:disabled) {
+	background: light-dark(#eef0e6, #262a24);
+	color: var(--foreground);
+}
+.spending-window-controls .icon-button:disabled {
+	opacity: 0.35;
+}
+.spending-window-label {
+	font-variant-numeric: tabular-nums;
+}
+.spending-current {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 28px;
+	padding: 0 10px;
+	border: 1px solid light-dark(#d9e3d0, #354334);
+	border-radius: 7px;
+	background: light-dark(#f4f8ef, #202a20);
+	color: light-dark(#43633f, #a4c79c);
 	font-size: 13px;
-	color: var(--muted-foreground);
+	font-weight: 600;
+	transition:
+		background-color 150ms,
+		border-color 150ms,
+		color 150ms;
+}
+.spending-current:hover {
+	border-color: light-dark(#bfd0b3, #4d634b);
+	background: light-dark(#e8f0e0, #283728);
+	color: light-dark(#2e5235, #bfe0b6);
+}
+.spending-current:active {
+	transform: translateY(1px);
 }
 .cal-add-inline {
 	position: absolute;
@@ -4317,8 +4332,11 @@ select[aria-invalid='true'] {
 		font-size: 16px;
 	}
 	.cal-month {
-		gap: 2px;
-		padding: 4px;
+		gap: 4px;
+		font-size: 12px;
+	}
+	.spending-window-controls {
+		gap: 4px;
 		font-size: 12px;
 	}
 	.cal-add-inline {

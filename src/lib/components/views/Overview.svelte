@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus, ArrowRight, Utensils, ChevronRight, ChevronLeft } from '@lucide/svelte';
+	import { Plus, ArrowRight, Utensils, ChevronRight, ChevronLeft, RotateCcw } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '../Avatar.svelte';
 	import BillDetail from '../BillDetail.svelte';
@@ -82,18 +82,21 @@
 				</div>
 			</div>
 		</div>
-		<div class="spending-window-controls">
+		<div class="spending-window-controls" role="group" aria-label="Khoảng thời gian chi tiêu">
 			<button class="icon-button" aria-label="Khoảng trước" onclick={() => windowOffset++}
-				><ChevronLeft size={18} /></button
+				><ChevronLeft size={16} /></button
 			>
-			<span>{dateLabel(window.start)} – {dateLabel(window.end)}</span>
+			<span class="spending-window-label" aria-live="polite"
+				>{dateLabel(window.start)} – {dateLabel(window.end)}</span
+			>
 			<button
 				class="icon-button"
 				aria-label="Khoảng sau"
 				disabled={windowOffset === 0}
-				onclick={() => windowOffset--}><ChevronRight size={18} /></button
+				onclick={() => windowOffset--}><ChevronRight size={16} /></button
 			>
-			{#if windowOffset > 0}<button class="text-link" onclick={() => (windowOffset = 0)}>Hiện tại</button
+			{#if windowOffset > 0}<button class="spending-current" onclick={() => (windowOffset = 0)}
+					><RotateCcw size={13} aria-hidden="true" />Hiện tại</button
 				>{/if}
 		</div>
 		<div

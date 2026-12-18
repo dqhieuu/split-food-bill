@@ -91,7 +91,14 @@
 			>{/if}
 	</Popover.Trigger>
 	<Popover.Portal>
-		<Popover.Content class="notification-menu" side="bottom" align="end" sideOffset={8} collisionPadding={12}>
+		<Popover.Content
+			class="notification-menu"
+			side="bottom"
+			align="end"
+			sideOffset={8}
+			collisionPadding={12}
+			strategy="fixed"
+		>
 			<div class="notification-menu-heading">
 				<h2>Các khoản tiền liên quan đến bạn</h2>
 				<Wallet size={18} aria-hidden="true" />

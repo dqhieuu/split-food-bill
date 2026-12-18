@@ -102,10 +102,8 @@
 					<table class="matrix-table" onmouseleave={clearHover}>
 						<thead>
 							{#snippet summaryValue(amount: number, isHighest: boolean)}
-								<span
-									class="matrix-summary-value"
-									class:is-zero={amount === 0}
-									class:is-highest={isHighest}>{currency(amount)}</span
+								<span class="matrix-summary-value" class:is-zero={amount === 0} class:is-highest={isHighest}
+									>{currency(amount)}</span
 								>
 							{/snippet}
 							<tr>
@@ -163,10 +161,7 @@
 										class:is-hover-col={hoveredCol === member.id}
 										onpointerenter={(event) => handleHover(event, null, member.id)}
 									>
-										{@render summaryValue(
-											received,
-											highestReceived > 0 && received === highestReceived
-										)}
+										{@render summaryValue(received, highestReceived > 0 && received === highestReceived)}
 									</th>
 								{/each}
 							</tr>
@@ -197,8 +192,7 @@
 										scope="row"
 										title={row.name}
 										class:is-hover-row={hoveredRow === row.id}
-										onpointerenter={(event) => handleHover(event, row.id, null)}
-										><span>{row.name}</span></th
+										onpointerenter={(event) => handleHover(event, row.id, null)}><span>{row.name}</span></th
 									>{#each members as column}{@const balance = pairBalance(
 											appState.ledger,
 											row.id,
@@ -235,7 +229,8 @@
 					class="matrix-cell-tooltip"
 					side="right"
 					sideOffset={4}
-					collisionPadding={12}>{payload}</Tooltip.Content
+					collisionPadding={12}
+					strategy="fixed">{payload}</Tooltip.Content
 				></Tooltip.Portal
 			>
 		{/snippet}
@@ -252,7 +247,7 @@
 		</div>
 		<ol class="simplification-steps">
 			<li>Bước 1: Cân bằng nợ nần về 0</li>
-			<li>Bước 2: Toàn bộ con nợ gom hết tiền về cho nợ chúa</li>
+			<li>Bước 2: Toàn bộ con nợ gom hết tiền về nợ chúa</li>
 			<li>Bước 3: Nợ chúa trả tiền cho toàn bộ chủ nợ</li>
 		</ol>
 		{#if !isAdmin}<p class="fine-print">Chỉ quản trị viên được tối giản nợ.</p>{/if}

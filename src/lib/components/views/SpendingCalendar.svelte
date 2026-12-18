@@ -31,13 +31,12 @@
 	const today = localDate(new Date());
 	const mobile = new MediaQuery('(max-width: 760px)');
 	const cursor = $derived({ year: Number(monthKey.slice(0, 4)), month: Number(monthKey.slice(5, 7)) });
-	let selectedKey = $state(today);
+	let selectedKey = $state<string | null>(today);
 	let payerFilter = $state('all');
-	let overflowMode = $state<'compact' | 'scroll'>('compact');
 	let openPopover = $state<string | null>(null);
 	let inspector: HTMLElement | undefined = $state();
 	$effect(() => {
-		selectedKey = monthKey === today.slice(0, 7) ? today : `${monthKey}-01`;
+		selectedKey = monthKey === today.slice(0, 7) ? today : null;
 		openPopover = null;
 	});
 	const memberOf = (id: string) => members.find((m) => m.id === id);
@@ -165,20 +164,8 @@
 				>
 			</div>
 		</div>
-		<div class="cal-controls">
-			<div class="cal-toggle" role="group" aria-label="Cách hiển thị khi nhiều hóa đơn">
-				<button
-					class:active={overflowMode === 'compact'}
-					aria-pressed={overflowMode === 'compact'}
-					onclick={() => (overflowMode = 'compact')}>Gọn (+N bill)</button
-				>
-				<button
-					class:active={overflowMode === 'scroll'}
-					aria-pressed={overflowMode === 'scroll'}
-					onclick={() => ((overflowMode = 'scroll'), (openPopover = null))}>Cuộn trong ô</button
-				>
-			</div>
-			{#if monthPayers.length}<div class="cal-filter" role="group" aria-label="Lọc theo người trả">
+		{#if monthPayers.length}<div class="cal-controls">
+				<div class="cal-filter" role="group" aria-label="Lọc theo người trả">
 					<span>Người trả:</span>
 					<button
 						class:active={!activePayer}
@@ -191,8 +178,8 @@
 							style:--payer={colorOf(payer.id)}
 							onclick={() => (payerFilter = payer.id)}><i></i>{payer.name}</button
 						>{/each}
-				</div>{/if}
-		</div>
+				</div>
+			</div>{/if}
 	</header>
 
 	<div class="cal-grid" role="grid" aria-label={`Chi tiêu tháng ${cursor.month}/${cursor.year}`}>
@@ -237,13 +224,13 @@
 									>{#if cell.bills.length}<small>{cell.bills.length} khoản</small>{/if}
 								</div>
 							</div>
-							<div class="cal-events" class:scrollable={!mobile.current && overflowMode === 'scroll'}>
+							<div class="cal-events">
 								{#if mobile.current}
 									{#each cell.bills.slice(0, MAX_BARS) as bill (bill.id)}{@render billBar(bill)}{/each}
 									{#if cell.bills.length > MAX_BARS}<span class="cal-mobile-count" aria-hidden="true"
 											>+{cell.bills.length - MAX_BARS}</span
 										>{/if}
-								{:else if overflowMode === 'scroll' || cell.bills.length <= MAX_BARS}{#each cell.bills as bill (bill.id)}{@render billBar(
+								{:else if cell.bills.length <= MAX_BARS}{#each cell.bills as bill (bill.id)}{@render billBar(
 											bill
 										)}{/each}{:else}{#each cell.bills.slice(0, COMPACT_BARS) as bill (bill.id)}{@render billBar(
 											bill
@@ -255,7 +242,12 @@
 												size={12}
 											/></Popover.Trigger
 										><Popover.Portal
-											><Popover.Content class="cal-popover" side="bottom" align="start" sideOffset={8}
+											><Popover.Content
+												class="cal-popover"
+												side="bottom"
+												align="start"
+												sideOffset={8}
+												strategy="fixed"
 												><div class="cal-popover-head">
 													<div>
 														<strong>Ngày {dateLabel(cell.key)}</strong><small>Âm lịch: {cell.lunarFull}</small
@@ -276,7 +268,7 @@
 						</div>{:else}<div class="cal-day empty" aria-hidden="true"></div>{/if}{/each}
 			</div>{/each}
 	</div>
-	{#if mobile.current && selectedDay}
+	{#if mobile.current && selectedDay && selectedKey}
 		<section
 			bind:this={inspector}
 			class="cal-inspector"
