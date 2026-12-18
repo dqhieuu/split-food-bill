@@ -579,28 +579,32 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			makeEnv()
 		);
 		expect(confirmResponse.status).toBe(200);
-		const confirmBody = (await confirmResponse.json()) as {
-			type: number;
-			data: {
-				content: string;
-				components: unknown[];
-				attachments: unknown[];
-				embeds: { description: string }[];
-			};
-		};
-		expect(confirmBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
-		expect(confirmBody.data.content).toBe('Đã ghi thanh toán 100.000 ₫ cho D.');
-		expect(confirmBody.data.components).toEqual([]);
-		expect(confirmBody.data.attachments).toEqual([]);
-		expect(confirmBody.data.embeds[0].description).not.toContain('Bạn phải trả D');
-		expect(confirmBody.data.embeds[0].description).toContain('Bạn phải trả E 30.000 ₫');
+		const continuation = await multipartInteraction(confirmResponse);
+		expect(continuation.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(continuation.payload.data.content).toBe('Đã ghi thanh toán 100.000 ₫ cho D.');
+		expect(continuation.payload.data.embeds[0].description).not.toContain('Bạn phải trả D');
+		expect(continuation.payload.data.embeds[0].description).toContain('Bạn phải trả E 30.000 ₫');
+		expect(continuation.payload.data.embeds[1].title).toBe('Thanh toán QR · E');
+		expect(continuation.payload.data.embeds[1].description).toContain('**30.000 ₫**');
+		const nextButton = continuation.payload.data.components[0].components[0];
+		expect(nextButton).toMatchObject({
+			type: ComponentType.BUTTON,
+			style: ButtonStyle.PRIMARY,
+			label: 'Đã thanh toán'
+		});
+		expect(nextButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
+		expect(nextButton.custom_id).not.toBe(confirmButton.custom_id);
+		expect(continuation.payload.data.attachments).toEqual([
+			{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }
+		]);
+		expect([...continuation.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 		const recorded = (await store.list<LedgerEntry>('groups/group-a/ledger')).filter(
 			(item) => item.source === 'qr'
 		);
 		expect(recorded).toHaveLength(1);
 		expect(recorded[0]).toMatchObject({ from: ME, to: D, amount: 100000, creator: ME });
 
-		// A repeated button click is idempotent
+		// A repeated click on the old button is idempotent and still shows the next QR button
 		const retry = await worker.fetch(
 			await signedInteractionRequest({
 				type: InteractionType.MESSAGE_COMPONENT,
@@ -610,9 +614,10 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			makeEnv()
 		);
 		expect(retry.status).toBe(200);
-		expect(((await retry.json()) as { data: { content: string } }).data.content).toContain(
-			'Đã ghi thanh toán'
-		);
+		const retried = await multipartInteraction(retry);
+		expect(retried.payload.data.content).toContain('Đã ghi thanh toán');
+		expect(retried.payload.data.embeds[1].title).toBe('Thanh toán QR · E');
+		expect(retried.payload.data.components[0].components[0].label).toBe('Đã thanh toán');
 		expect(
 			(await store.list<LedgerEntry>('groups/group-a/ledger')).filter((item) => item.source === 'qr')
 		).toHaveLength(1);
@@ -702,10 +707,32 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			style: ButtonStyle.PRIMARY,
 			label: 'Đã thanh toán'
 		});
-		expect(qr.payload.data.components[0].components[0].custom_id).toMatch(
-			new RegExp(`^${BALANCE_PAID_PREFIX}`)
-		);
+		const confirmButton = qr.payload.data.components[0].components[0];
+		expect(confirmButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
 		expect([...qr.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+		const settled = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				user: { id: USER_DISCORD_ID },
+				data: { component_type: ComponentType.BUTTON, custom_id: confirmButton.custom_id }
+			}),
+			makeEnv()
+		);
+		const settledBody = (await settled.json()) as {
+			type: number;
+			data: {
+				content: string;
+				components: unknown[];
+				attachments: unknown[];
+				embeds: { description: string }[];
+			};
+		};
+		expect(settledBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(settledBody.data.content).toBe('Đã ghi thanh toán 45.000 ₫ cho A.');
+		expect(settledBody.data.components).toEqual([]);
+		expect(settledBody.data.attachments).toEqual([]);
+		expect(settledBody.data.embeds[0].description).toContain('**Tổng công nợ:** 0 ₫');
 	});
 
 	it('informs users who have no active groups without rendering an empty select menu', async () => {

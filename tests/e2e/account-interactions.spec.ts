@@ -579,15 +579,34 @@ for (const width of [1280, 390]) {
 					await route.fulfill({
 						json: {
 							type: 7,
+							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
 							data: {
 								content: 'Đã ghi thanh toán 20.000 ₫ cho Hoàng Nam.',
-								attachments: [],
-								components: [],
+								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
+								components: [
+									{
+										type: 1,
+										components: [
+											{
+												type: 2,
+												style: 1,
+												label: 'Đã thanh toán',
+												custom_id: 'balance:paid:next-payment'
+											}
+										]
+									}
+								],
 								embeds: [
 									{
 										title: 'Nhóm: Nhóm mẫu',
-										description: '**Tổng công nợ:** 0 ₫',
+										description: '**Tổng công nợ:** 30.000 ₫',
 										color: 0x315e47
+									},
+									{
+										title: 'Thanh toán QR · Thảo Linh',
+										description: 'Quét mã VietQR để chuyển **30.000 ₫** cho **Thảo Linh**.',
+										color: 0x315e47,
+										image: { url: 'attachment://vietqr.png' }
 									}
 								]
 							}
@@ -654,8 +673,10 @@ for (const width of [1280, 390]) {
 			await expect(repl.locator('.discord-sim-chat')).toContainText(
 				'Đã ghi thanh toán 20.000 ₫ cho Hoàng Nam.'
 			);
-			await expect(attachment).toHaveCount(0);
-			await expect(confirm).toHaveCount(0);
+			await expect(repl.locator('.discord-sim-chat')).toContainText('Thanh toán QR · Thảo Linh');
+			await expect(attachment).toHaveAttribute('src', qrImage);
+			await expect(confirm).toBeVisible();
+			await expect(confirm).toBeEnabled();
 
 			await repl.getByRole('button', { name: 'Payload JSON', exact: true }).click();
 			await expect(repl.locator('.cm-content')).toContainText('balance');

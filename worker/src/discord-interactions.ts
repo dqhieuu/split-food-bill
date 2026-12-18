@@ -272,7 +272,8 @@ async function createQrPaymentResult(
 	store: Store,
 	env: Env,
 	data: GroupBalanceData,
-	recipient: Member
+	recipient: Member,
+	content = ''
 ): Promise<DiscordInteractionResult> {
 	const amount = pairBalance(data.ledger, data.debtor.id, recipient.id);
 	if (!recipient.active || !recipient.bankCode || !recipient.bankAccount || amount <= 0)
@@ -299,7 +300,7 @@ async function createQrPaymentResult(
 		env.FRONTEND_ORIGIN
 	);
 	const result = updateMessage({
-		content: '',
+		content,
 		embeds: [
 			...debtMessage.embeds,
 			{
@@ -338,7 +339,8 @@ async function createCreditorSelectionResult(
 	store: Store,
 	env: Env,
 	data: GroupBalanceData,
-	creditors: Member[]
+	creditors: Member[],
+	content = ''
 ): Promise<DiscordInteractionResult> {
 	const session: BalanceSession = {
 		id: crypto.randomUUID(),
@@ -355,7 +357,7 @@ async function createCreditorSelectionResult(
 		env.FRONTEND_ORIGIN
 	);
 	return updateMessage({
-		content: '',
+		content,
 		embeds: debtMessage.embeds,
 		components: [
 			{
@@ -377,8 +379,50 @@ async function createCreditorSelectionResult(
 					}
 				]
 			}
-		]
+		],
+		attachments: []
 	});
+}
+
+async function createBalanceContinuation(
+	store: Store,
+	env: Env,
+	data: GroupBalanceData,
+	content = ''
+): Promise<DiscordInteractionResult> {
+	const creditors = payableCreditors(data);
+	if (creditors.length === 1) return createQrPaymentResult(store, env, data, creditors[0], content);
+	if (creditors.length > 1) return createCreditorSelectionResult(store, env, data, creditors, content);
+	const message = memberBalanceMessage(
+		data.members,
+		data.ledger,
+		data.group,
+		data.debtor.id,
+		env.FRONTEND_ORIGIN
+	);
+	const paymentLink = memberBalancePaymentLink(
+		data.members,
+		data.ledger,
+		data.group,
+		data.debtor.id,
+		env.FRONTEND_ORIGIN
+	);
+	const components = paymentLink.owes
+		? [
+				{
+					type: ComponentType.ACTION_ROW,
+					components: [
+						{
+							type: ComponentType.BUTTON,
+							style: ButtonStyle.LINK,
+							label: 'Thanh toán QR',
+							url: paymentLink.url.href
+						}
+					]
+				}
+			]
+		: [];
+	return updateMessage({ content, embeds: message.embeds, components, attachments: [] });
 }
 
 async function handleGroupSelect(
@@ -403,38 +447,12 @@ async function handleGroupSelect(
 		if (error instanceof DomainError) return updateMessage({ content: error.message });
 		throw error;
 	}
-	const creditors = payableCreditors(data);
 	try {
-		if (creditors.length === 1) return await createQrPaymentResult(store, env, data, creditors[0]);
-		if (creditors.length > 1) return await createCreditorSelectionResult(store, env, data, creditors);
+		return await createBalanceContinuation(store, env, data);
 	} catch (error) {
 		if (error instanceof DomainError) return updateMessage({ content: error.message });
 		throw error;
 	}
-	const message = memberBalanceMessage(data.members, data.ledger, data.group, uid, env.FRONTEND_ORIGIN);
-	const paymentLink = memberBalancePaymentLink(
-		data.members,
-		data.ledger,
-		data.group,
-		uid,
-		env.FRONTEND_ORIGIN
-	);
-	const components = paymentLink.owes
-		? [
-				{
-					type: ComponentType.ACTION_ROW,
-					components: [
-						{
-							type: ComponentType.BUTTON,
-							style: ButtonStyle.LINK,
-							label: 'Thanh toán QR',
-							url: paymentLink.url.href
-						}
-					]
-				}
-			]
-		: [];
-	return updateMessage({ content: '', embeds: message.embeds, components });
 }
 
 async function handleCreditorSelect(
@@ -504,19 +522,12 @@ async function handleConfirmPayment(
 			});
 			data = await loadBalanceData(store, pending.groupId, uid);
 		}
-		const updatedMessage = memberBalanceMessage(
-			data.members,
-			data.ledger,
-			data.group,
-			uid,
-			env.FRONTEND_ORIGIN
+		return createBalanceContinuation(
+			store,
+			env,
+			data,
+			`Đã ghi thanh toán ${currency(pending.amount)} cho ${recipient?.name ?? pending.recipientId}.`
 		);
-		return updateMessage({
-			content: `Đã ghi thanh toán ${currency(pending.amount)} cho ${recipient?.name ?? pending.recipientId}.`,
-			embeds: updatedMessage.embeds,
-			components: [],
-			attachments: []
-		});
 	} catch (error) {
 		if (error instanceof DomainError) return ephemeralMessage(error.message);
 		throw error;
