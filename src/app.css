@@ -2132,6 +2132,158 @@ footer {
 .management-data {
 	padding: 0 23px 23px;
 }
+.discord-repl {
+	margin-top: 20px;
+	min-width: 0;
+}
+.qa-badge {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 2px 6px;
+	border: 1px solid light-dark(#dbe4cf, #35412d);
+	border-radius: 5px;
+	background: light-dark(#eef4e3, #232c1d);
+	color: light-dark(#5d744c, #9eb58a);
+	font-size: 11px;
+	font-weight: 600;
+	vertical-align: middle;
+}
+.discord-repl-body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 0 23px 23px;
+}
+.discord-repl-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 18px;
+}
+.discord-repl-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 13px;
+	color: light-dark(#6e7865, #a3ab9c);
+}
+.discord-repl-field select {
+	min-width: min(240px, 100%);
+	max-width: 100%;
+}
+.discord-repl-editor-wrap {
+	min-width: 0;
+	border: 1px solid light-dark(#dfe4d5, #343a2b);
+	border-radius: 8px;
+	overflow: hidden;
+	background: #fffefa;
+	color: #29362c;
+	color-scheme: light;
+}
+.discord-repl-editor {
+	min-width: 0;
+}
+.discord-repl-editor-wrap:focus-within {
+	outline: 2px solid var(--color-ring);
+	outline-offset: 2px;
+}
+.discord-repl-editor .cm-editor {
+	max-height: 320px;
+	background: #fffefa;
+	color: #29362c;
+	font-size: 13px;
+}
+.discord-repl-editor .cm-editor.cm-focused {
+	outline: none;
+}
+.discord-repl-editor .cm-scroller {
+	min-height: 150px;
+	max-height: 320px;
+	overflow: auto;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.discord-repl-editor .cm-gutters {
+	background: #f5f6ef;
+	color: #89917f;
+	border-right: 1px solid #e6ebdc;
+}
+.discord-repl-editor .cm-content {
+	padding: 10px 0;
+}
+.discord-repl-editor .cm-activeLine,
+.discord-repl-editor .cm-activeLineGutter {
+	background: #f3f6ec;
+}
+.discord-repl-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+.discord-repl-output {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	max-height: 560px;
+	overflow: auto;
+}
+.discord-repl-entry {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+	padding: 12px;
+	border: 1px solid light-dark(#e6ebdc, #262920);
+	border-radius: 9px;
+	background: light-dark(#f8faf3, #191c17);
+}
+.discord-repl-entry header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	font-size: 12px;
+	color: light-dark(#6e7865, #a3ab9c);
+}
+.discord-repl-status {
+	font-weight: 600;
+	color: light-dark(#2f7a52, #7fd3a2);
+}
+.discord-repl-status[data-ok='false'] {
+	color: light-dark(#b42318, #ff8b82);
+}
+.discord-repl-entry pre {
+	margin: 0;
+	padding: 10px;
+	border-radius: 6px;
+	background: light-dark(#f1f4e8, #141814);
+	overflow: auto;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.discord-repl-content {
+	white-space: pre-wrap;
+	font-size: 14px;
+}
+.discord-repl-entry details summary {
+	cursor: pointer;
+	font-size: 12px;
+	color: light-dark(#6e7865, #a3ab9c);
+}
+.discord-repl-entry details pre {
+	margin-top: 8px;
+}
+@media (max-width: 760px) {
+	.discord-repl-body {
+		padding: 0 16px 18px;
+	}
+	.discord-repl-field,
+	.discord-repl-field select {
+		width: 100%;
+	}
+}
 .data-action-card {
 	padding: 25px;
 	background: light-dark(#f6f8f0, #1c1d19);

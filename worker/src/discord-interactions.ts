@@ -36,7 +36,7 @@ export const DISCORD_COMMANDS = [
 	{
 		name: 'balance',
 		type: 1,
-		description: 'Xem sổ công nợ của bạn trong nhóm',
+		description: 'Xem thông tin nợ của bạn trong nhóm',
 		contexts: [0, 1]
 	}
 ] as const;
@@ -52,12 +52,6 @@ type DiscordInteraction = {
 		values?: unknown;
 	};
 };
-
-function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
-	const bytes = new Uint8Array(new ArrayBuffer(hex.length / 2));
-	for (let i = 0; i < bytes.length; i++) bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-	return bytes;
-}
 
 function optionLabel(name: string, fallback: string) {
 	const clean = name.replace(/\s+/g, ' ').trim() || fallback;
@@ -103,13 +97,17 @@ export async function verifyDiscordSignature(
 	if (!timestamp || !/^[0-9a-fA-F]{64}$/.test(publicKeyHex) || !/^[0-9a-fA-F]{128}$/.test(signatureHex))
 		return false;
 	try {
-		const key = await crypto.subtle.importKey('raw', hexToBytes(publicKeyHex), { name: 'Ed25519' }, false, [
-			'verify'
-		]);
+		const key = await crypto.subtle.importKey(
+			'raw',
+			Uint8Array.fromHex(publicKeyHex),
+			{ name: 'Ed25519' },
+			false,
+			['verify']
+		);
 		return await crypto.subtle.verify(
 			'Ed25519',
 			key,
-			hexToBytes(signatureHex),
+			Uint8Array.fromHex(signatureHex),
 			new TextEncoder().encode(timestamp + rawBody)
 		);
 	} catch {
@@ -119,7 +117,7 @@ export async function verifyDiscordSignature(
 
 export async function handleDiscordInteraction(request: Request, env: Env, store: Store): Promise<Response> {
 	const publicKey = env.DISCORD_PUBLIC_KEY?.trim();
-	if (!publicKey) throw new DomainError('Chưa cấu hình khóa xác thực Discord.', 503);
+	if (!publicKey) throw new DomainError('Chưa cấu hình public key Discord.', 503);
 
 	const signature = request.headers.get('x-signature-ed25519') ?? '';
 	const timestamp = request.headers.get('x-signature-timestamp') ?? '';
@@ -127,14 +125,23 @@ export async function handleDiscordInteraction(request: Request, env: Env, store
 	if (!(await verifyDiscordSignature(publicKey, signature, timestamp, rawBody)))
 		return new Response('Invalid request signature', { status: 401 });
 
-	const interaction = JSON.parse(rawBody) as DiscordInteraction;
-	if (!interaction || typeof interaction !== 'object')
+	return handleDiscordInteractionPayload(JSON.parse(rawBody), env, store);
+}
+
+/** Processes a Discord interaction without the webhook signature check, for the local QA REPL. */
+export async function handleDiscordInteractionPayload(
+	payload: unknown,
+	env: Env,
+	store: Store
+): Promise<Response> {
+	if (!payload || typeof payload !== 'object')
 		throw new DomainError('Dữ liệu tương tác Discord không hợp lệ.', 400);
+	const interaction = payload as DiscordInteraction;
 
 	if (interaction.type === InteractionType.PING) return Response.json({ type: InteractionResponseType.PONG });
 
 	if (env.DATABASE_MAINTENANCE === 'true')
-		return ephemeralMessage('Đang chuyển cơ sở dữ liệu. Vui lòng thử lại sau ít phút.');
+		return ephemeralMessage('Đang bảo trì. Vui lòng thử lại sau ít phút.');
 	try {
 		await requireAvailableDatabase(env);
 	} catch (error) {
@@ -145,17 +152,17 @@ export async function handleDiscordInteraction(request: Request, env: Env, store
 	if (interaction.type === InteractionType.APPLICATION_COMMAND) {
 		if (interaction.data?.name !== 'balance') return ephemeralMessage('Lệnh không được hỗ trợ.');
 		const discordUserId = actorDiscordId(interaction);
-		if (!discordUserId) return ephemeralMessage('Không xác định được tài khoản Discord của bạn.');
+		if (!discordUserId) return ephemeralMessage('Không xác định được ID tài khoản Discord của bạn.');
 
 		const groups = (await activeGroupsForUser(store, userId(discordUserId))).sort((a, b) =>
 			a.name.localeCompare(b.name, 'vi')
 		);
-		if (!groups.length) return ephemeralMessage('Bạn chưa tham gia nhóm nào đang hoạt động.');
+		if (!groups.length) return ephemeralMessage('Bạn đang không ở trong nhóm ăn uống nào.');
 
 		return Response.json({
 			type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
-				content: 'Chọn nhóm để xem sổ công nợ của bạn:',
+				content: 'Chọn nhóm để xem thông tin nợ của bạn:',
 				flags: MessageFlags.EPHEMERAL,
 				allowed_mentions: { parse: [] },
 				components: [
@@ -190,9 +197,9 @@ export async function handleDiscordInteraction(request: Request, env: Env, store
 			return ephemeralMessage('Thao tác không được hỗ trợ.');
 
 		const discordUserId = actorDiscordId(interaction);
-		if (!discordUserId) return ephemeralMessage('Không xác định được tài khoản Discord của bạn.');
+		if (!discordUserId) return ephemeralMessage('Không xác định được ID tài khoản Discord của bạn.');
 		if (customId.slice(BALANCE_GROUP_SELECT_PREFIX.length) !== discordUserId)
-			return ephemeralMessage('Bạn không thể thao tác trên menu của người khác.');
+			return ephemeralMessage('Bạn không thể thao tác với ID tài khoản của người khác.');
 
 		const selectedGroupId =
 			Array.isArray(interaction.data?.values) && typeof interaction.data.values[0] === 'string'

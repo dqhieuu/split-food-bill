@@ -195,6 +195,13 @@ export async function sendCommand(
 		body: JSON.stringify(data)
 	});
 }
+/** Local-only QA helper: sends a Discord interaction payload without the webhook signature layer. */
+export async function runDiscordReplInteraction(payload: unknown): Promise<unknown> {
+	return requestJson('/api/discord/repl', {
+		method: 'POST',
+		body: JSON.stringify(payload)
+	});
+}
 export async function uploadBillImage(groupId: string, image: Blob): Promise<string> {
 	const { imageId } = await requestJson(`/api/groups/${groupId}/images`, {
 		method: 'POST',

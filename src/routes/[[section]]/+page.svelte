@@ -560,7 +560,7 @@
 						{:else if section === '/members'}
 							{@const ManagementView = loadedViews['/members']}
 							{#if ManagementView}
-								<ManagementView {appState} {actor} {run} {busy} />
+								<ManagementView {appState} {actor} {run} {busy} groupId={selectedGroupId} />
 							{:else}
 								<div class="loading-panel">
 									<h1>Đang tải…</h1>

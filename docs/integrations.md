@@ -129,6 +129,8 @@ The repository selects Node.js 26 through `.node-version` and pins pnpm through 
 
 The seeded Minh An (`discord_100000000000000001`) is the global admin and local group's active admin. The other users are inactive. Activate Thảo Linh or Quang Huy in member management before testing their group access. A second mock server is available for testing group creation. No real OAuth, Discord API calls or DMs occur in local mode, even if credentials exist in the shell.
 
+With **Giao diện QA** enabled, the **Thành viên & quản lý** page includes a local Discord REPL. It sends interaction payloads to the Worker's local-only `/api/discord/repl` endpoint, bypassing Discord's webhook signature protocol, so slash commands and component interactions can be tested without a real bot, server or account.
+
 Local configuration is committed under `env.local` in `wrangler.jsonc`. The frontend defaults to the local Worker URL during development, so no frontend environment file is needed. Set `VITE_WORKER_API_URL` in Vercel for production as described below. Local database/auth hosts cannot point at production. Emulator snapshots and Wrangler storage are ignored by Git.
 
 Separate processes, if desired:
@@ -236,6 +238,7 @@ All `/api/*` routes require `Authorization: Bearer <Firebase ID token>`. Inputs 
 | `GET /auth/discord`, `GET /auth/callback`, `POST /auth/exchange` | OAuth flow; state/handoff constraints apply                               |
 | `POST /discord/interactions`                                     | Discord Interactions webhook verified with Ed25519 (`DISCORD_PUBLIC_KEY`) |
 | `GET/POST /auth/mock`                                            | Loopback local environment only                                           |
+| `POST /api/discord/repl`                                         | Signed-in local user only; bypasses Discord webhook signatures in local   |
 | `GET /api/session`                                               | Signed-in global user; returns active groups and selection                |
 | `POST /api/groups`                                               | Global admin; body `{name, discordGuildId}`                               |
 | `POST /api/groups/{id}/select`                                   | Active group member; remembers selection                                  |

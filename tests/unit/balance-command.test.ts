@@ -8,6 +8,7 @@ import {
 	BALANCE_GROUP_SELECT_PREFIX,
 	ComponentType,
 	DISCORD_COMMANDS,
+	handleDiscordInteractionPayload,
 	InteractionResponseType,
 	InteractionType,
 	MessageFlags,
@@ -520,7 +521,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		};
 		expect(body.type).toBe(InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE);
 		expect(body.data.flags).toBe(MessageFlags.EPHEMERAL);
-		expect(body.data.content).toContain('chưa tham gia nhóm');
+		expect(body.data.content).toBe('Bạn đang không ở trong nhóm ăn uống nào.');
 		expect(body.data.components).toBeUndefined();
 	});
 
@@ -636,6 +637,40 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
 			data: { content: 'Lệnh không được hỗ trợ.', flags: MessageFlags.EPHEMERAL }
 		});
+	});
+
+	it('processes interactions through the local QA helper without Discord signature verification', async () => {
+		vi.mocked(createStore).mockReturnValue(memoryStore(fixtureRecords()));
+
+		const pong = await handleDiscordInteractionPayload(
+			{ type: InteractionType.PING },
+			makeEnv({ DISCORD_PUBLIC_KEY: '' }),
+			memoryStore(new Map())
+		);
+		expect(await pong.json()).toEqual({ type: InteractionResponseType.PONG });
+
+		const command = await handleDiscordInteractionPayload(
+			{
+				type: InteractionType.APPLICATION_COMMAND,
+				user: { id: USER_DISCORD_ID },
+				data: { name: 'balance' }
+			},
+			makeEnv({ DISCORD_PUBLIC_KEY: '' }),
+			memoryStore(fixtureRecords())
+		);
+		expect(command.status).toBe(200);
+		const body = (await command.json()) as {
+			data: { content: string; components: { components: { options: { value: string }[] }[] }[] };
+		};
+		expect(body.data.content).toBe('Chọn nhóm để xem thông tin nợ của bạn:');
+		expect(body.data.components[0].components[0].options.map((option) => option.value)).toEqual([
+			'group-a',
+			'group-b'
+		]);
+
+		await expect(
+			handleDiscordInteractionPayload(null, makeEnv(), memoryStore(new Map()))
+		).rejects.toMatchObject({ status: 400 });
 	});
 
 	it('registers the /balance slash command with Discord API', async () => {

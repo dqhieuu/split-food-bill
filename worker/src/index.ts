@@ -18,7 +18,7 @@ import {
 import { MAX_BILL_IMAGE_BYTES, readBillImage, requireUploadedImage, uploadBillImage } from './images';
 import { readAiSettings, saveAiSettings, scanBill } from './ai';
 import { Discord, DiscordRateLimitError } from './discord';
-import { handleDiscordInteraction } from './discord-interactions';
+import { handleDiscordInteraction, handleDiscordInteractionPayload } from './discord-interactions';
 import { BILL_IMAGE_ID, DomainError } from '../../src/lib/domain/ledger';
 import type { GlobalUser } from '../../src/lib/domain/types';
 import { deliverBillNotifications } from './notifications';
@@ -73,6 +73,10 @@ async function route(request: Request, env: Env, store: DataStore): Promise<Resp
 	const authResponse = await oauth(request, env, store);
 	if (authResponse) return authResponse;
 	const user = await authenticatedUser(request, env, store);
+	if (url.pathname === '/api/discord/repl' && request.method === 'POST') {
+		if (!isLocal(env)) throw new DomainError('Không tìm thấy API.', 404);
+		return handleDiscordInteractionPayload(await request.json(), env, store);
+	}
 	if (url.pathname === '/api/session' && request.method === 'GET')
 		return Response.json(await session(store, user));
 	if (url.pathname === '/api/preferences' && request.method === 'POST')

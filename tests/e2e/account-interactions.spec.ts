@@ -467,6 +467,59 @@ for (const width of [1280, 390]) {
 			).toBeVisible();
 		});
 
+		test('Discord REPL tests local command payloads only while QA view is enabled', async ({ page }) => {
+			const requests: unknown[] = [];
+			await page.route('**/api/discord/repl', async (route) => {
+				const payload = route.request().postDataJSON();
+				requests.push(payload);
+				await route.fulfill({
+					json: {
+						type: 4,
+						data: {
+							content:
+								payload?.type === 2
+									? 'Chọn nhóm để xem thông tin nợ của bạn:'
+									: 'Bạn đang không ở trong nhóm ăn uống nào.',
+							flags: 64
+						}
+					}
+				});
+			});
+			await openFixture(page, '/members');
+			const repl = page.getByRole('region', { name: 'Discord REPL' });
+			await expect(repl).toBeVisible();
+			await expect(repl.locator('.cm-content')).toContainText('balance');
+			await repl.getByRole('button', { name: 'Chạy', exact: true }).click();
+			await expect.poll(() => requests.length).toBe(1);
+			expect(requests[0]).toMatchObject({
+				type: 2,
+				user: { id: '100000000000000001' },
+				data: { name: 'balance' }
+			});
+			await expect(repl.locator('.discord-repl-status')).toHaveText('HTTP 200');
+			await expect(repl.locator('.discord-repl-content')).toContainText(
+				'Chọn nhóm để xem thông tin nợ của bạn:'
+			);
+
+			await repl.getByLabel('Mẫu tương tác').selectOption('select');
+			await repl.getByRole('button', { name: 'Chạy', exact: true }).click();
+			await expect.poll(() => requests.length).toBe(2);
+			expect(requests[1]).toMatchObject({
+				type: 3,
+				user: { id: '100000000000000001' },
+				data: {
+					component_type: 3,
+					custom_id: 'balance:group:100000000000000001',
+					values: ['local']
+				}
+			});
+
+			const testView = page.getByRole('switch', { name: 'Giao diện QA' });
+			if (width < 768) await page.getByRole('button', { name: 'Mở trình đơn', exact: true }).click();
+			await testView.click();
+			await expect(page.getByRole('region', { name: 'Discord REPL' })).toHaveCount(0);
+		});
+
 		test('royal leaderboard follows the matrix in navigation and opens real member balances', async ({
 			page
 		}) => {
