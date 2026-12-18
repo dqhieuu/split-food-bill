@@ -4,8 +4,9 @@
 	let {
 		message,
 		groupId = '',
-		imageId = ''
-	}: { message: DiscordMessage; groupId?: string; imageId?: string } = $props();
+		imageId = '',
+		showAuthor = true
+	}: { message: DiscordMessage; groupId?: string; imageId?: string; showAuthor?: boolean } = $props();
 	type Part = { kind: 'text' | 'strong' | 'link'; text: string; href?: string };
 	function parts(value: string): Part[] {
 		const result: Part[] = [];
@@ -24,7 +25,9 @@
 </script>
 
 <div class="discord-preview" aria-label="Xem trước tin nhắn Discord">
-	<div class="discord-preview-author"><span>CTA</span><strong>Chia tiền ăn</strong><small>APP</small></div>
+	{#if showAuthor}
+		<div class="discord-preview-author"><span>CTA</span><strong>Chia tiền ăn</strong><small>APP</small></div>
+	{/if}
 	<div class="discord-preview-embeds">
 		{#each message.embeds as embed}<section class="discord-preview-embed">
 				{#if embed.title}<h3>{embed.title}</h3>{/if}
