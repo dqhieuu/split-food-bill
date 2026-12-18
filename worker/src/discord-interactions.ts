@@ -272,8 +272,7 @@ async function createQrPaymentResult(
 	store: Store,
 	env: Env,
 	data: GroupBalanceData,
-	recipient: Member,
-	content = ''
+	recipient: Member
 ): Promise<DiscordInteractionResult> {
 	const amount = pairBalance(data.ledger, data.debtor.id, recipient.id);
 	if (!recipient.active || !recipient.bankCode || !recipient.bankAccount || amount <= 0)
@@ -300,7 +299,7 @@ async function createQrPaymentResult(
 		env.FRONTEND_ORIGIN
 	);
 	const result = updateMessage({
-		content,
+		content: '',
 		embeds: [
 			...debtMessage.embeds,
 			{
@@ -391,8 +390,7 @@ async function createBalanceContinuation(
 	content = ''
 ): Promise<DiscordInteractionResult> {
 	const creditors = payableCreditors(data);
-	if (creditors.length === 1) return createQrPaymentResult(store, env, data, creditors[0], content);
-	if (creditors.length > 1) return createCreditorSelectionResult(store, env, data, creditors, content);
+	if (creditors.length) return createCreditorSelectionResult(store, env, data, creditors, content);
 	const message = memberBalanceMessage(
 		data.members,
 		data.ledger,

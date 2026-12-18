@@ -577,9 +577,41 @@ for (const width of [1280, 390]) {
 					await route.fulfill({
 						json: {
 							type: 7,
-							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
 							data: {
 								content: 'Đã ghi thanh toán 20.000 ₫ cho Hoàng Nam.',
+								attachments: [],
+								components: [
+									{
+										type: 1,
+										components: [
+											{
+												type: 3,
+												custom_id: 'balance:qr:session-2',
+												placeholder: 'Chọn người muốn thanh toán QR',
+												options: [{ label: 'Thảo Linh · 30.000 ₫', value: 'linh' }]
+											}
+										]
+									}
+								],
+								embeds: [
+									{
+										title: 'Nhóm: Nhóm mẫu',
+										description: '**Tổng công nợ:** 30.000 ₫',
+										color: 0x315e47
+									}
+								]
+							}
+						}
+					});
+					return;
+				}
+				if (payload.data?.custom_id === 'balance:qr:session-2') {
+					await route.fulfill({
+						json: {
+							type: 7,
+							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
+							data: {
+								content: '',
 								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
 								components: [
 									{
@@ -671,6 +703,20 @@ for (const width of [1280, 390]) {
 			await expect(repl.locator('.discord-sim-chat')).toContainText(
 				'Đã ghi thanh toán 20.000 ₫ cho Hoàng Nam.'
 			);
+			const nextCreditor = repl.getByLabel('Chọn người muốn thanh toán QR');
+			await expect(nextCreditor).toBeVisible();
+			await expect(nextCreditor).toHaveValue('');
+			await nextCreditor.selectOption('linh');
+			await expect.poll(() => requests.length).toBe(5);
+			expect(requests[4]).toMatchObject({
+				type: 3,
+				user: { id: '100000000000000001' },
+				data: {
+					component_type: 3,
+					custom_id: 'balance:qr:session-2',
+					values: ['linh']
+				}
+			});
 			await expect(repl.locator('.discord-sim-chat')).toContainText('Thanh toán QR · Thảo Linh');
 			await expect(attachment).toHaveAttribute('src', qrImage);
 			await expect(confirm).toBeVisible();
