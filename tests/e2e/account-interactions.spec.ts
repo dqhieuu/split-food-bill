@@ -604,7 +604,8 @@ for (const width of [1280, 390]) {
 								embeds: [
 									{
 										title: 'Xác nhận thanh toán · Hoàng Nam',
-										description: '**Trước khi ghi nhận:** còn nợ Hoàng Nam 20.000 ₫.',
+										description:
+											'Bạn sắp ghi thanh toán **20.000 ₫** cho **Hoàng Nam** trong nhóm **Nhóm mẫu**.',
 										color: 0xf59e0b
 									}
 								]

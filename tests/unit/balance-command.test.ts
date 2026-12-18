@@ -537,14 +537,10 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			title: 'Thanh toán QR · D',
 			image: { url: 'attachment://vietqr.png' }
 		});
-		expect(qr.payload.data.embeds[1].description).toContain('**100.000 ₫**');
-		expect(qr.payload.data.embeds[1].description).toContain('**D**');
-		expect(qr.payload.data.embeds[1].description).toContain(
-			'**Trước khi ghi nhận:** còn nợ D 100.000 ₫; tổng còn phải trả 130.000 ₫.'
-		);
-		expect(qr.payload.data.embeds[1].description).toContain(
-			'**Sau khi ghi nhận:** khoản nợ với D được tất toán; tổng còn phải trả 30.000 ₫.'
-		);
+		expect(qr.payload.data.embeds[1].description).toBe('Quét mã VietQR để chuyển **100.000 ₫** cho **D**.');
+		expect(qr.payload.data.embeds[1].description).not.toContain('Trước khi ghi nhận');
+		expect(qr.payload.data.embeds[1].description).not.toContain('Sau khi ghi nhận');
+		expect(qr.payload.data.embeds[1].description).not.toContain('Sau khi chuyển khoản thành công');
 		expect(qr.payload.data.attachments).toEqual([
 			{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }
 		]);
@@ -605,12 +601,8 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(reviewBody.data.embeds[0].description).toContain(
 			'Bạn sắp ghi thanh toán **100.000 ₫** cho **D** trong nhóm **Group A**.'
 		);
-		expect(reviewBody.data.embeds[0].description).toContain(
-			'**Trước khi ghi nhận:** còn nợ D 100.000 ₫; tổng còn phải trả 130.000 ₫.'
-		);
-		expect(reviewBody.data.embeds[0].description).toContain(
-			'**Sau khi ghi nhận:** khoản nợ với D được tất toán; tổng còn phải trả 30.000 ₫.'
-		);
+		expect(reviewBody.data.embeds[0].description).not.toContain('Trước khi ghi nhận');
+		expect(reviewBody.data.embeds[0].description).not.toContain('Sau khi ghi nhận');
 		const [cancelButton, confirmButton] = reviewBody.data.components[0].components;
 		expect(cancelButton).toMatchObject({
 			type: ComponentType.BUTTON,
@@ -837,13 +829,10 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(qr.payload.data.content).toContain('Chưa chuyển khoản? Đừng bấm nút bên dưới.');
 		expect(qr.payload.data.embeds).toHaveLength(2);
 		expect(qr.payload.data.embeds[1].title).toBe('Thanh toán QR · A');
-		expect(qr.payload.data.embeds[1].description).toContain('**45.000 ₫**');
-		expect(qr.payload.data.embeds[1].description).toContain(
-			'**Trước khi ghi nhận:** còn nợ A 45.000 ₫; tổng còn phải trả 45.000 ₫.'
-		);
-		expect(qr.payload.data.embeds[1].description).toContain(
-			'**Sau khi ghi nhận:** khoản nợ với A được tất toán; tổng còn phải trả 0 ₫.'
-		);
+		expect(qr.payload.data.embeds[1].description).toBe('Quét mã VietQR để chuyển **45.000 ₫** cho **A**.');
+		expect(qr.payload.data.embeds[1].description).not.toContain('Trước khi ghi nhận');
+		expect(qr.payload.data.embeds[1].description).not.toContain('Sau khi ghi nhận');
+		expect(qr.payload.data.embeds[1].description).not.toContain('Sau khi chuyển khoản thành công');
 		expect(qr.payload.data.embeds[1].image).toEqual({ url: 'attachment://vietqr.png' });
 		expect(qr.payload.data.components[0].components[0]).toMatchObject({
 			type: ComponentType.BUTTON,
@@ -873,12 +862,8 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
 		);
 		expect(reviewBody.data.embeds[0].title).toBe('Xác nhận thanh toán · A');
-		expect(reviewBody.data.embeds[0].description).toContain(
-			'**Trước khi ghi nhận:** còn nợ A 45.000 ₫; tổng còn phải trả 45.000 ₫.'
-		);
-		expect(reviewBody.data.embeds[0].description).toContain(
-			'**Sau khi ghi nhận:** khoản nợ với A được tất toán; tổng còn phải trả 0 ₫.'
-		);
+		expect(reviewBody.data.embeds[0].description).not.toContain('Trước khi ghi nhận');
+		expect(reviewBody.data.embeds[0].description).not.toContain('Sau khi ghi nhận');
 		expect(reviewBody.data.components[0].components.map((button) => button.label)).toEqual([
 			'Hủy',
 			'Đúng, ghi nhận'

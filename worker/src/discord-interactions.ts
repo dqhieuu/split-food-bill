@@ -3,12 +3,7 @@ import type { DataStore as Store } from './store';
 import { activeGroupsForUser, groupCommand, requireGroup, userId } from './groups';
 import { requireAvailableDatabase } from './database-reset';
 import { currency, DomainError, pairBalance } from '../../src/lib/domain/ledger';
-import {
-	memberBalanceMessage,
-	memberBalancePaymentLink,
-	memberBalanceSummary,
-	type MemberBalanceSummary
-} from '../../src/lib/domain/notifications';
+import { memberBalanceMessage, memberBalancePaymentLink } from '../../src/lib/domain/notifications';
 import { qrPaymentMessage, vietQrPayload } from '../../src/lib/domain/qr';
 import type { Group, LedgerEntry, Member } from '../../src/lib/domain/types';
 import { qrPngBytes } from './qr';
@@ -276,17 +271,6 @@ function payableCreditors(data: GroupBalanceData) {
 		);
 }
 
-function paymentImpact(data: GroupBalanceData, recipient: Member, amount: number) {
-	const summary: MemberBalanceSummary = memberBalanceSummary(data.members, data.ledger, data.debtor.id);
-	const afterTotal = summary.owesOthers
-		.filter((item) => item.id !== recipient.id)
-		.reduce((sum, item) => sum + item.amount, 0);
-	return {
-		beforeLine: `**Trước khi ghi nhận:** còn nợ ${recipient.name} ${currency(amount)}; tổng còn phải trả ${currency(summary.owingTotal)}.`,
-		afterLine: `**Sau khi ghi nhận:** khoản nợ với ${recipient.name} được tất toán; tổng còn phải trả ${currency(afterTotal)}.`
-	};
-}
-
 async function buildQrScreenResult(
 	env: Env,
 	data: GroupBalanceData,
@@ -312,7 +296,6 @@ async function buildQrScreenResult(
 		data.debtor.id,
 		env.FRONTEND_ORIGIN
 	);
-	const impact = paymentImpact(data, recipient, payment.amount);
 	const result = updateMessage({
 		content:
 			'⚠️ **Chưa chuyển khoản? Đừng bấm nút bên dưới.** Bạn sẽ có một bước xem lại trước khi ghi sổ nợ; bot không kiểm tra giao dịch ngân hàng.',
@@ -321,14 +304,7 @@ async function buildQrScreenResult(
 			{
 				title: `Thanh toán QR · ${optionLabel(recipient.name, recipient.id)}`,
 				color: 0x315e47,
-				description: [
-					`Quét mã VietQR để chuyển **${currency(payment.amount)}** cho **${recipient.name}**.`,
-					'',
-					impact.beforeLine,
-					impact.afterLine,
-					'',
-					'Sau khi chuyển khoản thành công, bấm nút bên dưới để xem lại và xác nhận ghi sổ nợ.'
-				].join('\n'),
+				description: `Quét mã VietQR để chuyển **${currency(payment.amount)}** cho **${recipient.name}**.`,
 				image: { url: `attachment://${DISCORD_QR_FILENAME}` }
 			}
 		],
@@ -582,7 +558,6 @@ async function handleReviewPayment(
 		BALANCE_REVIEW_PREFIX
 	);
 	const { data, recipient } = await loadPendingForUpdate(store, pending, uid);
-	const impact = paymentImpact(data, recipient, pending.amount);
 	return updateMessage({
 		content:
 			'⚠️ **Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.** Bot không kiểm tra giao dịch ngân hàng.',
@@ -592,9 +567,6 @@ async function handleReviewPayment(
 				color: 0xf59e0b,
 				description: [
 					`Bạn sắp ghi thanh toán **${currency(pending.amount)}** cho **${recipient.name}** trong nhóm **${data.group.name}**.`,
-					'',
-					impact.beforeLine,
-					impact.afterLine,
 					'',
 					'Nếu chưa chuyển khoản hoặc muốn quét lại mã, bấm **Hủy**.'
 				].join('\n')
