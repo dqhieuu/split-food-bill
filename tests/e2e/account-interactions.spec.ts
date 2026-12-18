@@ -467,15 +467,17 @@ for (const width of [1280, 390]) {
 			).toBeVisible();
 		});
 
-		test('Discord REPL simulates command interactions, link buttons and raw payloads only while QA view is enabled', async ({
+		test('Discord REPL simulates QR payment interactions and raw payloads only while QA view is enabled', async ({
 			page
 		}) => {
 			const requests: unknown[] = [];
-			const paymentUrl = 'http://127.0.0.1:5173/balances?group=local&to=nam';
+			const { image } = await openFixture(page, '/members');
+			const qrImage = `data:image/png;base64,${image.toString('base64')}`;
 			await page.route('**/api/discord/repl', async (route) => {
 				const payload = route.request().postDataJSON() as {
 					type?: number;
 					user?: { id?: string };
+					data?: { custom_id?: string };
 				};
 				requests.push(payload);
 				if (payload?.type === 2) {
@@ -503,7 +505,7 @@ for (const width of [1280, 390]) {
 					});
 					return;
 				}
-				if (payload?.type === 3) {
+				if (payload.data?.custom_id?.startsWith('balance:group:')) {
 					await route.fulfill({
 						json: {
 							type: 7,
@@ -514,10 +516,10 @@ for (const width of [1280, 390]) {
 										type: 1,
 										components: [
 											{
-												type: 2,
-												style: 5,
-												label: 'Thanh toán QR',
-												url: paymentUrl
+												type: 3,
+												custom_id: 'balance:qr:session-1',
+												placeholder: 'Chọn người muốn thanh toán QR',
+												options: [{ label: 'Hoàng Nam · 20.000 ₫', value: 'nam' }]
 											}
 										]
 									}
@@ -525,7 +527,66 @@ for (const width of [1280, 390]) {
 								embeds: [
 									{
 										title: 'Nhóm: Nhóm mẫu',
-										description: `**Tổng công nợ:** 20.000 ₫\n\n**Link trả tiền:** [Mở mã QR](<${paymentUrl}>)`,
+										description: '**Tổng công nợ:** 20.000 ₫',
+										color: 0x315e47
+									}
+								]
+							}
+						}
+					});
+					return;
+				}
+				if (payload.data?.custom_id === 'balance:qr:session-1') {
+					await route.fulfill({
+						json: {
+							type: 7,
+							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
+							data: {
+								content: '',
+								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
+								components: [
+									{
+										type: 1,
+										components: [
+											{
+												type: 2,
+												style: 1,
+												label: 'Đã thanh toán',
+												custom_id: 'balance:paid:test-payment'
+											}
+										]
+									}
+								],
+								embeds: [
+									{
+										title: 'Nhóm: Nhóm mẫu',
+										description: '**Tổng công nợ:** 20.000 ₫',
+										color: 0x315e47
+									},
+									{
+										title: 'Thanh toán QR · Hoàng Nam',
+										description: 'Quét mã VietQR để chuyển **20.000 ₫** cho **Hoàng Nam**.',
+										color: 0x315e47,
+										image: { url: 'attachment://vietqr.png' }
+									}
+								]
+							}
+						}
+					});
+					return;
+				}
+				if (payload.data?.custom_id === 'balance:paid:test-payment') {
+					await route.fulfill({
+						json: {
+							type: 7,
+							data: {
+								content: 'Đã ghi thanh toán 20.000 ₫ cho Hoàng Nam.',
+								attachments: [],
+								components: [],
+								embeds: [
+									{
+										title: 'Nhóm: Nhóm mẫu',
+										description: '**Tổng công nợ:** 0 ₫',
 										color: 0x315e47
 									}
 								]
@@ -538,7 +599,6 @@ for (const width of [1280, 390]) {
 					json: { type: 4, data: { content: 'Bạn đang không ở trong nhóm ăn uống nào.', flags: 64 } }
 				});
 			});
-			await openFixture(page, '/members');
 			const repl = page.getByRole('region', { name: 'Discord REPL' });
 			await expect(repl).toBeVisible();
 			await repl.getByLabel('Lệnh Discord').fill('/balance');
@@ -563,22 +623,46 @@ for (const width of [1280, 390]) {
 				}
 			});
 			await expect(repl.locator('.discord-preview')).toContainText('Nhóm: Nhóm mẫu');
-			await expect(repl.getByLabel('Chọn một nhóm')).toHaveCount(0);
-			const qrButton = repl.getByRole('link', { name: 'Thanh toán QR', exact: true });
-			await expect(qrButton).toBeVisible();
-			await expect(qrButton).toHaveAttribute('href', paymentUrl);
-			await expect(qrButton).toHaveAttribute('target', '_blank');
-			const qrLink = repl.locator('.discord-preview').getByRole('link', { name: 'Mở mã QR', exact: true });
-			await expect(qrLink).toHaveAttribute('href', paymentUrl);
-			await expect(qrLink).toHaveAttribute('target', '_blank');
-			await expect(page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true })).toHaveCount(0);
+			await expect(repl.getByLabel('Chọn người muốn thanh toán QR')).toHaveValue('');
+			await repl.getByLabel('Chọn người muốn thanh toán QR').selectOption('nam');
+			await expect.poll(() => requests.length).toBe(3);
+			expect(requests[2]).toMatchObject({
+				type: 3,
+				user: { id: '100000000000000001' },
+				data: {
+					component_type: 3,
+					custom_id: 'balance:qr:session-1',
+					values: ['nam']
+				}
+			});
+			const attachment = repl.locator('.discord-preview-attachment');
+			await expect(attachment).toBeVisible();
+			await expect(attachment).toHaveAttribute('src', qrImage);
+			await expect(attachment).toHaveJSProperty('naturalWidth', 1200);
+			const confirm = repl.getByRole('button', { name: 'Đã thanh toán', exact: true });
+			await expect(confirm).toBeVisible();
+			await confirm.click();
+			await expect.poll(() => requests.length).toBe(4);
+			expect(requests[3]).toMatchObject({
+				type: 3,
+				user: { id: '100000000000000001' },
+				data: {
+					component_type: 2,
+					custom_id: 'balance:paid:test-payment'
+				}
+			});
+			await expect(repl.locator('.discord-sim-chat')).toContainText(
+				'Đã ghi thanh toán 20.000 ₫ cho Hoàng Nam.'
+			);
+			await expect(attachment).toHaveCount(0);
+			await expect(confirm).toHaveCount(0);
 
 			await repl.getByRole('button', { name: 'Payload JSON', exact: true }).click();
 			await expect(repl.locator('.cm-content')).toContainText('balance');
 			await repl.getByLabel('Mẫu tương tác').selectOption('select');
 			await repl.getByRole('button', { name: 'Chạy', exact: true }).click();
-			await expect.poll(() => requests.length).toBe(3);
-			expect(requests[2]).toMatchObject({
+			await expect.poll(() => requests.length).toBe(5);
+			expect(requests[4]).toMatchObject({
 				type: 3,
 				user: { id: '100000000000000001' },
 				data: {

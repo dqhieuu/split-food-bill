@@ -2312,6 +2312,23 @@ footer {
 .discord-sim-button:hover {
 	background: #6d6f78;
 }
+.discord-sim-button.primary {
+	background: #5865f2;
+}
+.discord-sim-button.primary:hover {
+	background: #4752c4;
+}
+.discord-sim-button:disabled {
+	opacity: 0.6;
+}
+.discord-preview-attachment {
+	display: block;
+	width: min(100%, 320px);
+	height: auto;
+	margin-top: 4px;
+	border-radius: 6px;
+	background: #fff;
+}
 .discord-sim-selects {
 	display: flex;
 	flex-direction: column;

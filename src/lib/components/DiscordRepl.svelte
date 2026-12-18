@@ -16,9 +16,16 @@
 		placeholder: string;
 		options: { label: string; value: string }[];
 	};
-	type LinkButton = {
+	type SimButton = {
 		label: string;
-		url: string;
+		style: number;
+		url?: string;
+		customId?: string;
+	};
+	type SimFile = {
+		name: string;
+		type: string;
+		data: string;
 	};
 	type ReplEntry = {
 		id: string;
@@ -29,6 +36,7 @@
 		response: string;
 		content: string;
 		embeds: DiscordEmbed[];
+		files?: SimFile[];
 	};
 	type SimMessage = {
 		id: string;
@@ -39,7 +47,8 @@
 		content?: string;
 		embeds?: DiscordEmbed[];
 		selects?: SelectMenu[];
-		buttons?: LinkButton[];
+		buttons?: SimButton[];
+		files?: SimFile[];
 		ephemeral?: boolean;
 		pending?: boolean;
 		error?: boolean;
@@ -52,6 +61,7 @@
 	const INTERACTION_MESSAGE_COMPONENT = 3;
 	const COMPONENT_TYPE_BUTTON = 2;
 	const COMPONENT_TYPE_STRING_SELECT = 3;
+	const BUTTON_STYLE_PRIMARY = 1;
 	const BUTTON_STYLE_LINK = 5;
 	const RESPONSE_UPDATE_MESSAGE = 7;
 	const EPHEMERAL_FLAG = 64;
@@ -178,20 +188,35 @@
 		entries = [entry, ...entries].slice(0, 20);
 	}
 
+	function parseFiles(body: unknown): SimFile[] {
+		if (!body || typeof body !== 'object') return [];
+		const files = (body as { files?: unknown }).files;
+		if (!Array.isArray(files)) return [];
+		return files.flatMap((file) => {
+			if (!file || typeof file !== 'object') return [];
+			const { name, type, data } = file as { name?: unknown; type?: unknown; data?: unknown };
+			if (typeof name !== 'string' || typeof type !== 'string' || typeof data !== 'string') return [];
+			return [{ name, type, data }];
+		});
+	}
+
 	function describeResponse(body: unknown) {
-		if (!body || typeof body !== 'object') return { content: '', embeds: [] as DiscordEmbed[] };
+		if (!body || typeof body !== 'object')
+			return { content: '', embeds: [] as DiscordEmbed[], files: [] as SimFile[] };
 		const data = (body as { data?: unknown }).data;
-		if (!data || typeof data !== 'object') return { content: '', embeds: [] as DiscordEmbed[] };
+		if (!data || typeof data !== 'object')
+			return { content: '', embeds: [] as DiscordEmbed[], files: parseFiles(body) };
 		const { content, embeds } = data as { content?: unknown; embeds?: unknown };
 		return {
 			content: typeof content === 'string' ? content : '',
-			embeds: Array.isArray(embeds) ? (embeds as DiscordEmbed[]) : []
+			embeds: Array.isArray(embeds) ? (embeds as DiscordEmbed[]) : [],
+			files: parseFiles(body)
 		};
 	}
 
-	function parseComponents(components: unknown): { selects: SelectMenu[]; buttons: LinkButton[] } {
+	function parseComponents(components: unknown): { selects: SelectMenu[]; buttons: SimButton[] } {
 		const selects: SelectMenu[] = [];
-		const buttons: LinkButton[] = [];
+		const buttons: SimButton[] = [];
 		if (!Array.isArray(components)) return { selects, buttons };
 		for (const row of components) {
 			if (!row || typeof row !== 'object') continue;
@@ -208,15 +233,13 @@
 					placeholder?: unknown;
 					options?: unknown;
 				};
-				if (
-					component.type === COMPONENT_TYPE_BUTTON &&
-					component.style === BUTTON_STYLE_LINK &&
-					typeof component.url === 'string'
-				) {
-					buttons.push({
-						label: typeof component.label === 'string' ? component.label : 'Mở liên kết',
-						url: component.url
-					});
+				if (component.type === COMPONENT_TYPE_BUTTON) {
+					const style = typeof component.style === 'number' ? component.style : BUTTON_STYLE_PRIMARY;
+					const label = typeof component.label === 'string' ? component.label : 'Nút';
+					if (style === BUTTON_STYLE_LINK && typeof component.url === 'string')
+						buttons.push({ label, style, url: component.url });
+					else if (typeof component.custom_id === 'string')
+						buttons.push({ label, style, customId: component.custom_id });
 					continue;
 				}
 				if (component.type !== COMPONENT_TYPE_STRING_SELECT || typeof component.custom_id !== 'string')
@@ -254,6 +277,7 @@
 			embeds: Array.isArray(data.embeds) ? (data.embeds as DiscordEmbed[]) : [],
 			selects: components.selects,
 			buttons: components.buttons,
+			files: parseFiles(body),
 			ephemeral: (flags & EPHEMERAL_FLAG) !== 0
 		};
 	}
@@ -351,6 +375,7 @@
 							embeds: parsed.embeds,
 							selects: parsed.selects,
 							buttons: parsed.buttons,
+							files: parsed.files,
 							ephemeral: parsed.ephemeral,
 							request,
 							response: JSON.stringify(body, null, 2)
@@ -366,20 +391,9 @@
 		}
 	}
 
-	async function chooseSelect(message: SimMessage, select: SelectMenu, event: Event) {
-		const element = event.currentTarget as HTMLSelectElement;
-		const value = element.value;
-		element.value = '';
-		if (!value || simBusy) return;
-		const requestPayload = {
-			type: INTERACTION_MESSAGE_COMPONENT,
-			user: { id: actorId },
-			data: {
-				component_type: COMPONENT_TYPE_STRING_SELECT,
-				custom_id: select.customId,
-				values: [value]
-			}
-		};
+	async function sendComponentInteraction(message: SimMessage, data: Record<string, unknown>) {
+		if (simBusy) return;
+		const requestPayload = { type: INTERACTION_MESSAGE_COMPONENT, user: { id: actorId }, data };
 		const request = JSON.stringify(requestPayload, null, 2);
 		const previous = { ...message };
 		simBusy = true;
@@ -398,6 +412,7 @@
 								embeds: parsed.embeds,
 								selects: parsed.selects,
 								buttons: parsed.buttons,
+								files: parsed.files,
 								ephemeral: parsed.ephemeral,
 								request,
 								response: JSON.stringify(body, null, 2)
@@ -416,6 +431,7 @@
 						embeds: parsed.embeds,
 						selects: parsed.selects,
 						buttons: parsed.buttons,
+						files: parsed.files,
 						ephemeral: parsed.ephemeral,
 						request,
 						response: JSON.stringify(body, null, 2)
@@ -429,6 +445,26 @@
 			simBusy = false;
 			await scrollChat();
 		}
+	}
+
+	async function chooseSelect(message: SimMessage, select: SelectMenu, event: Event) {
+		const element = event.currentTarget as HTMLSelectElement;
+		const value = element.value;
+		element.value = '';
+		if (!value) return;
+		await sendComponentInteraction(message, {
+			component_type: COMPONENT_TYPE_STRING_SELECT,
+			custom_id: select.customId,
+			values: [value]
+		});
+	}
+
+	async function clickButton(message: SimMessage, button: SimButton) {
+		if (!button.customId) return;
+		await sendComponentInteraction(message, {
+			component_type: COMPONENT_TYPE_BUTTON,
+			custom_id: button.customId
+		});
 	}
 
 	async function execute() {
@@ -445,7 +481,7 @@
 		running = true;
 		try {
 			const body = await runDiscordReplInteraction(payload);
-			const { content, embeds } = describeResponse(body);
+			const { content, embeds, files } = describeResponse(body);
 			addEntry({
 				id: crypto.randomUUID(),
 				at: timeLabel(),
@@ -454,7 +490,8 @@
 				request,
 				response: JSON.stringify(body, null, 2),
 				content,
-				embeds
+				embeds,
+				files
 			});
 		} catch (cause) {
 			const status = cause instanceof ApiError ? cause.status : 0;
@@ -558,17 +595,28 @@
 										<DiscordPreview
 											message={{ content: '', embeds: message.embeds ?? [] }}
 											showAuthor={false}
+											attachments={message.files ?? []}
 										/>
 									{/if}
 									{#if message.buttons?.length}
 										<div class="discord-sim-buttons">
-											{#each message.buttons as button (button.url + button.label)}
-												<a
-													class="discord-sim-button"
-													href={button.url}
-													target="_blank"
-													rel="noopener noreferrer">{button.label}</a
-												>
+											{#each message.buttons as button (button.url ?? button.customId ?? button.label)}
+												{#if button.url}
+													<a
+														class="discord-sim-button"
+														href={button.url}
+														target="_blank"
+														rel="noopener noreferrer">{button.label}</a
+													>
+												{:else}
+													<button
+														type="button"
+														class="discord-sim-button"
+														class:primary={button.style === BUTTON_STYLE_PRIMARY}
+														disabled={simBusy}
+														onclick={() => clickButton(message, button)}>{button.label}</button
+													>
+												{/if}
 											{/each}
 										</div>
 									{/if}
@@ -666,7 +714,10 @@
 							</header>
 							{#if entry.content}<p class="discord-repl-content">{entry.content}</p>{/if}
 							{#if entry.embeds.length}
-								<DiscordPreview message={{ content: entry.content, embeds: entry.embeds }} />
+								<DiscordPreview
+									message={{ content: entry.content, embeds: entry.embeds }}
+									attachments={entry.files ?? []}
+								/>
 							{/if}
 							<pre>{entry.response}</pre>
 							<details>

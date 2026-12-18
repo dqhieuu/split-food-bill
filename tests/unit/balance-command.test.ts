@@ -1,11 +1,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../worker/src/index';
 import type { Env } from '../../worker/src/env';
-import type { DataStore } from '../../worker/src/store';
+import type { DataStore, Write } from '../../worker/src/store';
 import { createStore } from '../../worker/src/database';
 import { Discord } from '../../worker/src/discord';
 import {
 	BALANCE_GROUP_SELECT_PREFIX,
+	BALANCE_PAID_PREFIX,
+	BALANCE_QR_SELECT_PREFIX,
 	ButtonStyle,
 	ComponentType,
 	DISCORD_COMMANDS,
@@ -80,6 +82,31 @@ beforeAll(async () => {
 	publicKeyHex = bytesToHex(await crypto.subtle.exportKey('raw', keyPair.publicKey));
 });
 
+async function multipartInteraction(response: Response) {
+	expect(response.headers.get('content-type')).toContain('multipart/form-data');
+	const form = await response.formData();
+	const payload = JSON.parse(String(form.get('payload_json'))) as {
+		type: number;
+		data: {
+			content: string;
+			embeds: { title: string; description: string; image?: { url: string } }[];
+			components: {
+				components: {
+					type: number;
+					style: number;
+					label: string;
+					custom_id: string;
+				}[];
+			}[];
+			attachments: { id: number; filename: string; description?: string }[];
+		};
+	};
+	const file = form.get('files[0]');
+	expect(file).toBeInstanceOf(File);
+	const bytes = new Uint8Array(await (file as File).arrayBuffer());
+	return { payload, file: file as File, bytes };
+}
+
 async function signedInteractionRequest(payload: unknown, timestamp = '1764435600') {
 	const body = JSON.stringify(payload);
 	const signature = await crypto.subtle.sign(
@@ -113,6 +140,12 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
 }
 
 function memoryStore(records: Map<string, unknown>): DataStore {
+	function apply(writes: Write[]) {
+		for (const write of writes) {
+			if ('delete' in write) records.delete(write.path);
+			else records.set(write.path, structuredClone(write.value));
+		}
+	}
 	return {
 		async get<T>(path: string) {
 			return (structuredClone(records.get(path)) as T | undefined) ?? null;
@@ -132,10 +165,21 @@ function memoryStore(records: Map<string, unknown>): DataStore {
 			}
 			return items;
 		},
-		write: vi.fn(),
-		delete: vi.fn(),
-		commit: vi.fn(async () => {}),
-		transaction: vi.fn(),
+		write(path: string, value: object, createOnly = false): Write {
+			return { path, value, ...(createOnly ? { createOnly } : {}) };
+		},
+		delete(path: string): Write {
+			return { path, delete: true };
+		},
+		async commit(writes: Write[]) {
+			apply(writes);
+		},
+		async transaction<T>(operation: (transaction: string, writes: Write[]) => Promise<T>) {
+			const writes: Write[] = [];
+			const result = await operation('transaction', writes);
+			apply(writes);
+			return result;
+		},
 		collectionIds: vi.fn(),
 		documentPaths: vi.fn(),
 		close: vi.fn(async () => {})
@@ -365,7 +409,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(await verifyDiscordSignature('not-hex', '0'.repeat(128), '123', '{}')).toBe(false);
 	});
 
-	it('completes the full /balance flow: command -> group select menu -> single debt book embed', async () => {
+	it('completes the full /balance QR flow: group -> creditor select -> QR attachment -> confirm payment', async () => {
 		const store = memoryStore(fixtureRecords());
 		vi.mocked(createStore).mockReturnValue(store);
 
@@ -412,7 +456,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			{ label: 'Group B', value: 'group-b' }
 		]);
 
-		// Step 3: User selects "Group A" from the dropdown
+		// Step 3: User selects "Group A", which has two payable creditors
 		const selectResponse = await worker.fetch(
 			await signedInteractionRequest({
 				type: InteractionType.MESSAGE_COMPONENT,
@@ -430,25 +474,25 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			type: number;
 			data: {
 				content: string;
-				components: unknown[];
+				components: {
+					components: {
+						type: number;
+						custom_id: string;
+						placeholder: string;
+						options: { label: string; value: string }[];
+					}[];
+				}[];
 				embeds: { title: string; description: string; color: number }[];
 			};
 		};
 		expect(embedBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
 		expect(embedBody.data.content).toBe('');
-		expect(embedBody.data.components).toEqual([
-			{
-				type: ComponentType.ACTION_ROW,
-				components: [
-					{
-						type: ComponentType.BUTTON,
-						style: ButtonStyle.LINK,
-						label: 'Thanh toán QR',
-						url: 'https://app.example/balances?group=group-a'
-					}
-				]
-			}
-		]);
+		const creditorSelect = embedBody.data.components[0].components[0];
+		expect(creditorSelect.type).toBe(ComponentType.STRING_SELECT);
+		expect(creditorSelect.custom_id).toMatch(new RegExp(`^${BALANCE_QR_SELECT_PREFIX}`));
+		expect(creditorSelect.placeholder).toBe('Chọn người muốn thanh toán QR');
+		expect(creditorSelect.options.map((option) => option.value)).toEqual([D, E]);
+		expect(creditorSelect.options[0].label).toBe('D · 100.000 ₫');
 		expect(embedBody.data.embeds).toHaveLength(1);
 		expect(embedBody.data.embeds[0].title).toBe('Nhóm: Group A');
 		expect(embedBody.data.embeds[0].description).toBe(
@@ -469,6 +513,109 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 				'**Link trả tiền:** [Mở mã QR](<https://app.example/balances?group=group-a>)'
 			].join('\n')
 		);
+
+		// Step 4: User chooses creditor D and receives the QR attachment + confirm button
+		const qrResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				member: { user: { id: USER_DISCORD_ID } },
+				data: {
+					component_type: ComponentType.STRING_SELECT,
+					custom_id: creditorSelect.custom_id,
+					values: [D]
+				}
+			}),
+			makeEnv()
+		);
+		expect(qrResponse.status).toBe(200);
+		const qr = await multipartInteraction(qrResponse);
+		expect(qr.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(qr.payload.data.content).toBe('');
+		expect(qr.payload.data.embeds).toHaveLength(2);
+		expect(qr.payload.data.embeds[1]).toMatchObject({
+			title: 'Thanh toán QR · D',
+			image: { url: 'attachment://vietqr.png' }
+		});
+		expect(qr.payload.data.embeds[1].description).toContain('**100.000 ₫**');
+		expect(qr.payload.data.embeds[1].description).toContain('**D**');
+		expect(qr.payload.data.attachments).toEqual([
+			{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }
+		]);
+		const confirmButton = qr.payload.data.components[0].components[0];
+		expect(confirmButton).toMatchObject({
+			type: ComponentType.BUTTON,
+			style: ButtonStyle.PRIMARY,
+			label: 'Đã thanh toán'
+		});
+		expect(confirmButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
+		expect(qr.file.name).toBe('vietqr.png');
+		expect([...qr.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+		expect(qr.bytes.length).toBeGreaterThan(100);
+
+		// Another Discord user cannot confirm someone else's payment
+		const hijacked = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				user: { id: OTHER_DISCORD_ID },
+				data: { component_type: ComponentType.BUTTON, custom_id: confirmButton.custom_id }
+			}),
+			makeEnv()
+		);
+		const hijackedBody = (await hijacked.json()) as {
+			type: number;
+			data: { content: string; flags: number };
+		};
+		expect(hijackedBody.type).toBe(InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE);
+		expect(hijackedBody.data.flags).toBe(MessageFlags.EPHEMERAL);
+		expect(hijackedBody.data.content).toBe('Bạn không thể xác nhận thanh toán của người khác.');
+
+		// Step 5: Payer confirms, which records the QR payment atomically
+		const confirmResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				member: { user: { id: USER_DISCORD_ID } },
+				data: { component_type: ComponentType.BUTTON, custom_id: confirmButton.custom_id }
+			}),
+			makeEnv()
+		);
+		expect(confirmResponse.status).toBe(200);
+		const confirmBody = (await confirmResponse.json()) as {
+			type: number;
+			data: {
+				content: string;
+				components: unknown[];
+				attachments: unknown[];
+				embeds: { description: string }[];
+			};
+		};
+		expect(confirmBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(confirmBody.data.content).toBe('Đã ghi thanh toán 100.000 ₫ cho D.');
+		expect(confirmBody.data.components).toEqual([]);
+		expect(confirmBody.data.attachments).toEqual([]);
+		expect(confirmBody.data.embeds[0].description).not.toContain('Bạn phải trả D');
+		expect(confirmBody.data.embeds[0].description).toContain('Bạn phải trả E 30.000 ₫');
+		const recorded = (await store.list<LedgerEntry>('groups/group-a/ledger')).filter(
+			(item) => item.source === 'qr'
+		);
+		expect(recorded).toHaveLength(1);
+		expect(recorded[0]).toMatchObject({ from: ME, to: D, amount: 100000, creator: ME });
+
+		// A repeated button click is idempotent
+		const retry = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				member: { user: { id: USER_DISCORD_ID } },
+				data: { component_type: ComponentType.BUTTON, custom_id: confirmButton.custom_id }
+			}),
+			makeEnv()
+		);
+		expect(retry.status).toBe(200);
+		expect(((await retry.json()) as { data: { content: string } }).data.content).toContain(
+			'Đã ghi thanh toán'
+		);
+		expect(
+			(await store.list<LedgerEntry>('groups/group-a/ledger')).filter((item) => item.source === 'qr')
+		).toHaveLength(1);
 	});
 
 	it('works when invoked in a DM (using interaction.user instead of interaction.member)', async () => {
@@ -516,7 +663,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(embedBody.data.components).toEqual([]);
 	});
 
-	it('links the QR payment button directly to a single creditor', async () => {
+	it('shows the QR attachment and confirm button directly for a single creditor', async () => {
 		const records = fixtureRecords();
 		records.set('groups/group-b/ledger/owe-a', entry('owe-a', ME, A, 45000));
 		vi.mocked(createStore).mockReturnValue(memoryStore(records));
@@ -544,15 +691,21 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			}),
 			makeEnv()
 		);
-		const body = (await selectResponse.json()) as {
-			data: { components: { components: { label: string; url: string }[] }[] };
-		};
-		expect(body.data.components[0].components[0]).toMatchObject({
+		const qr = await multipartInteraction(selectResponse);
+		expect(qr.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(qr.payload.data.embeds).toHaveLength(2);
+		expect(qr.payload.data.embeds[1].title).toBe('Thanh toán QR · A');
+		expect(qr.payload.data.embeds[1].description).toContain('**45.000 ₫**');
+		expect(qr.payload.data.embeds[1].image).toEqual({ url: 'attachment://vietqr.png' });
+		expect(qr.payload.data.components[0].components[0]).toMatchObject({
 			type: ComponentType.BUTTON,
-			style: ButtonStyle.LINK,
-			label: 'Thanh toán QR',
-			url: `https://app.example/balances?group=group-b&to=${A}`
+			style: ButtonStyle.PRIMARY,
+			label: 'Đã thanh toán'
 		});
+		expect(qr.payload.data.components[0].components[0].custom_id).toMatch(
+			new RegExp(`^${BALANCE_PAID_PREFIX}`)
+		);
+		expect([...qr.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 	});
 
 	it('informs users who have no active groups without rendering an empty select menu', async () => {
