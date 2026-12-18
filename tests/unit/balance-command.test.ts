@@ -291,7 +291,7 @@ describe('memberBalanceMessage', () => {
 				'',
 				'**Tổng công nợ:** 59.888 ₫',
 				'',
-				'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=group-a>)'
+				'[Link nhóm](<https://app.example/balances?group=group-a>)'
 			].join('\n')
 		);
 	});
@@ -308,9 +308,7 @@ describe('memberBalanceMessage', () => {
 			'**Những người bạn đang nợ:**\n- Bạn phải trả D 45.000 ₫\n**Tổng cộng:** 45.000 ₫'
 		);
 		expect(embed.description).toContain('**Tổng công nợ:** -45.000 ₫');
-		expect(embed.description).toContain(
-			'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=group-a>)'
-		);
+		expect(embed.description).toContain('[Link nhóm](<https://app.example/balances?group=group-a>)');
 		expect(embed.description).not.toContain('&to=');
 	});
 
@@ -354,9 +352,7 @@ describe('memberBalanceMessage', () => {
 		expect(embed.description).toContain('\\*Member\\_');
 		expect(embed.description).toContain('người khác ([xem chi tiết]');
 		expect(embed.description).toContain('**Tổng công nợ:**');
-		expect(embed.description).toContain(
-			'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=big>)'
-		);
+		expect(embed.description).toContain('[Link nhóm](<https://app.example/balances?group=big>)');
 	});
 });
 
@@ -511,7 +507,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 				'',
 				'**Tổng công nợ:** 59.888 ₫',
 				'',
-				'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=group-a>)'
+				'[Link nhóm](<https://app.example/balances?group=group-a>)'
 			].join('\n')
 		);
 

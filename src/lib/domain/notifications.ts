@@ -42,7 +42,7 @@ export function billNotificationMessage(
 	const ending = `${others.length ? `\n\n**Tổng cộng: ${currency(bill.total)}**` : ''}${
 		bill.alreadyPaid
 			? `\n\n**Trạng thái:** Mọi người đã thanh toán đầy đủ.\n\n[Xem hóa đơn](<${billUrl.href}>)`
-			: `\n\n**Link trả tiền:** [Mở ứng dụng](<${paymentUrl.href}>)`
+			: `\n\n[Link nhóm](<${paymentUrl.href}>)`
 	}`;
 	const rows: string[] = [];
 	for (const other of others) {
@@ -126,7 +126,7 @@ export function memberBalanceMessage(
 			renderSection('**Những người đang nợ bạn:**', owedRows, owedCount, owedTotal),
 			renderSection('**Những người bạn đang nợ:**', owingRows, owingCount, owingTotal),
 			`**Tổng công nợ:** ${currency(net)}`,
-			`**Link trả tiền:** [Mở ứng dụng](<${paymentUrl.href}>)`
+			`[Link nhóm](<${paymentUrl.href}>)`
 		].join('\n\n');
 
 	let owedCount = owedRows.length;
