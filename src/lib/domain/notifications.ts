@@ -67,14 +67,21 @@ export function billNotificationMessage(
 	};
 }
 
-/** Builds a single-embed personal debt book for a group member. */
-export function memberBalanceMessage(
+export type MemberBalanceItem = { id: string; name: string; amount: number };
+export type MemberBalanceSummary = {
+	owedByOthers: MemberBalanceItem[];
+	owesOthers: MemberBalanceItem[];
+	owedTotal: number;
+	owingTotal: number;
+	net: number;
+};
+
+/** Aggregates a member's net pair balances from the ledger. */
+export function memberBalanceSummary(
 	members: Pick<Member, 'id' | 'name'>[],
 	ledger: LedgerEntry[],
-	group: Pick<Group, 'id' | 'name'>,
-	memberId: string,
-	origin: string
-): DiscordMessage {
+	memberId: string
+): MemberBalanceSummary {
 	const names = new Map(members.map((member) => [member.id, member.name]));
 	const counterpartyIds = new Set(members.map((member) => member.id));
 	for (const entry of ledger) {
@@ -83,8 +90,8 @@ export function memberBalanceMessage(
 	}
 	counterpartyIds.delete(memberId);
 
-	const owedByOthers: { id: string; name: string; amount: number }[] = [];
-	const owesOthers: { id: string; name: string; amount: number }[] = [];
+	const owedByOthers: MemberBalanceItem[] = [];
+	const owesOthers: MemberBalanceItem[] = [];
 	for (const id of counterpartyIds) {
 		const balance = pairBalance(ledger, memberId, id);
 		if (!balance) continue;
@@ -92,14 +99,28 @@ export function memberBalanceMessage(
 		if (balance < 0) owedByOthers.push({ id, name, amount: -balance });
 		else owesOthers.push({ id, name, amount: balance });
 	}
-	const byAmountDesc = (a: { name: string; amount: number }, b: { name: string; amount: number }) =>
+	const byAmountDesc = (a: MemberBalanceItem, b: MemberBalanceItem) =>
 		b.amount - a.amount || a.name.localeCompare(b.name, 'vi');
 	owedByOthers.sort(byAmountDesc);
 	owesOthers.sort(byAmountDesc);
-
 	const owedTotal = owedByOthers.reduce((sum, item) => sum + item.amount, 0);
 	const owingTotal = owesOthers.reduce((sum, item) => sum + item.amount, 0);
-	const net = owedTotal - owingTotal;
+	return { owedByOthers, owesOthers, owedTotal, owingTotal, net: owedTotal - owingTotal };
+}
+
+/** Builds a single-embed personal debt book for a group member. */
+export function memberBalanceMessage(
+	members: Pick<Member, 'id' | 'name'>[],
+	ledger: LedgerEntry[],
+	group: Pick<Group, 'id' | 'name'>,
+	memberId: string,
+	origin: string
+): DiscordMessage {
+	const { owedByOthers, owesOthers, owedTotal, owingTotal, net } = memberBalanceSummary(
+		members,
+		ledger,
+		memberId
+	);
 
 	const paymentUrl = new URL('/balances', origin);
 	paymentUrl.searchParams.set('group', group.id);

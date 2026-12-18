@@ -5,9 +5,11 @@ import type { DataStore, Write } from '../../worker/src/store';
 import { createStore } from '../../worker/src/database';
 import { Discord } from '../../worker/src/discord';
 import {
+	BALANCE_CANCEL_PREFIX,
 	BALANCE_GROUP_SELECT_PREFIX,
 	BALANCE_PAID_PREFIX,
 	BALANCE_QR_SELECT_PREFIX,
+	BALANCE_REVIEW_PREFIX,
 	ButtonStyle,
 	ComponentType,
 	DISCORD_COMMANDS,
@@ -529,7 +531,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(qrResponse.status).toBe(200);
 		const qr = await multipartInteraction(qrResponse);
 		expect(qr.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
-		expect(qr.payload.data.content).toBe('');
+		expect(qr.payload.data.content).toContain('Chưa chuyển khoản? Đừng bấm nút bên dưới.');
 		expect(qr.payload.data.embeds).toHaveLength(2);
 		expect(qr.payload.data.embeds[1]).toMatchObject({
 			title: 'Thanh toán QR · D',
@@ -537,16 +539,22 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		});
 		expect(qr.payload.data.embeds[1].description).toContain('**100.000 ₫**');
 		expect(qr.payload.data.embeds[1].description).toContain('**D**');
+		expect(qr.payload.data.embeds[1].description).toContain(
+			'**Trước khi ghi nhận:** còn nợ D 100.000 ₫; tổng còn phải trả 130.000 ₫.'
+		);
+		expect(qr.payload.data.embeds[1].description).toContain(
+			'**Sau khi ghi nhận:** khoản nợ với D được tất toán; tổng còn phải trả 30.000 ₫.'
+		);
 		expect(qr.payload.data.attachments).toEqual([
 			{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }
 		]);
-		const confirmButton = qr.payload.data.components[0].components[0];
-		expect(confirmButton).toMatchObject({
+		const reviewButton = qr.payload.data.components[0].components[0];
+		expect(reviewButton).toMatchObject({
 			type: ComponentType.BUTTON,
-			style: ButtonStyle.PRIMARY,
-			label: 'Đã thanh toán'
+			style: ButtonStyle.SECONDARY,
+			label: 'Tôi đã chuyển 100.000 ₫ cho D'
 		});
-		expect(confirmButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
+		expect(reviewButton.custom_id).toMatch(new RegExp(`^${BALANCE_REVIEW_PREFIX}`));
 		expect(qr.file.name).toBe('vietqr.png');
 		expect([...qr.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 		expect(qr.bytes.length).toBeGreaterThan(100);
@@ -556,7 +564,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			await signedInteractionRequest({
 				type: InteractionType.MESSAGE_COMPONENT,
 				user: { id: OTHER_DISCORD_ID },
-				data: { component_type: ComponentType.BUTTON, custom_id: confirmButton.custom_id }
+				data: { component_type: ComponentType.BUTTON, custom_id: reviewButton.custom_id }
 			}),
 			makeEnv()
 		);
@@ -568,7 +576,75 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(hijackedBody.data.flags).toBe(MessageFlags.EPHEMERAL);
 		expect(hijackedBody.data.content).toBe('Bạn không thể xác nhận thanh toán của người khác.');
 
-		// Step 5: Payer confirms, which records the QR payment atomically
+		// Step 5: Review step summarizes before/after and asks for explicit confirmation
+		const reviewResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				member: { user: { id: USER_DISCORD_ID } },
+				data: { component_type: ComponentType.BUTTON, custom_id: reviewButton.custom_id }
+			}),
+			makeEnv()
+		);
+		const reviewBody = (await reviewResponse.json()) as {
+			type: number;
+			data: {
+				content: string;
+				attachments: unknown[];
+				embeds: { title: string; description: string }[];
+				components: {
+					components: { type: number; style: number; label: string; custom_id: string }[];
+				}[];
+			};
+		};
+		expect(reviewBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(reviewBody.data.content).toContain(
+			'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
+		);
+		expect(reviewBody.data.attachments).toEqual([]);
+		expect(reviewBody.data.embeds[0].title).toBe('Xác nhận thanh toán · D');
+		expect(reviewBody.data.embeds[0].description).toContain(
+			'Bạn sắp ghi thanh toán **100.000 ₫** cho **D** trong nhóm **Group A**.'
+		);
+		expect(reviewBody.data.embeds[0].description).toContain(
+			'**Trước khi ghi nhận:** còn nợ D 100.000 ₫; tổng còn phải trả 130.000 ₫.'
+		);
+		expect(reviewBody.data.embeds[0].description).toContain(
+			'**Sau khi ghi nhận:** khoản nợ với D được tất toán; tổng còn phải trả 30.000 ₫.'
+		);
+		const [cancelButton, confirmButton] = reviewBody.data.components[0].components;
+		expect(cancelButton).toMatchObject({
+			type: ComponentType.BUTTON,
+			style: ButtonStyle.SECONDARY,
+			label: 'Hủy'
+		});
+		expect(cancelButton.custom_id).toMatch(new RegExp(`^${BALANCE_CANCEL_PREFIX}`));
+		expect(confirmButton).toMatchObject({
+			type: ComponentType.BUTTON,
+			style: ButtonStyle.PRIMARY,
+			label: 'Đúng, ghi nhận'
+		});
+		expect(confirmButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
+
+		// Hủy returns to the QR screen with the same amount-specific review button
+		const cancelResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				member: { user: { id: USER_DISCORD_ID } },
+				data: { component_type: ComponentType.BUTTON, custom_id: cancelButton.custom_id }
+			}),
+			makeEnv()
+		);
+		const cancelledQr = await multipartInteraction(cancelResponse);
+		expect(cancelledQr.payload.data.embeds[1].title).toBe('Thanh toán QR · D');
+		expect(cancelledQr.payload.data.components[0].components[0]).toMatchObject({
+			type: ComponentType.BUTTON,
+			style: ButtonStyle.SECONDARY,
+			label: 'Tôi đã chuyển 100.000 ₫ cho D'
+		});
+		expect(cancelledQr.payload.data.components[0].components[0].custom_id).toBe(reviewButton.custom_id);
+		expect([...cancelledQr.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+		// Step 6: Payer confirms, which records the QR payment atomically
 		const confirmResponse = await worker.fetch(
 			await signedInteractionRequest({
 				type: InteractionType.MESSAGE_COMPONENT,
@@ -623,12 +699,12 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		const nextButton = nextQr.payload.data.components[0].components[0];
 		expect(nextButton).toMatchObject({
 			type: ComponentType.BUTTON,
-			style: ButtonStyle.PRIMARY,
-			label: 'Đã thanh toán'
+			style: ButtonStyle.SECONDARY,
+			label: 'Tôi đã chuyển 30.000 ₫ cho E'
 		});
-		expect(nextButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
+		expect(nextButton.custom_id).toMatch(new RegExp(`^${BALANCE_REVIEW_PREFIX}`));
 
-		// A repeated click on the old button is idempotent and returns the creditor picker
+		// A repeated click on the old confirm button is idempotent and returns the creditor picker
 		const retry = await worker.fetch(
 			await signedInteractionRequest({
 				type: InteractionType.MESSAGE_COMPONENT,
@@ -758,18 +834,57 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		);
 		const qr = await multipartInteraction(qrResponse);
 		expect(qr.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
+		expect(qr.payload.data.content).toContain('Chưa chuyển khoản? Đừng bấm nút bên dưới.');
 		expect(qr.payload.data.embeds).toHaveLength(2);
 		expect(qr.payload.data.embeds[1].title).toBe('Thanh toán QR · A');
 		expect(qr.payload.data.embeds[1].description).toContain('**45.000 ₫**');
+		expect(qr.payload.data.embeds[1].description).toContain(
+			'**Trước khi ghi nhận:** còn nợ A 45.000 ₫; tổng còn phải trả 45.000 ₫.'
+		);
+		expect(qr.payload.data.embeds[1].description).toContain(
+			'**Sau khi ghi nhận:** khoản nợ với A được tất toán; tổng còn phải trả 0 ₫.'
+		);
 		expect(qr.payload.data.embeds[1].image).toEqual({ url: 'attachment://vietqr.png' });
 		expect(qr.payload.data.components[0].components[0]).toMatchObject({
 			type: ComponentType.BUTTON,
-			style: ButtonStyle.PRIMARY,
-			label: 'Đã thanh toán'
+			style: ButtonStyle.SECONDARY,
+			label: 'Tôi đã chuyển 45.000 ₫ cho A'
 		});
-		const confirmButton = qr.payload.data.components[0].components[0];
-		expect(confirmButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
+		const reviewButton = qr.payload.data.components[0].components[0];
+		expect(reviewButton.custom_id).toMatch(new RegExp(`^${BALANCE_REVIEW_PREFIX}`));
 		expect([...qr.bytes.slice(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+		const reviewResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				user: { id: USER_DISCORD_ID },
+				data: { component_type: ComponentType.BUTTON, custom_id: reviewButton.custom_id }
+			}),
+			makeEnv()
+		);
+		const reviewBody = (await reviewResponse.json()) as {
+			data: {
+				content: string;
+				embeds: { title: string; description: string }[];
+				components: { components: { label: string; custom_id: string }[] }[];
+			};
+		};
+		expect(reviewBody.data.content).toContain(
+			'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
+		);
+		expect(reviewBody.data.embeds[0].title).toBe('Xác nhận thanh toán · A');
+		expect(reviewBody.data.embeds[0].description).toContain(
+			'**Trước khi ghi nhận:** còn nợ A 45.000 ₫; tổng còn phải trả 45.000 ₫.'
+		);
+		expect(reviewBody.data.embeds[0].description).toContain(
+			'**Sau khi ghi nhận:** khoản nợ với A được tất toán; tổng còn phải trả 0 ₫.'
+		);
+		expect(reviewBody.data.components[0].components.map((button) => button.label)).toEqual([
+			'Hủy',
+			'Đúng, ghi nhận'
+		]);
+		const confirmButton = reviewBody.data.components[0].components[1];
+		expect(confirmButton.custom_id).toMatch(new RegExp(`^${BALANCE_PAID_PREFIX}`));
 
 		const settled = await worker.fetch(
 			await signedInteractionRequest({

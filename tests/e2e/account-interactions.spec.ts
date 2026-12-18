@@ -540,7 +540,8 @@ for (const width of [1280, 390]) {
 							type: 7,
 							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
 							data: {
-								content: '',
+								content:
+									'⚠️ **Chưa chuyển khoản? Đừng bấm nút bên dưới.** Bạn sẽ có một bước xem lại trước khi ghi sổ nợ; bot không kiểm tra giao dịch ngân hàng.',
 								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
 								components: [
 									{
@@ -548,9 +549,9 @@ for (const width of [1280, 390]) {
 										components: [
 											{
 												type: 2,
-												style: 1,
-												label: 'Đã thanh toán',
-												custom_id: 'balance:paid:test-payment'
+												style: 2,
+												label: 'Tôi đã chuyển 20.000 ₫ cho Hoàng Nam',
+												custom_id: 'balance:review:test-payment'
 											}
 										]
 									}
@@ -566,6 +567,45 @@ for (const width of [1280, 390]) {
 										description: 'Quét mã VietQR để chuyển **20.000 ₫** cho **Hoàng Nam**.',
 										color: 0x315e47,
 										image: { url: 'attachment://vietqr.png' }
+									}
+								]
+							}
+						}
+					});
+					return;
+				}
+				if (payload.data?.custom_id === 'balance:review:test-payment') {
+					await route.fulfill({
+						json: {
+							type: 7,
+							data: {
+								content:
+									'⚠️ **Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.** Bot không kiểm tra giao dịch ngân hàng.',
+								attachments: [],
+								components: [
+									{
+										type: 1,
+										components: [
+											{
+												type: 2,
+												style: 2,
+												label: 'Hủy',
+												custom_id: 'balance:cancel:test-payment'
+											},
+											{
+												type: 2,
+												style: 1,
+												label: 'Đúng, ghi nhận',
+												custom_id: 'balance:paid:test-payment'
+											}
+										]
+									}
+								],
+								embeds: [
+									{
+										title: 'Xác nhận thanh toán · Hoàng Nam',
+										description: '**Trước khi ghi nhận:** còn nợ Hoàng Nam 20.000 ₫.',
+										color: 0xf59e0b
 									}
 								]
 							}
@@ -611,7 +651,8 @@ for (const width of [1280, 390]) {
 							type: 7,
 							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
 							data: {
-								content: '',
+								content:
+									'⚠️ **Chưa chuyển khoản? Đừng bấm nút bên dưới.** Bạn sẽ có một bước xem lại trước khi ghi sổ nợ; bot không kiểm tra giao dịch ngân hàng.',
 								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
 								components: [
 									{
@@ -619,9 +660,9 @@ for (const width of [1280, 390]) {
 										components: [
 											{
 												type: 2,
-												style: 1,
-												label: 'Đã thanh toán',
-												custom_id: 'balance:paid:next-payment'
+												style: 2,
+												label: 'Tôi đã chuyển 30.000 ₫ cho Thảo Linh',
+												custom_id: 'balance:review:next-payment'
 											}
 										]
 									}
@@ -688,11 +729,33 @@ for (const width of [1280, 390]) {
 			await expect(attachment).toBeVisible();
 			await expect(attachment).toHaveAttribute('src', qrImage);
 			await expect(attachment).toHaveJSProperty('naturalWidth', 1200);
-			const confirm = repl.getByRole('button', { name: 'Đã thanh toán', exact: true });
-			await expect(confirm).toBeVisible();
-			await confirm.click();
+			await expect(repl.locator('.discord-sim-chat')).toContainText(
+				'Chưa chuyển khoản? Đừng bấm nút bên dưới.'
+			);
+			const review = repl.getByRole('button', {
+				name: 'Tôi đã chuyển 20.000 ₫ cho Hoàng Nam',
+				exact: true
+			});
+			await expect(review).toBeVisible();
+			await review.click();
 			await expect.poll(() => requests.length).toBe(4);
 			expect(requests[3]).toMatchObject({
+				type: 3,
+				user: { id: '100000000000000001' },
+				data: {
+					component_type: 2,
+					custom_id: 'balance:review:test-payment'
+				}
+			});
+			await expect(repl.locator('.discord-sim-chat')).toContainText(
+				'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
+			);
+			await expect(repl.getByRole('button', { name: 'Hủy', exact: true })).toBeVisible();
+			const confirm = repl.getByRole('button', { name: 'Đúng, ghi nhận', exact: true });
+			await expect(confirm).toBeVisible();
+			await confirm.click();
+			await expect.poll(() => requests.length).toBe(5);
+			expect(requests[4]).toMatchObject({
 				type: 3,
 				user: { id: '100000000000000001' },
 				data: {
@@ -707,8 +770,8 @@ for (const width of [1280, 390]) {
 			await expect(nextCreditor).toBeVisible();
 			await expect(nextCreditor).toHaveValue('');
 			await nextCreditor.selectOption('linh');
-			await expect.poll(() => requests.length).toBe(5);
-			expect(requests[4]).toMatchObject({
+			await expect.poll(() => requests.length).toBe(6);
+			expect(requests[5]).toMatchObject({
 				type: 3,
 				user: { id: '100000000000000001' },
 				data: {
@@ -719,8 +782,12 @@ for (const width of [1280, 390]) {
 			});
 			await expect(repl.locator('.discord-sim-chat')).toContainText('Thanh toán QR · Thảo Linh');
 			await expect(attachment).toHaveAttribute('src', qrImage);
-			await expect(confirm).toBeVisible();
-			await expect(confirm).toBeEnabled();
+			const nextReview = repl.getByRole('button', {
+				name: 'Tôi đã chuyển 30.000 ₫ cho Thảo Linh',
+				exact: true
+			});
+			await expect(nextReview).toBeVisible();
+			await expect(nextReview).toBeEnabled();
 
 			const testView = page.getByRole('switch', { name: 'Giao diện QA' });
 			if (width < 768) await page.getByRole('button', { name: 'Mở trình đơn', exact: true }).click();
