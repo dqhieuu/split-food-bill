@@ -1521,20 +1521,6 @@ footer {
 	padding-inline-start: 30px;
 	border-inline-start: 2px solid var(--counterpart-history-line);
 }
-.counterpart-history-heading {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	font-size: 12px;
-	color: light-dark(#6e7865, #a3ab9c);
-	margin-bottom: 4px;
-}
-.counterpart-history-heading small {
-	font-size: 11px;
-	padding: 1px 6px;
-	border-radius: 4px;
-	background: light-dark(#f0f3eb, #252e24);
-}
 .counterpart-history-entry {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
@@ -1591,6 +1577,10 @@ footer {
 	font-size: 13px;
 	color: light-dark(#6e7865, #a3ab9c);
 	padding: 8px 0;
+}
+.counterpart-history-more {
+	margin-top: 8px;
+	padding: 0;
 }
 .collapse-chevron {
 	display: flex;

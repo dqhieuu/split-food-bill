@@ -1815,10 +1815,45 @@ for (const width of [1280, 390]) {
 				state.ledger[1].source = 'manual';
 				state.ledger[1].reference = 'owe-linh';
 				state.ledger[1].description = 'Khoản nợ ghi tay';
+				state.ledger.push({
+					...state.ledger[2],
+					id: 'huy-payment',
+					type: 'payment',
+					source: 'qr',
+					reference: 'qr-huy',
+					description: 'Auto trả tiền bằng QR'
+				});
+				state.ledger.push(
+					{
+						...state.ledger[0],
+						id: 'old-linh-debt',
+						amount: 50000,
+						date: new Date(Date.parse(now) - 10 * 86400000).toISOString(),
+						source: 'manual',
+						reference: 'old-linh-debt',
+						description: 'Khoản cũ đã trả'
+					},
+					{
+						...state.ledger[0],
+						id: 'old-linh-payment',
+						type: 'payment',
+						amount: 50000,
+						date: new Date(Date.parse(now) - 9 * 86400000).toISOString(),
+						source: 'qr',
+						reference: 'qr-old-linh',
+						description: 'Trả khoản cũ'
+					}
+				);
 			});
 			const linh = page.locator('.counterpart').filter({ hasText: 'Thảo Linh' });
 			await linh.getByRole('button', { name: 'Xem lịch sử với Thảo Linh', exact: true }).click();
 			await expect(linh).toHaveCSS('background-color', 'rgb(255, 244, 242)');
+			await expect(linh.locator('.counterpart-history-entry')).toHaveCount(2);
+			await expect(linh.locator('.counterpart-history')).not.toContainText('Trả khoản cũ');
+			await expect(linh.getByRole('button', { name: 'Xem thêm 2 mục', exact: true })).toBeVisible();
+			await linh.getByRole('button', { name: 'Xem thêm 2 mục', exact: true }).click();
+			await expect(linh.locator('.counterpart-history-entry')).toHaveCount(4);
+			await expect(linh.locator('.counterpart-history')).toContainText('Trả khoản cũ');
 			const openBill = linh.getByRole('button', { name: 'Xem hóa đơn Bữa trưa văn phòng', exact: true });
 			const billTitle = linh.getByText('Cơm gà và nước', { exact: true });
 			await expect(billTitle).toHaveCSS('text-decoration-line', 'none');
@@ -1841,7 +1876,9 @@ for (const width of [1280, 390]) {
 			).toHaveCount(0);
 			const huy = page.locator('.counterpart').filter({ hasText: 'Quang Huy' });
 			await huy.getByRole('button', { name: 'Xem lịch sử với Quang Huy', exact: true }).click();
-			await expect(huy.locator('.counterpart-history-entry')).toHaveCount(1);
+			await expect(huy.locator('.counterpart-history-entry')).toHaveCount(2);
+			await expect(huy.locator('.counterpart-history')).toContainText('Auto trả tiền bằng QR');
+			await expect(huy.locator('.counterpart-history')).toContainText('Quang Huy đã trả bạn');
 			await expect(huy.locator('.counterpart-history-entry').getByRole('button')).toHaveCount(0);
 		});
 

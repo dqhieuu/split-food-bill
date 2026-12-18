@@ -11,7 +11,13 @@
 	import BillDetail from '../BillDetail.svelte';
 	import EmptyState from '../EmptyState.svelte';
 	import SettlementBreakdown from './SettlementBreakdown.svelte';
-	import type { AppState, Member, SettlementFlowPreference, SettlementFlowUpdate } from '$lib/domain/types';
+	import type {
+		AppState,
+		LedgerEntry,
+		Member,
+		SettlementFlowPreference,
+		SettlementFlowUpdate
+	} from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
 	import { currency, dateLabel, cancelledEntryIds, pairBalance } from '$lib/domain/ledger';
 	import { vietQrPayload, bankNames, qrPaymentMessage } from '$lib/domain/qr';
@@ -45,6 +51,7 @@
 	} = $props();
 	let filter = $state('all');
 	let expanded = $state<string[]>([]);
+	let historyExpanded = $state<string[]>([]);
 	let billOpen = $state(false);
 	let selectedBillId = $state('');
 	const selectedBill = $derived(appState.bills.find((bill) => bill.id === selectedBillId));
@@ -84,6 +91,7 @@
 			openedRecipient = '';
 			filter = 'all';
 			expanded = [];
+			historyExpanded = [];
 			qrOpen = false;
 			qrPayment = null;
 			billOpen = false;
@@ -124,6 +132,16 @@
 			description: 'Không có thành viên nào khác đang hoạt động trong nhóm.'
 		};
 	});
+	function unsettledEntryCount(entries: LedgerEntry[], balance: number) {
+		let running = 0;
+		for (let index = 0; index < entries.length; index++) {
+			const entry = entries[index];
+			const direction = entry.from === accountId ? 1 : -1;
+			running += direction * (entry.type === 'debt' ? 1 : -1) * entry.amount;
+			if (running === balance) return index + 1;
+		}
+		return entries.length;
+	}
 	const recipient = $derived(qrPayment?.recipient);
 	const availableBankApps = $derived(
 		mobilePlatform && currentMember ? bankAppsForMember(currentMember, mobilePlatform) : []
@@ -334,21 +352,22 @@
 			</div>
 			{#if expanded.includes(pair.member.id)}{@const cancelled = cancelledEntryIds(
 					appState.ledger
-				)}{@const entries = [...appState.ledger]
+				)}{@const allEntries = [...appState.ledger]
 					.filter(
 						(e) =>
-							e.type === 'debt' &&
 							e.source !== 'settlement' &&
 							!cancelled.has(e.id) &&
 							((e.from === accountId && e.to === pair.member.id) ||
 								(e.to === accountId && e.from === pair.member.id))
 					)
-					.sort((a, b) => b.date.localeCompare(a.date))}
+					.sort((a, b) => b.date.localeCompare(a.date))}{@const initialCount = unsettledEntryCount(
+					allEntries,
+					pair.balance
+				)}{@const showAll = historyExpanded.includes(pair.member.id)}{@const entries = showAll
+					? allEntries
+					: allEntries.slice(0, initialCount)}
 				<div class="counterpart-history" id={`history-${pair.member.id}`}>
-					<div class="counterpart-history-heading">
-						<span>Các khoản nợ gần đây</span><small>{entries.length} khoản</small>
-					</div>
-					{#each entries as entry}{@const bill =
+					{#each entries as entry}{@const isPayment = entry.type === 'payment'}{@const bill =
 							entry.source === 'bill'
 								? appState.bills.find((bill) => bill.id === entry.reference)
 								: undefined}
@@ -364,19 +383,26 @@
 									}}
 								></button>{/if}
 							<div class="counterpart-history-info">
-								<strong>{entry.description || 'Khoản nợ'}</strong>
+								<strong>{entry.description || (isPayment ? 'Thanh toán' : 'Khoản nợ')}</strong>
 								<small
 									>{dateLabel(entry.date)} · {entry.from === accountId
-										? `${subject} nợ ${pair.member.name}`
-										: `${pair.member.name} nợ ${isOwnAccount ? 'bạn' : account?.name}`}</small
+										? `${subject} ${isPayment ? 'đã trả' : 'nợ'} ${pair.member.name}`
+										: `${pair.member.name} ${isPayment ? 'đã trả' : 'nợ'} ${
+												isOwnAccount ? 'bạn' : account?.name
+											}`}</small
 								>
 							</div>
 							<strong
 								class="counterpart-history-amount"
-								class:loss-amount={entry.from === accountId}
-								class:owed-amount={entry.to === accountId}>{currency(entry.amount)}</strong
+								class:loss-amount={!isPayment && entry.from === accountId}
+								class:owed-amount={!isPayment && entry.to === accountId}>{currency(entry.amount)}</strong
 							>
-						</div>{/each}{#if !entries.length}<p class="counterpart-history-empty">
+						</div>{/each}{#if !showAll && allEntries.length > initialCount}<button
+							type="button"
+							class="text-link counterpart-history-more"
+							onclick={() => (historyExpanded = [...historyExpanded, pair.member.id])}
+							>Xem thêm {allEntries.length - initialCount} mục</button
+						>{/if}{#if !allEntries.length}<p class="counterpart-history-empty">
 							Chưa có khoản nợ trực tiếp; số dư có thể đến từ tối giản nợ.
 						</p>{/if}
 				</div>{/if}
