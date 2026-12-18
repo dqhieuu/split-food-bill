@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { onMount, untrack } from 'svelte';
-	import QRCode from 'qrcode';
+	import { untrack } from 'svelte';
 	import { ArrowUpRight, ArrowDownLeft, QrCode, ChevronDown, CircleAlert } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
 	import Avatar from '../Avatar.svelte';
-	import Modal from '../Modal.svelte';
+	import QrPaymentDialog from '../QrPaymentDialog.svelte';
 	import BillDetail from '../BillDetail.svelte';
 	import EmptyState from '../EmptyState.svelte';
 	import SettlementBreakdown from './SettlementBreakdown.svelte';
@@ -20,14 +18,6 @@
 	} from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
 	import { currency, dateLabel, cancelledEntryIds, pairBalance } from '$lib/domain/ledger';
-	import { vietQrPayload, bankNames, qrPaymentMessage } from '$lib/domain/qr';
-	import {
-		bankAppsForMember,
-		bankTransferLink,
-		mobileBankPlatform,
-		type BankPlatform
-	} from '$lib/domain/bank-apps';
-	import { preferences } from '$lib/client/preferences.svelte';
 	let {
 		appState,
 		actor,
@@ -56,21 +46,7 @@
 	let selectedBillId = $state('');
 	const selectedBill = $derived(appState.bills.find((bill) => bill.id === selectedBillId));
 	let qrOpen = $state(false);
-	let qrPayment = $state<{
-		id: string;
-		amount: number;
-		recipient: Member;
-		payer: Pick<Member, 'id' | 'name'>;
-		description: string;
-	} | null>(null);
-	let confirmed = $state(false);
-	let qrImage = $state('');
-	let qrError = $state('');
-	let mobilePlatform = $state<BankPlatform | null>(null);
-	let selectedBankApp = $state('');
-	onMount(() => {
-		mobilePlatform = mobileBankPlatform(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
-	});
+	let qrRecipientId = $state('');
 	const currentMember = $derived(appState.members.find((member) => member.id === actor));
 	const isAdmin = $derived(currentMember?.active && currentMember.role === 'admin');
 	const account = $derived(
@@ -98,7 +74,7 @@
 			expanded = [];
 			historyExpanded = [];
 			qrOpen = false;
-			qrPayment = null;
+			qrRecipientId = '';
 			billOpen = false;
 			selectedBillId = '';
 		}
@@ -147,27 +123,6 @@
 		}
 		return entries.length;
 	}
-	const recipient = $derived(qrPayment?.recipient);
-	const availableBankApps = $derived(
-		mobilePlatform && currentMember ? bankAppsForMember(currentMember, mobilePlatform) : []
-	);
-	const bankApp = $derived(
-		availableBankApps.find((app) => app.id === selectedBankApp) ?? availableBankApps[0]
-	);
-	const bankLink = $derived.by(() => {
-		if (!qrPayment || !bankApp || !canManage || busy) return null;
-		const returnUrl = new URL('/balances', page.url.origin);
-		const group = page.url.searchParams.get('group');
-		if (group) returnUrl.searchParams.set('group', group);
-		if (!isOwnAccount) returnUrl.searchParams.set('member', accountId);
-		return bankTransferLink({
-			appId: bankApp.id,
-			recipient: qrPayment.recipient,
-			amount: qrPayment.amount,
-			description: qrPayment.description,
-			returnUrl: returnUrl.href
-		});
-	});
 	async function changeAccount(id: string) {
 		if (busy) return;
 		if (onSimulateMember) {
@@ -191,51 +146,13 @@
 			return `${member.name} chưa cập nhật đầy đủ thông tin ngân hàng.`;
 		return '';
 	}
-	async function openQr(to: string) {
+	function openQr(to: string) {
 		if (!canManage || busy || !account) return;
 		const person = appState.members.find((member) => member.id === to);
 		const amount = pairBalance(appState.ledger, accountId, to);
 		if (!person?.active || !person.bankCode || !person.bankAccount || amount <= 0) return;
-		const payment = {
-			id: crypto.randomUUID(),
-			amount,
-			recipient: structuredClone($state.snapshot(person)),
-			payer: { id: account.id, name: account.name },
-			description: qrPaymentMessage(account.name)
-		};
-		qrPayment = payment;
-		selectedBankApp = '';
-		confirmed = false;
-		qrError = '';
-		qrImage = '';
+		qrRecipientId = to;
 		qrOpen = true;
-		try {
-			const image = await QRCode.toDataURL(
-				vietQrPayload(person.bankCode, person.bankAccount, amount, payment.description),
-				{ width: 320, margin: 2, errorCorrectionLevel: 'M' }
-			);
-			if (qrPayment?.id === payment.id) qrImage = image;
-		} catch {
-			if (qrPayment?.id === payment.id) qrError = 'Không tạo được mã QR. Vui lòng mở lại.';
-		}
-	}
-	async function confirmQrPayment() {
-		if (!qrPayment || !confirmed || !canManage || busy || qrPayment.payer.id !== accountId) return;
-		try {
-			await run(
-				'confirmQrPayment',
-				{
-					id: qrPayment.id,
-					to: qrPayment.recipient.id,
-					amount: qrPayment.amount,
-					...(qrPayment.payer.id !== actor ? { from: qrPayment.payer.id } : {})
-				},
-				'Đã ghi thanh toán.'
-			);
-			qrOpen = false;
-		} catch {
-			/* Keep the same payment ID for an idempotent retry. */
-		}
 	}
 </script>
 
@@ -426,76 +343,15 @@
 	{groupId}
 	readOnly={!!onSimulateMember}
 />
-<Modal
+<QrPaymentDialog
 	bind:open={qrOpen}
-	title="Chuyển tiền bằng QR"
-	description={preferences.testView ? 'Tài khoản ngân hàng mẫu · Không chuyển tiền khi thử nghiệm.' : ''}
->
-	{#if qrPayment && recipient}<div class="qr-content">
-			{#if qrImage}
-				{#snippet qrCodeImage()}
-					<img src={qrImage} alt={`Mã VietQR chuyển khoản cho ${recipient.name}`} width="240" height="240" />
-				{/snippet}
-				{#if bankLink && bankApp}
-					<a
-						class="qr-bank-link"
-						href={bankLink}
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label={`Mở ${bankApp.name} để chuyển ${currency(qrPayment.amount)} cho ${recipient.name}`}
-						aria-describedby="qr-bank-hint">{@render qrCodeImage()}</a
-					>
-					{#if availableBankApps.length > 1}<label class="qr-bank-app-picker">
-							Ứng dụng ngân hàng
-							<select
-								aria-label="Ứng dụng ngân hàng"
-								value={bankApp.id}
-								onchange={(event) => (selectedBankApp = event.currentTarget.value)}
-							>
-								{#each availableBankApps as app}<option value={app.id}>{app.name}</option>{/each}
-							</select>
-						</label>{/if}
-					<small id="qr-bank-hint"
-						>Chạm mã QR để mở {bankApp.name}.{#if !bankApp.autofill}
-							{' '}Ứng dụng này chưa hỗ trợ điền sẵn; hãy quét mã QR để chuyển tiền.{/if}</small
-					>
-				{:else}
-					{@render qrCodeImage()}
-					{#if mobilePlatform && canManage && !busy}<small>
-							{currentMember?.bankCode
-								? 'Ngân hàng của bạn chưa hỗ trợ mở ứng dụng từ mã QR. Hãy quét mã để chuyển tiền.'
-								: 'Cập nhật ngân hàng của bạn trong Thành viên & quản lý để mở ứng dụng từ mã QR.'}
-						</small>{/if}
-				{/if}
-			{/if}
-			<h2>{currency(qrPayment.amount)}</h2>
-			<strong>{recipient.name}</strong>
-			{#if qrPayment.payer.id !== actor}<p>
-					Người trả: {qrPayment.payer.name} · Bạn xác nhận thay với quyền quản trị viên.
-				</p>{/if}
-			<p>
-				{recipient.bankLabel || bankNames[recipient.bankCode] || recipient.bankCode} · {recipient.bankAccount}
-			</p>
-			{#if qrError}<p class="validation-error" role="alert">{qrError}</p>{/if}
-		</div>
-		<label class="checkbox-label"
-			><Checkbox
-				bind:checked={confirmed}
-				disabled={!canManage || busy}
-				aria-label={qrPayment.payer.id === actor
-					? 'Đã chuyển khoản xong'
-					: `${qrPayment.payer.name} đã chuyển khoản xong`}
-			/>{qrPayment.payer.id === actor
-				? 'Đã chuyển khoản xong'
-				: `${qrPayment.payer.name} đã chuyển khoản xong`}</label
-		>
-		<div class="modal-actions">
-			<Button variant="outline" disabled={busy} onclick={() => (qrOpen = false)}>Đóng</Button><Button
-				disabled={busy || !confirmed || !qrImage || !canManage}
-				onclick={confirmQrPayment}>Đã thanh toán</Button
-			>
-		</div>{/if}
-</Modal>
+	{appState}
+	{actor}
+	{run}
+	{busy}
+	payerId={accountId}
+	recipientId={qrRecipientId}
+/>
 
 <style>
 	.owed-amount {

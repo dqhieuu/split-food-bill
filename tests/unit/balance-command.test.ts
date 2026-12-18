@@ -6,6 +6,7 @@ import { createStore } from '../../worker/src/database';
 import { Discord } from '../../worker/src/discord';
 import {
 	BALANCE_GROUP_SELECT_PREFIX,
+	ButtonStyle,
 	ComponentType,
 	DISCORD_COMMANDS,
 	handleDiscordInteractionPayload,
@@ -435,7 +436,19 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		};
 		expect(embedBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
 		expect(embedBody.data.content).toBe('');
-		expect(embedBody.data.components).toEqual([]);
+		expect(embedBody.data.components).toEqual([
+			{
+				type: ComponentType.ACTION_ROW,
+				components: [
+					{
+						type: ComponentType.BUTTON,
+						style: ButtonStyle.LINK,
+						label: 'Thanh toán QR',
+						url: 'https://app.example/balances?group=group-a'
+					}
+				]
+			}
+		]);
 		expect(embedBody.data.embeds).toHaveLength(1);
 		expect(embedBody.data.embeds[0].title).toBe('Nhóm: Group A');
 		expect(embedBody.data.embeds[0].description).toBe(
@@ -494,12 +507,52 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		);
 		const embedBody = (await selectResponse.json()) as {
 			type: number;
-			data: { embeds: { title: string; description: string }[] };
+			data: { embeds: { title: string; description: string }[]; components: unknown[] };
 		};
 		expect(embedBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
 		expect(embedBody.data.embeds).toHaveLength(1);
 		expect(embedBody.data.embeds[0].title).toBe('Nhóm: Group B');
 		expect(embedBody.data.embeds[0].description).toContain('**Tổng công nợ:** 0 ₫');
+		expect(embedBody.data.components).toEqual([]);
+	});
+
+	it('links the QR payment button directly to a single creditor', async () => {
+		const records = fixtureRecords();
+		records.set('groups/group-b/ledger/owe-a', entry('owe-a', ME, A, 45000));
+		vi.mocked(createStore).mockReturnValue(memoryStore(records));
+
+		const menuResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.APPLICATION_COMMAND,
+				user: { id: USER_DISCORD_ID },
+				data: { name: 'balance' }
+			}),
+			makeEnv()
+		);
+		const menu = (await menuResponse.json()) as {
+			data: { components: { components: { custom_id: string }[] }[] };
+		};
+		const selectResponse = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.MESSAGE_COMPONENT,
+				user: { id: USER_DISCORD_ID },
+				data: {
+					component_type: ComponentType.STRING_SELECT,
+					custom_id: menu.data.components[0].components[0].custom_id,
+					values: ['group-b']
+				}
+			}),
+			makeEnv()
+		);
+		const body = (await selectResponse.json()) as {
+			data: { components: { components: { label: string; url: string }[] }[] };
+		};
+		expect(body.data.components[0].components[0]).toMatchObject({
+			type: ComponentType.BUTTON,
+			style: ButtonStyle.LINK,
+			label: 'Thanh toán QR',
+			url: `https://app.example/balances?group=group-b&to=${A}`
+		});
 	});
 
 	it('informs users who have no active groups without rendering an empty select menu', async () => {

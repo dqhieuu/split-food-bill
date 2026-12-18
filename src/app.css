@@ -2291,6 +2291,24 @@ footer {
 .discord-sim-message .discord-preview-embeds {
 	margin-left: 0;
 }
+.discord-sim-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 4px;
+}
+.discord-sim-button {
+	padding: 6px 14px;
+	border: 0;
+	border-radius: 4px;
+	background: #4e5058;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 500;
+}
+.discord-sim-button:hover {
+	background: #6d6f78;
+}
 .discord-sim-selects {
 	display: flex;
 	flex-direction: column;

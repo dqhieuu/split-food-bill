@@ -467,10 +467,11 @@ for (const width of [1280, 390]) {
 			).toBeVisible();
 		});
 
-		test('Discord REPL simulates command interactions and raw payloads only while QA view is enabled', async ({
+		test('Discord REPL simulates command interactions, QR payment and raw payloads only while QA view is enabled', async ({
 			page
 		}) => {
 			const requests: unknown[] = [];
+			const paymentUrl = 'http://127.0.0.1:5173/balances?group=local&to=nam';
 			await page.route('**/api/discord/repl', async (route) => {
 				const payload = route.request().postDataJSON() as {
 					type?: number;
@@ -508,11 +509,23 @@ for (const width of [1280, 390]) {
 							type: 7,
 							data: {
 								content: '',
-								components: [],
+								components: [
+									{
+										type: 1,
+										components: [
+											{
+												type: 2,
+												style: 5,
+												label: 'Thanh toán QR',
+												url: paymentUrl
+											}
+										]
+									}
+								],
 								embeds: [
 									{
 										title: 'Nhóm: Nhóm mẫu',
-										description: '**Tổng công nợ:** 0 ₫',
+										description: `**Tổng công nợ:** 20.000 ₫\n\n**Link trả tiền:** [Mở mã QR](<${paymentUrl}>)`,
 										color: 0x315e47
 									}
 								]
@@ -525,7 +538,14 @@ for (const width of [1280, 390]) {
 					json: { type: 4, data: { content: 'Bạn đang không ở trong nhóm ăn uống nào.', flags: 64 } }
 				});
 			});
-			await openFixture(page, '/members');
+			const { state } = await openFixture(page, '/members');
+			const qrPayments: unknown[] = [];
+			await page.route('**/api/groups/local/commands/confirmQrPayment', async (route) => {
+				const input = route.request().postDataJSON();
+				qrPayments.push(input);
+				const result = applyCommand(state, ACTOR, 'confirmQrPayment', input, now);
+				await route.fulfill({ json: { state, result } });
+			});
 			const repl = page.getByRole('region', { name: 'Discord REPL' });
 			await expect(repl).toBeVisible();
 			await repl.getByLabel('Lệnh Discord').fill('/balance');
@@ -551,6 +571,20 @@ for (const width of [1280, 390]) {
 			});
 			await expect(repl.locator('.discord-preview')).toContainText('Nhóm: Nhóm mẫu');
 			await expect(repl.getByLabel('Chọn một nhóm')).toHaveCount(0);
+			await expect(repl.getByRole('button', { name: 'Thanh toán QR', exact: true })).toBeVisible();
+			await repl.locator('.discord-preview').getByRole('link', { name: 'Mở mã QR', exact: true }).click();
+			const qrDialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			await expect(qrDialog).toBeVisible();
+			await expect(qrDialog).toContainText('20.000 ₫');
+			await qrDialog.getByRole('button', { name: 'Đóng', exact: true }).first().click();
+			await expect(qrDialog).toHaveCount(0);
+			await repl.getByRole('button', { name: 'Thanh toán QR', exact: true }).click();
+			await expect(qrDialog).toBeVisible();
+			await qrDialog.getByRole('checkbox', { name: 'Đã chuyển khoản xong', exact: true }).click();
+			await qrDialog.getByRole('button', { name: 'Đã thanh toán', exact: true }).click();
+			await expect(qrDialog).toHaveCount(0);
+			expect(qrPayments).toEqual([expect.objectContaining({ to: 'nam', amount: 20000 })]);
+			await expect(repl.locator('.discord-sim-chat')).toContainText('Đã ghi thanh toán bằng QR.');
 
 			await repl.getByRole('button', { name: 'Payload JSON', exact: true }).click();
 			await expect(repl.locator('.cm-content')).toContainText('balance');

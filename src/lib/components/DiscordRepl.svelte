@@ -5,9 +5,12 @@
 	import { LoaderCircle, Play, Send, Trash2 } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { ApiError, runDiscordReplInteraction } from '$lib/client/api';
+	import type { RunCommand } from '$lib/client/types';
+	import { pairBalance } from '$lib/domain/ledger';
 	import type { DiscordEmbed } from '$lib/domain/notifications';
 	import type { AppState } from '$lib/domain/types';
 	import DiscordPreview from './DiscordPreview.svelte';
+	import QrPaymentDialog from './QrPaymentDialog.svelte';
 
 	type Preset = 'balance' | 'select' | 'ping' | 'custom';
 	type Mode = 'simulator' | 'json';
@@ -15,6 +18,10 @@
 		customId: string;
 		placeholder: string;
 		options: { label: string; value: string }[];
+	};
+	type LinkButton = {
+		label: string;
+		url: string;
 	};
 	type ReplEntry = {
 		id: string;
@@ -35,6 +42,7 @@
 		content?: string;
 		embeds?: DiscordEmbed[];
 		selects?: SelectMenu[];
+		buttons?: LinkButton[];
 		ephemeral?: boolean;
 		pending?: boolean;
 		error?: boolean;
@@ -45,11 +53,19 @@
 	const BALANCE_GROUP_SELECT_PREFIX = 'balance:group:';
 	const INTERACTION_APPLICATION_COMMAND = 2;
 	const INTERACTION_MESSAGE_COMPONENT = 3;
+	const COMPONENT_TYPE_BUTTON = 2;
 	const COMPONENT_TYPE_STRING_SELECT = 3;
+	const BUTTON_STYLE_LINK = 5;
 	const RESPONSE_UPDATE_MESSAGE = 7;
 	const EPHEMERAL_FLAG = 64;
 
-	let { appState, actor, groupId = '' }: { appState: AppState; actor: string; groupId?: string } = $props();
+	let {
+		appState,
+		actor,
+		groupId = '',
+		run,
+		busy
+	}: { appState: AppState; actor: string; groupId?: string; run: RunCommand; busy: boolean } = $props();
 
 	const discordIdFor = (uid: string) => (uid.startsWith('discord_') ? uid.slice(8) : uid);
 	// The view is keyed by group + actor, so the initial prop is the intended starting selection.
@@ -64,6 +80,8 @@
 	let command = $state('');
 	let messages = $state<SimMessage[]>([]);
 	let simBusy = $state(false);
+	let qrOpen = $state(false);
+	let qrRecipientId = $state('');
 	let chatHost: HTMLDivElement;
 	let editorHost: HTMLDivElement;
 	let editorView: EditorView | undefined;
@@ -76,6 +94,9 @@
 				label: `${member.name} · ${discordIdFor(member.id)}${member.active ? '' : ' (ngừng hoạt động)'}`,
 				value: discordIdFor(member.id)
 			}))
+	);
+	const simulatedPayerId = $derived(
+		appState.members.find((member) => discordIdFor(member.id) === actorId)?.id ?? ''
 	);
 
 	function buildPreset(kind: Exclude<Preset, 'custom'>, userId = actorId): string {
@@ -182,9 +203,10 @@
 		};
 	}
 
-	function parseSelects(components: unknown): SelectMenu[] {
-		if (!Array.isArray(components)) return [];
+	function parseComponents(components: unknown): { selects: SelectMenu[]; buttons: LinkButton[] } {
 		const selects: SelectMenu[] = [];
+		const buttons: LinkButton[] = [];
+		if (!Array.isArray(components)) return { selects, buttons };
 		for (const row of components) {
 			if (!row || typeof row !== 'object') continue;
 			const children = (row as { components?: unknown }).components;
@@ -193,10 +215,24 @@
 				if (!child || typeof child !== 'object') continue;
 				const component = child as {
 					type?: unknown;
+					style?: unknown;
+					label?: unknown;
+					url?: unknown;
 					custom_id?: unknown;
 					placeholder?: unknown;
 					options?: unknown;
 				};
+				if (
+					component.type === COMPONENT_TYPE_BUTTON &&
+					component.style === BUTTON_STYLE_LINK &&
+					typeof component.url === 'string'
+				) {
+					buttons.push({
+						label: typeof component.label === 'string' ? component.label : 'Mở liên kết',
+						url: component.url
+					});
+					continue;
+				}
 				if (component.type !== COMPONENT_TYPE_STRING_SELECT || typeof component.custom_id !== 'string')
 					continue;
 				const options = Array.isArray(component.options)
@@ -215,7 +251,7 @@
 				});
 			}
 		}
-		return selects;
+		return { selects, buttons };
 	}
 
 	function parseInteractionResponse(body: unknown) {
@@ -225,13 +261,56 @@
 				? (payload.data as { content?: unknown; embeds?: unknown; components?: unknown; flags?: unknown })
 				: {};
 		const flags = typeof data.flags === 'number' ? data.flags : 0;
+		const components = parseComponents(data.components);
 		return {
 			type: typeof payload.type === 'number' ? payload.type : 0,
 			content: typeof data.content === 'string' ? data.content : '',
 			embeds: Array.isArray(data.embeds) ? (data.embeds as DiscordEmbed[]) : [],
-			selects: parseSelects(data.components),
+			selects: components.selects,
+			buttons: components.buttons,
 			ephemeral: (flags & EPHEMERAL_FLAG) !== 0
 		};
+	}
+
+	function openPaymentLink(href: string): boolean {
+		if (!simulatedPayerId) return false;
+		let url: URL;
+		try {
+			url = new URL(href, location.origin);
+		} catch {
+			return false;
+		}
+		if (url.pathname !== '/balances') return false;
+		const payable = appState.members.some(
+			(member) =>
+				member.id !== simulatedPayerId &&
+				member.active &&
+				member.bankCode &&
+				member.bankAccount &&
+				pairBalance(appState.ledger, simulatedPayerId, member.id) > 0
+		);
+		if (!payable) return false;
+		const to = url.searchParams.get('to') ?? '';
+		const hasTarget = appState.members.some(
+			(member) =>
+				member.id === to &&
+				member.id !== simulatedPayerId &&
+				member.active &&
+				member.bankCode &&
+				member.bankAccount &&
+				pairBalance(appState.ledger, simulatedPayerId, member.id) > 0
+		);
+		qrRecipientId = hasTarget ? to : '';
+		qrOpen = true;
+		return true;
+	}
+
+	function handleLinkButton(url: string) {
+		if (!openPaymentLink(url)) window.open(url, '_blank', 'noopener,noreferrer');
+	}
+
+	function handlePaid() {
+		pushSystemMessage('Đã ghi thanh toán bằng QR. Gửi lại /balance để xem công nợ mới.');
 	}
 
 	function timeLabel() {
@@ -326,6 +405,7 @@
 							content: parsed.content,
 							embeds: parsed.embeds,
 							selects: parsed.selects,
+							buttons: parsed.buttons,
 							ephemeral: parsed.ephemeral,
 							request,
 							response: JSON.stringify(body, null, 2)
@@ -372,6 +452,7 @@
 								content: parsed.content,
 								embeds: parsed.embeds,
 								selects: parsed.selects,
+								buttons: parsed.buttons,
 								ephemeral: parsed.ephemeral,
 								request,
 								response: JSON.stringify(body, null, 2)
@@ -389,6 +470,7 @@
 						content: parsed.content,
 						embeds: parsed.embeds,
 						selects: parsed.selects,
+						buttons: parsed.buttons,
 						ephemeral: parsed.ephemeral,
 						request,
 						response: JSON.stringify(body, null, 2)
@@ -531,7 +613,19 @@
 										<DiscordPreview
 											message={{ content: '', embeds: message.embeds ?? [] }}
 											showAuthor={false}
+											onLinkClick={openPaymentLink}
 										/>
+									{/if}
+									{#if message.buttons?.length}
+										<div class="discord-sim-buttons">
+											{#each message.buttons as button (button.url + button.label)}
+												<button
+													type="button"
+													class="discord-sim-button"
+													onclick={() => handleLinkButton(button.url)}>{button.label}</button
+												>
+											{/each}
+										</div>
 									{/if}
 									{#if message.selects?.length}
 										<div class="discord-sim-selects">
@@ -627,7 +721,10 @@
 							</header>
 							{#if entry.content}<p class="discord-repl-content">{entry.content}</p>{/if}
 							{#if entry.embeds.length}
-								<DiscordPreview message={{ content: entry.content, embeds: entry.embeds }} />
+								<DiscordPreview
+									message={{ content: entry.content, embeds: entry.embeds }}
+									onLinkClick={openPaymentLink}
+								/>
 							{/if}
 							<pre>{entry.response}</pre>
 							<details>
@@ -641,3 +738,15 @@
 		</div>
 	</div>
 </section>
+<QrPaymentDialog
+	bind:open={qrOpen}
+	{appState}
+	{actor}
+	{run}
+	{busy}
+	payerId={simulatedPayerId}
+	recipientId={qrRecipientId}
+	allowRecipientSwitch
+	returnGroupId={groupId}
+	onPaid={handlePaid}
+/>

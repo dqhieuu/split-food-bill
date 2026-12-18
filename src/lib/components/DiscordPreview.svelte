@@ -5,8 +5,15 @@
 		message,
 		groupId = '',
 		imageId = '',
-		showAuthor = true
-	}: { message: DiscordMessage; groupId?: string; imageId?: string; showAuthor?: boolean } = $props();
+		showAuthor = true,
+		onLinkClick
+	}: {
+		message: DiscordMessage;
+		groupId?: string;
+		imageId?: string;
+		showAuthor?: boolean;
+		onLinkClick?: (href: string) => boolean | void;
+	} = $props();
 	type Part = { kind: 'text' | 'strong' | 'link'; text: string; href?: string };
 	function parts(value: string): Part[] {
 		const result: Part[] = [];
@@ -38,7 +45,10 @@
 										>{:else if part.kind === 'link'}<a
 											href={part.href}
 											target="_blank"
-											rel="noopener noreferrer">{part.text}</a
+											rel="noopener noreferrer"
+											onclick={(event) => {
+												if (part.href && onLinkClick?.(part.href)) event.preventDefault();
+											}}>{part.text}</a
 										>{:else}{part.text}{/if}{/each}
 							</p>{/if}
 					{/each}{/if}

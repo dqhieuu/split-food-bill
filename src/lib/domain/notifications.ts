@@ -144,3 +144,27 @@ export function memberBalanceMessage(
 		embeds: [{ title, color, description: render(owedCount, owingCount) }]
 	};
 }
+
+/** Returns the payment link for a member's debt book, and whether they currently owe anyone. */
+export function memberBalancePaymentLink(
+	members: Pick<Member, 'id' | 'name'>[],
+	ledger: LedgerEntry[],
+	group: Pick<Group, 'id'>,
+	memberId: string,
+	origin: string
+): { url: URL; owes: boolean } {
+	const counterpartyIds = new Set(members.map((member) => member.id));
+	for (const entry of ledger) {
+		if (entry.from === memberId) counterpartyIds.add(entry.to);
+		else if (entry.to === memberId) counterpartyIds.add(entry.from);
+	}
+	counterpartyIds.delete(memberId);
+	const creditors: string[] = [];
+	for (const id of counterpartyIds) {
+		if (pairBalance(ledger, memberId, id) > 0) creditors.push(id);
+	}
+	const url = new URL('/balances', origin);
+	url.searchParams.set('group', group.id);
+	if (creditors.length === 1) url.searchParams.set('to', creditors[0]);
+	return { url, owes: creditors.length > 0 };
+}

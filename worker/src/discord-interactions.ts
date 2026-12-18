@@ -3,7 +3,7 @@ import type { DataStore as Store } from './store';
 import { activeGroupsForUser, requireGroup, userId } from './groups';
 import { requireAvailableDatabase } from './database-reset';
 import { DomainError } from '../../src/lib/domain/ledger';
-import { memberBalanceMessage } from '../../src/lib/domain/notifications';
+import { memberBalanceMessage, memberBalancePaymentLink } from '../../src/lib/domain/notifications';
 import type { LedgerEntry, Member } from '../../src/lib/domain/types';
 
 export const InteractionType = {
@@ -24,7 +24,12 @@ export const MessageFlags = {
 
 export const ComponentType = {
 	ACTION_ROW: 1,
+	BUTTON: 2,
 	STRING_SELECT: 3
+} as const;
+
+export const ButtonStyle = {
+	LINK: 5
 } as const;
 
 export const BALANCE_GROUP_SELECT_PREFIX = 'balance:group:';
@@ -221,7 +226,23 @@ export async function handleDiscordInteractionPayload(
 			store.list<LedgerEntry>(`groups/${selectedGroupId}/ledger`)
 		]);
 		const message = memberBalanceMessage(members, ledger, group, uid, env.FRONTEND_ORIGIN);
-		return updateMessage({ content: '', embeds: message.embeds, components: [] });
+		const paymentLink = memberBalancePaymentLink(members, ledger, group, uid, env.FRONTEND_ORIGIN);
+		const components = paymentLink.owes
+			? [
+					{
+						type: ComponentType.ACTION_ROW,
+						components: [
+							{
+								type: ComponentType.BUTTON,
+								style: ButtonStyle.LINK,
+								label: 'Thanh toán QR',
+								url: paymentLink.url.href
+							}
+						]
+					}
+				]
+			: [];
+		return updateMessage({ content: '', embeds: message.embeds, components });
 	}
 
 	throw new DomainError('Loại tương tác Discord không được hỗ trợ.', 400);
