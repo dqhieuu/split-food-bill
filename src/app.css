@@ -650,6 +650,8 @@ main {
 .overview-grid {
 	--overview-gap: 22px;
 	--overview-gap-half: 11px;
+	container-type: inline-size;
+	container-name: overview;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: stretch;
@@ -659,6 +661,7 @@ main {
 	display: flex;
 	flex: 1 1 calc(60% - var(--overview-gap-half));
 	flex-direction: column;
+	order: 1;
 	min-width: 0;
 	align-self: stretch;
 }
@@ -4150,12 +4153,22 @@ select[aria-invalid='true'] {
 /* Overview recent bills, spending controls, and payment history list. */
 .overview-grid > .recent-panel {
 	flex: 1 1 calc(40% - var(--overview-gap-half));
+	order: 2;
 	min-width: min(500px, 100%);
 	max-width: 100%;
 	align-self: stretch;
 }
 .overview-grid > .calendar-panel {
 	flex: 1 0 100%;
+	order: 3;
+}
+@container overview (max-width: 1277px) {
+	.overview-grid > .recent-panel {
+		order: 1;
+	}
+	.spending-panel {
+		order: 2;
+	}
 }
 .spending-panel > .panel-heading {
 	position: relative;
