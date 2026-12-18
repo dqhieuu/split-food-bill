@@ -27,12 +27,10 @@
 		"seed:local": "node --import tsx scripts/seed-local.mjs"
 	},
 	"dependencies": {
-		"@codemirror/lang-json": "^6.0.2",
 		"@lucide/svelte": "^1.72.0",
 		"@use-gesture/vanilla": "^10.3.1",
 		"bits-ui": "^2.21.0",
 		"clsx": "^2.1.1",
-		"codemirror": "^6.0.2",
 		"firebase": "^13.2.0",
 		"firebase-admin": "^14.5.0",
 		"jose": "^6.2.17",

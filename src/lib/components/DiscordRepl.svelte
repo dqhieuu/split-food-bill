@@ -1,16 +1,12 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
-	import { EditorView, basicSetup } from 'codemirror';
-	import { json } from '@codemirror/lang-json';
-	import { LoaderCircle, Play, Send, Trash2 } from '@lucide/svelte';
+	import { tick } from 'svelte';
+	import { LoaderCircle, Send, Trash2 } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { ApiError, runDiscordReplInteraction } from '$lib/client/api';
 	import type { DiscordEmbed } from '$lib/domain/notifications';
 	import type { AppState } from '$lib/domain/types';
 	import DiscordPreview from './DiscordPreview.svelte';
 
-	type Preset = 'balance' | 'select' | 'ping' | 'custom';
-	type Mode = 'simulator' | 'json';
 	type SelectMenu = {
 		customId: string;
 		placeholder: string;
@@ -26,17 +22,6 @@
 		name: string;
 		type: string;
 		data: string;
-	};
-	type ReplEntry = {
-		id: string;
-		at: string;
-		ok: boolean;
-		status: number;
-		request: string;
-		response: string;
-		content: string;
-		embeds: DiscordEmbed[];
-		files?: SimFile[];
 	};
 	type SimMessage = {
 		id: string;
@@ -56,7 +41,6 @@
 		response?: string;
 	};
 
-	const BALANCE_GROUP_SELECT_PREFIX = 'balance:group:';
 	const INTERACTION_APPLICATION_COMMAND = 2;
 	const INTERACTION_MESSAGE_COMPONENT = 3;
 	const COMPONENT_TYPE_BUTTON = 2;
@@ -72,19 +56,10 @@
 	// The view is keyed by group + actor, so the initial prop is the intended starting selection.
 	// svelte-ignore state_referenced_locally
 	let actorId = $state(discordIdFor(actor));
-	let mode = $state<Mode>('simulator');
-	let preset = $state<Preset>('balance');
-	let text = $state('');
-	let error = $state('');
-	let running = $state(false);
-	let entries = $state<ReplEntry[]>([]);
 	let command = $state('');
 	let messages = $state<SimMessage[]>([]);
 	let simBusy = $state(false);
 	let chatHost: HTMLDivElement;
-	let editorHost: HTMLDivElement;
-	let editorView: EditorView | undefined;
-	let updatingDocument = false;
 
 	const actorOptions = $derived(
 		[...appState.members]
@@ -95,97 +70,8 @@
 			}))
 	);
 
-	function buildPreset(kind: Exclude<Preset, 'custom'>, userId = actorId): string {
-		if (kind === 'ping') return JSON.stringify({ type: 1 }, null, 2);
-		if (kind === 'select')
-			return JSON.stringify(
-				{
-					type: INTERACTION_MESSAGE_COMPONENT,
-					user: { id: userId },
-					data: {
-						component_type: COMPONENT_TYPE_STRING_SELECT,
-						custom_id: `${BALANCE_GROUP_SELECT_PREFIX}${userId}`,
-						values: [groupId || 'local']
-					}
-				},
-				null,
-				2
-			);
-		return JSON.stringify(
-			{
-				type: INTERACTION_APPLICATION_COMMAND,
-				user: { id: userId },
-				data: { name: 'balance' }
-			},
-			null,
-			2
-		);
-	}
-
-	function setEditorText(next: string) {
-		text = next;
-		if (!editorView) return;
-		updatingDocument = true;
-		editorView.dispatch({
-			changes: { from: 0, to: editorView.state.doc.length, insert: next }
-		});
-		updatingDocument = false;
-	}
-
-	function applyPreset(kind: Preset) {
-		if (kind === 'custom') return;
-		preset = kind;
-		setEditorText(buildPreset(kind));
-	}
-
 	function changeActor(event: Event) {
 		actorId = (event.currentTarget as HTMLSelectElement).value;
-		if (preset !== 'custom') applyPreset(preset);
-	}
-
-	async function setMode(next: Mode) {
-		mode = next;
-		if (next === 'json') {
-			await tick();
-			editorView?.requestMeasure();
-		}
-	}
-
-	onMount(() => {
-		const initial = buildPreset('balance');
-		text = initial;
-		editorView = new EditorView({
-			doc: initial,
-			parent: editorHost,
-			extensions: [
-				basicSetup,
-				json(),
-				EditorView.lineWrapping,
-				EditorView.contentAttributes.of({
-					'aria-label': 'Payload JSON tương tác Discord'
-				}),
-				EditorView.updateListener.of((update) => {
-					if (!update.docChanged) return;
-					text = update.state.doc.toString();
-					if (!updatingDocument && preset !== 'custom') preset = 'custom';
-				}),
-				EditorView.domEventHandlers({
-					keydown(event) {
-						if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-							event.preventDefault();
-							void execute();
-							return true;
-						}
-						return false;
-					}
-				})
-			]
-		});
-		return () => editorView?.destroy();
-	});
-
-	function addEntry(entry: ReplEntry) {
-		entries = [entry, ...entries].slice(0, 20);
 	}
 
 	function parseFiles(body: unknown): SimFile[] {
@@ -198,20 +84,6 @@
 			if (typeof name !== 'string' || typeof type !== 'string' || typeof data !== 'string') return [];
 			return [{ name, type, data }];
 		});
-	}
-
-	function describeResponse(body: unknown) {
-		if (!body || typeof body !== 'object')
-			return { content: '', embeds: [] as DiscordEmbed[], files: [] as SimFile[] };
-		const data = (body as { data?: unknown }).data;
-		if (!data || typeof data !== 'object')
-			return { content: '', embeds: [] as DiscordEmbed[], files: parseFiles(body) };
-		const { content, embeds } = data as { content?: unknown; embeds?: unknown };
-		return {
-			content: typeof content === 'string' ? content : '',
-			embeds: Array.isArray(embeds) ? (embeds as DiscordEmbed[]) : [],
-			files: parseFiles(body)
-		};
 	}
 
 	function parseComponents(components: unknown): { selects: SelectMenu[]; buttons: SimButton[] } {
@@ -466,50 +338,6 @@
 			custom_id: button.customId
 		});
 	}
-
-	async function execute() {
-		if (running) return;
-		error = '';
-		const request = text;
-		let payload: unknown;
-		try {
-			payload = JSON.parse(request);
-		} catch (cause) {
-			error = `Payload JSON không hợp lệ: ${cause instanceof Error ? cause.message : String(cause)}`;
-			return;
-		}
-		running = true;
-		try {
-			const body = await runDiscordReplInteraction(payload);
-			const { content, embeds, files } = describeResponse(body);
-			addEntry({
-				id: crypto.randomUUID(),
-				at: timeLabel(),
-				ok: true,
-				status: 200,
-				request,
-				response: JSON.stringify(body, null, 2),
-				content,
-				embeds,
-				files
-			});
-		} catch (cause) {
-			const status = cause instanceof ApiError ? cause.status : 0;
-			const message = cause instanceof Error ? cause.message : String(cause);
-			addEntry({
-				id: crypto.randomUUID(),
-				at: timeLabel(),
-				ok: false,
-				status,
-				request,
-				response: JSON.stringify({ message }, null, 2),
-				content: '',
-				embeds: []
-			});
-		} finally {
-			running = false;
-		}
-	}
 </script>
 
 <section class="panel discord-repl" aria-label="Discord REPL">
@@ -517,8 +345,7 @@
 		<div>
 			<h2>Discord REPL <span class="qa-badge">QA</span></h2>
 			<p>
-				Mô phỏng hội thoại Discord cục bộ hoặc gửi payload JSON trực tiếp tới Worker, bỏ qua lớp xác thực
-				webhook. Chỉ dùng khi Giao diện QA đang bật.
+				Mô phỏng hội thoại Discord cục bộ, bỏ qua lớp xác thực webhook. Chỉ dùng khi Giao diện QA đang bật.
 			</p>
 		</div>
 	</div>
@@ -532,22 +359,9 @@
 					{/each}
 				</select>
 			</label>
-			<div class="segmented-control" role="group" aria-label="Chế độ Discord REPL">
-				<button
-					type="button"
-					class:active={mode === 'simulator'}
-					aria-pressed={mode === 'simulator'}
-					onclick={() => setMode('simulator')}>Mô phỏng Discord</button
-				><button
-					type="button"
-					class:active={mode === 'json'}
-					aria-pressed={mode === 'json'}
-					onclick={() => setMode('json')}>Payload JSON</button
-				>
-			</div>
 		</div>
 
-		<div class="discord-repl-sim" hidden={mode !== 'simulator'}>
+		<div class="discord-repl-sim">
 			<div
 				class="discord-sim-chat"
 				bind:this={chatHost}
@@ -584,8 +398,8 @@
 							<span class="discord-sim-avatar" aria-hidden="true">CTA</span>
 							<div class="discord-sim-message-main">
 								<header>
-									<strong>Chia tiền ăn</strong><small>APP</small><time>{message.at}</time
-									>{#if message.ephemeral}<span class="discord-sim-ephemeral">Chỉ bạn thấy</span>{/if}
+									<strong>Chia tiền ăn</strong><small>APP</small><time>{message.at}</time>
+									{#if message.ephemeral}<span class="discord-sim-ephemeral">Chỉ bạn thấy</span>{/if}
 								</header>
 								{#if message.pending}
 									<p class="discord-sim-pending"><LoaderCircle class="spin" size={14} /> Đang trả lời…</p>
@@ -671,63 +485,6 @@
 					<Button variant="ghost" onclick={clearConversation}><Trash2 size={15} />Xóa hội thoại</Button>
 				{/if}
 			</div>
-		</div>
-
-		<div class="discord-repl-json" hidden={mode !== 'json'}>
-			<div class="discord-repl-controls">
-				<label class="discord-repl-field">
-					<span>Mẫu tương tác</span>
-					<select
-						aria-label="Mẫu tương tác"
-						value={preset}
-						onchange={(event) => applyPreset(event.currentTarget.value as Preset)}
-					>
-						{#if preset === 'custom'}<option value="custom">Tùy chỉnh</option>{/if}
-						<option value="balance">Lệnh /balance</option>
-						<option value="select">Chọn nhóm</option>
-						<option value="ping">PING</option>
-					</select>
-				</label>
-			</div>
-			<div class="discord-repl-editor-wrap">
-				<div class="discord-repl-editor" bind:this={editorHost}></div>
-			</div>
-			<div class="discord-repl-actions">
-				<Button onclick={execute} disabled={running}>
-					{#if running}<LoaderCircle class="spin" size={16} />Đang chạy…{:else}<Play size={16} />Chạy{/if}
-				</Button>
-				<span class="fine-print">Ctrl/⌘ + Enter</span>
-				{#if entries.length}
-					<Button variant="ghost" onclick={() => (entries = [])}><Trash2 size={15} />Xóa lịch sử</Button>
-				{/if}
-			</div>
-			{#if error}<p class="validation-error" role="alert">{error}</p>{/if}
-			{#if entries.length}
-				<div class="discord-repl-output" aria-live="polite">
-					{#each entries as entry (entry.id)}
-						<article class="discord-repl-entry" data-ok={entry.ok}>
-							<header>
-								<span class="discord-repl-status" data-ok={entry.ok}
-									>{entry.status ? `HTTP ${entry.status}` : 'Lỗi'}</span
-								>
-								<time>{entry.at}</time>
-							</header>
-							{#if entry.content}<p class="discord-repl-content">{entry.content}</p>{/if}
-							{#if entry.embeds.length}
-								<DiscordPreview
-									message={{ content: entry.content, embeds: entry.embeds }}
-									attachments={entry.files ?? []}
-								/>
-							{/if}
-							<pre>{entry.response}</pre>
-							<details>
-								<summary>Payload đã gửi</summary>
-								<pre>{entry.request}</pre>
-							</details>
-						</article>
-					{/each}
-				</div>
-			{/if}
 		</div>
 	</div>
 </section>

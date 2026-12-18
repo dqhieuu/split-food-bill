@@ -40,7 +40,10 @@ describe('admin selects a bill payer', () => {
 			'huy',
 			'https://example.test'
 		);
-		expect(message.embeds[0].description).toContain('/balances?group=lunch&to=linh');
+		expect(message.embeds[0].description).toContain(
+			'**Link trả tiền:** [Mở ứng dụng](<https://example.test/balances?group=lunch>)'
+		);
+		expect(message.embeds[0].description).not.toContain('&to=');
 		expect(message.embeds[0].description).toContain('**Người thanh toán:** Thảo Linh');
 		expect(message.embeds[0].description).not.toContain('**Người thanh toán:** Minh An');
 	});

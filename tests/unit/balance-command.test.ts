@@ -291,12 +291,12 @@ describe('memberBalanceMessage', () => {
 				'',
 				'**Tổng công nợ:** 59.888 ₫',
 				'',
-				'**Link trả tiền:** [Mở mã QR](<https://app.example/balances?group=group-a>)'
+				'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=group-a>)'
 			].join('\n')
 		);
 	});
 
-	it('links directly to the creditor QR when the user owes exactly one person', () => {
+	it('keeps the payment link on the group balance page even with one creditor', () => {
 		const members = [member(ME, 'Me'), member(D, 'D')];
 		const ledger = [entry('e1', ME, D, 45000)];
 
@@ -309,8 +309,9 @@ describe('memberBalanceMessage', () => {
 		);
 		expect(embed.description).toContain('**Tổng công nợ:** -45.000 ₫');
 		expect(embed.description).toContain(
-			`**Link trả tiền:** [Mở mã QR](<https://app.example/balances?group=group-a&to=${D}>)`
+			'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=group-a>)'
 		);
+		expect(embed.description).not.toContain('&to=');
 	});
 
 	it('reflects payments, settled pairs, and inactive members with outstanding balances', () => {
@@ -354,7 +355,7 @@ describe('memberBalanceMessage', () => {
 		expect(embed.description).toContain('người khác ([xem chi tiết]');
 		expect(embed.description).toContain('**Tổng công nợ:**');
 		expect(embed.description).toContain(
-			'**Link trả tiền:** [Mở mã QR](<https://app.example/balances?group=big>)'
+			'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=big>)'
 		);
 	});
 });
@@ -510,7 +511,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 				'',
 				'**Tổng công nợ:** 59.888 ₫',
 				'',
-				'**Link trả tiền:** [Mở mã QR](<https://app.example/balances?group=group-a>)'
+				'**Link trả tiền:** [Mở ứng dụng](<https://app.example/balances?group=group-a>)'
 			].join('\n')
 		);
 

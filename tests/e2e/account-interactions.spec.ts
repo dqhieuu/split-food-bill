@@ -467,9 +467,7 @@ for (const width of [1280, 390]) {
 			).toBeVisible();
 		});
 
-		test('Discord REPL simulates QR payment interactions and raw payloads only while QA view is enabled', async ({
-			page
-		}) => {
+		test('Discord REPL simulates QR payment interactions only while QA view is enabled', async ({ page }) => {
 			const requests: unknown[] = [];
 			const { image } = await openFixture(page, '/members');
 			const qrImage = `data:image/png;base64,${image.toString('base64')}`;
@@ -677,23 +675,6 @@ for (const width of [1280, 390]) {
 			await expect(attachment).toHaveAttribute('src', qrImage);
 			await expect(confirm).toBeVisible();
 			await expect(confirm).toBeEnabled();
-
-			await repl.getByRole('button', { name: 'Payload JSON', exact: true }).click();
-			await expect(repl.locator('.cm-content')).toContainText('balance');
-			await repl.getByLabel('Mẫu tương tác').selectOption('select');
-			await repl.getByRole('button', { name: 'Chạy', exact: true }).click();
-			await expect.poll(() => requests.length).toBe(5);
-			expect(requests[4]).toMatchObject({
-				type: 3,
-				user: { id: '100000000000000001' },
-				data: {
-					component_type: 3,
-					custom_id: 'balance:group:100000000000000001',
-					values: ['local']
-				}
-			});
-			await expect(repl.locator('.discord-repl-status')).toHaveText('HTTP 200');
-			await expect(repl.locator('.discord-repl-entry')).toContainText('Nhóm: Nhóm mẫu');
 
 			const testView = page.getByRole('switch', { name: 'Giao diện QA' });
 			if (width < 768) await page.getByRole('button', { name: 'Mở trình đơn', exact: true }).click();
@@ -2540,10 +2521,9 @@ for (const width of [1280, 390]) {
 			await expect(confirmation).toContainText('Thảo Linh thanh toán');
 			await confirmation.getByRole('button', { name: 'Xem trước Discord', exact: true }).click();
 			const preview = page.getByRole('dialog', { name: 'Xem trước Discord', exact: true });
-			await expect(preview.getByRole('link', { name: 'Mở mã QR', exact: true })).toHaveAttribute(
-				'href',
-				/to=linh$/
-			);
+			const appLink = preview.getByRole('link', { name: 'Mở ứng dụng', exact: true });
+			await expect(appLink).toHaveAttribute('href', /\/balances\?group=local$/);
+			await expect(appLink).not.toHaveAttribute('href', /to=/);
 			await page.keyboard.press('Escape');
 			await confirmation.getByRole('button', { name: 'Xác nhận', exact: true }).click();
 			await expect(page).toHaveURL(/\/activity$/);
@@ -2842,7 +2822,7 @@ for (const width of [1280, 390]) {
 			const preview = page.getByRole('dialog', { name: 'Xem trước Discord', exact: true });
 			await expect(preview).toContainText('Đã thanh toán: 55.000 ₫');
 			await expect(preview).not.toContainText('Bạn phải trả');
-			await expect(preview).not.toContainText('Mở mã QR');
+			await expect(preview).not.toContainText('Mở ứng dụng');
 			await page.keyboard.press('Escape');
 			await confirmation.getByRole('button', { name: 'Xác nhận', exact: true }).click();
 			await expect(page).toHaveURL(/\/activity$/);
