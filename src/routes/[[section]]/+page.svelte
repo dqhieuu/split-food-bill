@@ -126,16 +126,32 @@
 		attachCapturedPhoto: (file: File) => Promise<void>;
 		isProcessingImage: () => boolean;
 	}>();
-	const navigation = [
-		{ path: '/overview', label: 'Tổng quan', icon: LayoutDashboard },
-		{ path: '/new-bill', label: 'Tạo hoá đơn', icon: Plus },
-		{ path: '/balances', label: 'Tài khoản của bạn', icon: Wallet },
-		{ path: '/matrix', label: 'Ma trận nợ nần', icon: Users },
-		{ path: '/leaderboard', label: 'Bảng xếp hạng', icon: Crown },
-		{ path: '/activity', label: 'Ledger', icon: ReceiptText },
-		{ path: '/members', label: 'Thành viên & quản lý', icon: Users },
-		{ path: '/groups', label: 'Nhóm', icon: Users }
+	const navigationSections = [
+		{
+			label: 'Chức năng chính',
+			items: [
+				{ path: '/new-bill', label: 'Tạo hoá đơn', icon: Plus },
+				{ path: '/balances', label: 'Tài khoản của bạn', icon: Wallet }
+			]
+		},
+		{
+			label: 'Thống kê nhóm',
+			items: [
+				{ path: '/overview', label: 'Tổng quan', icon: LayoutDashboard },
+				{ path: '/matrix', label: 'Ma trận nợ nần', icon: Users },
+				{ path: '/leaderboard', label: 'Bảng xếp hạng', icon: Crown }
+			]
+		},
+		{
+			label: 'Quản lý',
+			items: [
+				{ path: '/activity', label: 'Ledger', icon: ReceiptText },
+				{ path: '/members', label: 'Thành viên & quản lý', icon: Users },
+				{ path: '/groups', label: 'Nhóm', icon: Users }
+			]
+		}
 	];
+	const navigation = navigationSections.flatMap(({ items }) => items);
 	const bottomNavigation = [
 		{ path: '/balances', lines: ['Tài khoản', 'của bạn'] },
 		{ path: '/new-bill', lines: ['Tạo', 'hoá đơn'] },
@@ -349,16 +365,22 @@
 				</select>
 			</div>
 			<nav aria-label="Điều hướng chính">
-				{#each navigation as item}
-					<a
-						href={item.path}
-						class:active={section === item.path}
-						aria-current={section === item.path ? 'page' : undefined}
-						onclick={() => (mobileMenu = false)}
-						><item.icon size={19} /><span>{item.label}</span>{#if item.path === '/activity' && appState}<span
-								class="nav-count">{appState.ledger.length}</span
-							>{/if}</a
-					>
+				{#each navigationSections as group}
+					<div class="nav-group">
+						<span class="nav-group-label">{group.label}</span>
+						{#each group.items as item}
+							<a
+								href={item.path}
+								class:active={section === item.path}
+								aria-current={section === item.path ? 'page' : undefined}
+								onclick={() => (mobileMenu = false)}
+								><item.icon size={19} /><span>{item.label}</span
+								>{#if item.path === '/activity' && appState}<span class="nav-count"
+										>{appState.ledger.length}</span
+									>{/if}</a
+							>
+						{/each}
+					</div>
 				{/each}
 			</nav>
 			<div class="sidebar-bottom">
