@@ -531,7 +531,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(qrResponse.status).toBe(200);
 		const qr = await multipartInteraction(qrResponse);
 		expect(qr.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
-		expect(qr.payload.data.content).toContain('Chưa chuyển khoản? Đừng bấm nút bên dưới.');
+		expect(qr.payload.data.content).toBe('');
 		expect(qr.payload.data.embeds).toHaveLength(2);
 		expect(qr.payload.data.embeds[1]).toMatchObject({
 			title: 'Thanh toán QR · D',
@@ -593,9 +593,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 			};
 		};
 		expect(reviewBody.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
-		expect(reviewBody.data.content).toContain(
-			'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
-		);
+		expect(reviewBody.data.content).toBe('');
 		expect(reviewBody.data.attachments).toEqual([]);
 		expect(reviewBody.data.embeds[0].title).toBe('Xác nhận thanh toán · D');
 		expect(reviewBody.data.embeds[0].description).toContain(
@@ -826,7 +824,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		);
 		const qr = await multipartInteraction(qrResponse);
 		expect(qr.payload.type).toBe(InteractionResponseType.UPDATE_MESSAGE);
-		expect(qr.payload.data.content).toContain('Chưa chuyển khoản? Đừng bấm nút bên dưới.');
+		expect(qr.payload.data.content).toBe('');
 		expect(qr.payload.data.embeds).toHaveLength(2);
 		expect(qr.payload.data.embeds[1].title).toBe('Thanh toán QR · A');
 		expect(qr.payload.data.embeds[1].description).toBe('Quét mã VietQR để chuyển **45.000 ₫** cho **A**.');
@@ -858,9 +856,7 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 				components: { components: { label: string; custom_id: string }[] }[];
 			};
 		};
-		expect(reviewBody.data.content).toContain(
-			'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
-		);
+		expect(reviewBody.data.content).toBe('');
 		expect(reviewBody.data.embeds[0].title).toBe('Xác nhận thanh toán · A');
 		expect(reviewBody.data.embeds[0].description).not.toContain('Trước khi ghi nhận');
 		expect(reviewBody.data.embeds[0].description).not.toContain('Sau khi ghi nhận');

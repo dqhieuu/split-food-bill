@@ -540,8 +540,7 @@ for (const width of [1280, 390]) {
 							type: 7,
 							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
 							data: {
-								content:
-									'⚠️ **Chưa chuyển khoản? Đừng bấm nút bên dưới.** Bạn sẽ có một bước xem lại trước khi ghi sổ nợ; bot không kiểm tra giao dịch ngân hàng.',
+								content: '',
 								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
 								components: [
 									{
@@ -579,8 +578,7 @@ for (const width of [1280, 390]) {
 						json: {
 							type: 7,
 							data: {
-								content:
-									'⚠️ **Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.** Bot không kiểm tra giao dịch ngân hàng.',
+								content: '',
 								attachments: [],
 								components: [
 									{
@@ -652,8 +650,7 @@ for (const width of [1280, 390]) {
 							type: 7,
 							files: [{ name: 'vietqr.png', type: 'image/png', data: qrImage }],
 							data: {
-								content:
-									'⚠️ **Chưa chuyển khoản? Đừng bấm nút bên dưới.** Bạn sẽ có một bước xem lại trước khi ghi sổ nợ; bot không kiểm tra giao dịch ngân hàng.',
+								content: '',
 								attachments: [{ id: 0, filename: 'vietqr.png', description: 'Mã VietQR thanh toán' }],
 								components: [
 									{
@@ -730,9 +727,6 @@ for (const width of [1280, 390]) {
 			await expect(attachment).toBeVisible();
 			await expect(attachment).toHaveAttribute('src', qrImage);
 			await expect(attachment).toHaveJSProperty('naturalWidth', 1200);
-			await expect(repl.locator('.discord-sim-chat')).toContainText(
-				'Chưa chuyển khoản? Đừng bấm nút bên dưới.'
-			);
 			const review = repl.getByRole('button', {
 				name: 'Tôi đã chuyển 20.000 ₫ cho Hoàng Nam',
 				exact: true
@@ -748,9 +742,6 @@ for (const width of [1280, 390]) {
 					custom_id: 'balance:review:test-payment'
 				}
 			});
-			await expect(repl.locator('.discord-sim-chat')).toContainText(
-				'Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.'
-			);
 			await expect(repl.getByRole('button', { name: 'Hủy', exact: true })).toBeVisible();
 			const confirm = repl.getByRole('button', { name: 'Đúng, ghi nhận', exact: true });
 			await expect(confirm).toBeVisible();

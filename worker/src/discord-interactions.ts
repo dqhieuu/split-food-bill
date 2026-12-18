@@ -297,8 +297,7 @@ async function buildQrScreenResult(
 		env.FRONTEND_ORIGIN
 	);
 	const result = updateMessage({
-		content:
-			'⚠️ **Chưa chuyển khoản? Đừng bấm nút bên dưới.** Bạn sẽ có một bước xem lại trước khi ghi sổ nợ; bot không kiểm tra giao dịch ngân hàng.',
+		content: '',
 		embeds: [
 			...debtMessage.embeds,
 			{
@@ -559,8 +558,7 @@ async function handleReviewPayment(
 	);
 	const { data, recipient } = await loadPendingForUpdate(store, pending, uid);
 	return updateMessage({
-		content:
-			'⚠️ **Chỉ bấm Đúng, ghi nhận nếu ứng dụng ngân hàng đã báo chuyển tiền thành công.** Bot không kiểm tra giao dịch ngân hàng.',
+		content: '',
 		embeds: [
 			{
 				title: `Xác nhận thanh toán · ${optionLabel(recipient.name, recipient.id)}`,
