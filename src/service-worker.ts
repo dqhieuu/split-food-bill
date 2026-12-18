@@ -16,7 +16,9 @@ const COURT_ASSETS = [...IMMUTABLE].filter((path) => path.startsWith(scoped('mod
 const PRECACHE = [...IMMUTABLE].filter((path) => !path.startsWith(scoped('models/court/')));
 
 sw.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...PRECACHE, SHELL])));
+	event.waitUntil(
+		Promise.all([caches.open(CACHE).then((cache) => cache.addAll([...PRECACHE, SHELL])), sw.skipWaiting()])
+	);
 });
 
 // Warm the optional court only after a model has loaded. This also covers the
@@ -38,9 +40,12 @@ async function cacheFirst(request: Request) {
 
 sw.addEventListener('activate', (event) => {
 	event.waitUntil(
-		caches
-			.keys()
-			.then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+		Promise.all([
+			caches
+				.keys()
+				.then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))),
+			sw.clients.claim()
+		])
 	);
 });
 
