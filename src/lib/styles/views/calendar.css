@@ -62,7 +62,7 @@
 	padding: calc(var(--spacing) * 0.5) var(--spacing);
 	border-radius: 8px;
 	background: var(--md-sys-color-secondary-container);
-	font-size: var(--md-sys-typescale-label-large-size);
+	font-size: var(--md-sys-typescale-label-medium-size);
 }
 
 .cal-filter > span {
@@ -82,7 +82,7 @@
 	border-radius: 5px;
 	background: none;
 	color: var(--md-sys-color-on-surface-variant);
-	font-size: var(--md-sys-typescale-label-large-size);
+	font-size: var(--md-sys-typescale-label-medium-size);
 	font-weight: 500;
 	white-space: nowrap;
 }

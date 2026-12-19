@@ -349,6 +349,8 @@
 				<strong class="workspace-label" aria-hidden="true">{group?.name || 'Chọn nhóm'}</strong>
 				<ChevronDown size={17} aria-hidden="true" />
 				<select
+					id="current-group"
+					name="current-group"
 					aria-label="Nhóm hiện tại"
 					value={selectedGroupId}
 					disabled={busy || !sessionData?.groups.length}
