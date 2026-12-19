@@ -208,4 +208,17 @@ export class Discord {
 		await this.api(`/channels/${channel.id}/messages`, { method: 'POST', body });
 		return { status: 'sent' as const };
 	}
+	async registerCommands(commands: readonly unknown[], guildId?: string) {
+		if (isLocal(this.env)) return { status: 'simulated' as const, commands: [] as unknown[] };
+		if (!this.env.DISCORD_CLIENT_ID)
+			throw new DomainError('Thiếu DISCORD_CLIENT_ID để đăng ký lệnh slash.', 503);
+		const path = guildId
+			? `/applications/${this.env.DISCORD_CLIENT_ID}/guilds/${guildId}/commands`
+			: `/applications/${this.env.DISCORD_CLIENT_ID}/commands`;
+		const registered = await this.api<unknown[]>(path, {
+			method: 'PUT',
+			body: JSON.stringify(commands)
+		});
+		return { status: 'registered' as const, commands: registered };
+	}
 }

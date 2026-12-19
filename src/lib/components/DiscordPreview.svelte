@@ -4,9 +4,20 @@
 	let {
 		message,
 		groupId = '',
-		imageId = ''
-	}: { message: DiscordMessage; groupId?: string; imageId?: string } = $props();
+		imageId = '',
+		showAuthor = true,
+		attachments = []
+	}: {
+		message: DiscordMessage;
+		groupId?: string;
+		imageId?: string;
+		showAuthor?: boolean;
+		attachments?: { name: string; data: string }[];
+	} = $props();
 	type Part = { kind: 'text' | 'strong' | 'link'; text: string; href?: string };
+	function attachmentData(url: string) {
+		return attachments.find((file) => url === `attachment://${file.name}`)?.data ?? '';
+	}
 	function parts(value: string): Part[] {
 		const result: Part[] = [];
 		const pattern = /\\(.)|\*\*(.*?)\*\*|\[([^\]]+)\]\(<(https?:\/\/[^>]+)>\)/g;
@@ -24,11 +35,18 @@
 </script>
 
 <div class="discord-preview" aria-label="Xem trước tin nhắn Discord">
-	<div class="discord-preview-author"><span>CTA</span><strong>Chia tiền ăn</strong><small>APP</small></div>
+	{#if showAuthor}
+		<div class="discord-preview-author"><span>CTA</span><strong>Chia tiền ăn</strong><small>APP</small></div>
+	{/if}
 	<div class="discord-preview-embeds">
 		{#each message.embeds as embed}<section class="discord-preview-embed">
 				{#if embed.title}<h3>{embed.title}</h3>{/if}
 				{#if embed.image && imageId}<BillImage {groupId} {imageId} />{/if}
+				{#if embed.image && !imageId}{@const attachment = attachmentData(embed.image.url)}{#if attachment}<img
+							class="discord-preview-attachment"
+							src={attachment}
+							alt="Mã VietQR thanh toán"
+						/>{/if}{/if}
 				{#if embed.description}{#each embed.description.split('\n') as line}
 						{#if !line}<div class="discord-preview-space"></div>{:else}<p>
 								{#each parts(line) as part}{#if part.kind === 'strong'}<strong>{part.text}</strong

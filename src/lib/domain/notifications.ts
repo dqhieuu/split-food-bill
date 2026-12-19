@@ -1,5 +1,5 @@
-import type { Bill, Group } from './types';
-import { billDateLabel, currency } from './ledger';
+import type { Bill, Group, LedgerEntry, Member } from './types';
+import { billDateLabel, currency, pairBalance } from './ledger';
 
 export type DiscordEmbed = {
 	title?: string;
@@ -28,7 +28,6 @@ export function billNotificationMessage(
 	if (!line) throw new Error('Notification recipient is not a bill participant.');
 	const paymentUrl = new URL('/balances', origin);
 	paymentUrl.searchParams.set('group', group.id);
-	paymentUrl.searchParams.set('to', bill.organizer);
 	const billUrl = new URL('/activity', origin);
 	billUrl.searchParams.set('group', group.id);
 	billUrl.searchParams.set('bill', bill.id);
@@ -43,7 +42,7 @@ export function billNotificationMessage(
 	const ending = `${others.length ? `\n\n**Tổng cộng: ${currency(bill.total)}**` : ''}${
 		bill.alreadyPaid
 			? `\n\n**Trạng thái:** Mọi người đã thanh toán đầy đủ.\n\n[Xem hóa đơn](<${billUrl.href}>)`
-			: `\n\n**Link trả tiền:** [Mở mã QR](<${paymentUrl.href}>)`
+			: `\n\n[Link trả tiền](<${paymentUrl.href}>)`
 	}`;
 	const rows: string[] = [];
 	for (const other of others) {
@@ -66,4 +65,104 @@ export function billNotificationMessage(
 				]
 			: [{ title, color, description }]
 	};
+}
+
+/** Builds a single-embed personal debt book for a group member. */
+export function memberBalanceMessage(
+	members: Pick<Member, 'id' | 'name'>[],
+	ledger: LedgerEntry[],
+	group: Pick<Group, 'id' | 'name'>,
+	memberId: string,
+	origin: string
+): DiscordMessage {
+	const names = new Map(members.map((member) => [member.id, member.name]));
+	const counterpartyIds = new Set(members.map((member) => member.id));
+	for (const entry of ledger) {
+		if (entry.from === memberId) counterpartyIds.add(entry.to);
+		else if (entry.to === memberId) counterpartyIds.add(entry.from);
+	}
+	counterpartyIds.delete(memberId);
+
+	const owedByOthers: { id: string; name: string; amount: number }[] = [];
+	const owesOthers: { id: string; name: string; amount: number }[] = [];
+	for (const id of counterpartyIds) {
+		const balance = pairBalance(ledger, memberId, id);
+		if (!balance) continue;
+		const name = names.get(id) ?? id;
+		if (balance < 0) owedByOthers.push({ id, name, amount: -balance });
+		else owesOthers.push({ id, name, amount: balance });
+	}
+	const byAmountDesc = (a: { name: string; amount: number }, b: { name: string; amount: number }) =>
+		b.amount - a.amount || a.name.localeCompare(b.name, 'vi');
+	owedByOthers.sort(byAmountDesc);
+	owesOthers.sort(byAmountDesc);
+	const owedTotal = owedByOthers.reduce((sum, item) => sum + item.amount, 0);
+	const owingTotal = owesOthers.reduce((sum, item) => sum + item.amount, 0);
+	const net = owedTotal - owingTotal;
+
+	const paymentUrl = new URL('/balances', origin);
+	paymentUrl.searchParams.set('group', group.id);
+
+	const owedRows = owedByOthers.map(
+		(item) => `- ${text(item.name, 60)} đang nợ bạn ${currency(item.amount)}`
+	);
+	const owingRows = owesOthers.map(
+		(item) => `- Bạn phải trả ${text(item.name, 60)} ${currency(item.amount)}`
+	);
+	const renderSection = (heading: string, rows: string[], count: number, total: number) => {
+		const lines = [heading];
+		if (!rows.length) lines.push('Không có.');
+		else {
+			lines.push(...rows.slice(0, count));
+			const remaining = rows.length - count;
+			if (remaining > 0) lines.push(`- … và ${remaining} người khác ([xem chi tiết](<${paymentUrl.href}>)).`);
+			lines.push(`**Tổng cộng:** ${currency(total)}`);
+		}
+		return lines.join('\n');
+	};
+	const render = (owedCount: number, owingCount: number) => {
+		const sections = [
+			renderSection('**Những người đang nợ bạn:**', owedRows, owedCount, owedTotal),
+			renderSection('**Những người bạn đang nợ:**', owingRows, owingCount, owingTotal)
+		];
+		if (owedByOthers.length && owesOthers.length) sections.push(`**Tổng công nợ:** ${currency(net)}`);
+		sections.push(`[Link trả tiền](<${paymentUrl.href}>)`);
+		return sections.join('\n\n');
+	};
+
+	let owedCount = owedRows.length;
+	let owingCount = owingRows.length;
+	while (render(owedCount, owingCount).length > 4096 && (owedCount > 0 || owingCount > 0)) {
+		if (owedCount >= owingCount && owedCount > 0) owedCount--;
+		else owingCount--;
+	}
+
+	const title = `Nhóm: ${group.name.replace(/\s+/g, ' ').trim().slice(0, 100)}`;
+	const color = 0x315e47;
+	return {
+		embeds: [{ title, color, description: render(owedCount, owingCount) }]
+	};
+}
+
+/** Returns the payment link for a member's debt book, and whether they currently owe anyone. */
+export function memberBalancePaymentLink(
+	members: Pick<Member, 'id' | 'name'>[],
+	ledger: LedgerEntry[],
+	group: Pick<Group, 'id'>,
+	memberId: string,
+	origin: string
+): { url: URL; owes: boolean } {
+	const counterpartyIds = new Set(members.map((member) => member.id));
+	for (const entry of ledger) {
+		if (entry.from === memberId) counterpartyIds.add(entry.to);
+		else if (entry.to === memberId) counterpartyIds.add(entry.from);
+	}
+	counterpartyIds.delete(memberId);
+	const creditors: string[] = [];
+	for (const id of counterpartyIds) {
+		if (pairBalance(ledger, memberId, id) > 0) creditors.push(id);
+	}
+	const url = new URL('/balances', origin);
+	url.searchParams.set('group', group.id);
+	return { url, owes: creditors.length > 0 };
 }

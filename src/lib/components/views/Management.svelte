@@ -11,17 +11,27 @@
 	import { currency, dateTimeLabel, localDate } from '$lib/domain/ledger';
 	import { bankNames } from '$lib/domain/qr';
 	import { parseLedgerImport, summarizeImport, type ImportedEntry } from '$lib/domain/import';
+	import { preferences } from '$lib/client/preferences.svelte';
 	let {
 		appState,
 		actor,
 		run,
-		busy
+		busy,
+		groupId = ''
 	}: {
 		appState: AppState;
 		actor: string;
 		run: RunCommand;
 		busy: boolean;
+		groupId?: string;
 	} = $props();
+	let ReplView = $state<any>(null);
+	$effect(() => {
+		if (!preferences.testView || ReplView) return;
+		void import('../DiscordRepl.svelte').then((module) => {
+			ReplView = module.default;
+		});
+	});
 	let tab = $state('members');
 	let search = $state('');
 	let memberOpen = $state(false);
@@ -244,6 +254,7 @@
 				Các thay đổi tiếp theo sẽ được ghi lại tại đây.
 			</div>{/if}{/if}
 </section>
+{#if preferences.testView && ReplView}<ReplView {appState} {actor} {groupId} />{/if}
 <MemberProfileDialog
 	bind:open={memberOpen}
 	member={selectedMember}

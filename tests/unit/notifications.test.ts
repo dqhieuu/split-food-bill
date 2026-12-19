@@ -87,7 +87,8 @@ describe('bill Discord notifications', () => {
 		expect(embed.description).toContain('**Người khác:**\n- Thảo Linh trả 45.000 ₫ cho Cơm');
 		expect(embed.description).not.toContain('Minh An trả');
 		expect(embed.description).toContain('**Tổng cộng: 100.000 ₫**');
-		expect(embed.description).toContain('/balances?group=local&to=' + LINH);
+		expect(embed.description).toContain('[Link trả tiền](<http://127.0.0.1:5173/balances?group=local>)');
+		expect(embed.description).not.toContain('&to=');
 		expect(() =>
 			billNotificationMessage(bill, { id: 'local', name: 'Lunch' }, 'outsider', env.FRONTEND_ORIGIN)
 		).toThrow();
@@ -99,8 +100,10 @@ describe('bill Discord notifications', () => {
 		expect(description).not.toContain('Người khác');
 		expect(description).not.toContain('Không có.');
 		expect(description).not.toContain('Tổng cộng');
-		expect(description).toContain('**Bạn phải trả: 55.000 ₫** cho Phở\n\n**Link trả tiền:**');
-		expect(description).toContain('/balances?group=local&to=' + LINH);
+		expect(description).toContain('**Bạn phải trả: 55.000 ₫** cho Phở\n\n[Link trả tiền]');
+		expect(description).not.toContain('**Link trả tiền:**');
+		expect(description).toContain('[Link trả tiền](<http://127.0.0.1:5173/balances?group=local>)');
+		expect(description).not.toContain('&to=');
 	});
 	it('sends an already-paid receipt without requesting another payment or linking to a QR', () => {
 		const message = billNotificationMessage(
@@ -154,7 +157,7 @@ describe('bill Discord notifications', () => {
 		expect(embed.title!.length).toBeLessThanOrEqual(256);
 		expect(embed.description!.length).toBeLessThanOrEqual(4096);
 		expect(embed.description).toContain('**Tổng cộng: 100.000 ₫**');
-		expect(embed.description).toContain('**Link trả tiền:**');
+		expect(embed.description).toContain('[Link trả tiền]');
 		expect(embed.description).toContain('người khác ([xem hóa đơn]');
 		expect(embed.description).toContain('\\*');
 	});
