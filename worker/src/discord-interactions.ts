@@ -152,6 +152,19 @@ function updateMessage(data: {
 	};
 }
 
+function initialEphemeralMessage(result: DiscordInteractionResult): DiscordInteractionResult {
+	return {
+		...result,
+		body: {
+			type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+			data: {
+				...(result.body.data ?? {}),
+				flags: MessageFlags.EPHEMERAL
+			}
+		}
+	};
+}
+
 function actorDiscordId(interaction: DiscordInteraction): string | null {
 	const id = interaction.member?.user?.id ?? interaction.user?.id;
 	return typeof id === 'string' && DISCORD_SNOWFLAKE.test(id) ? id : null;
@@ -670,10 +683,18 @@ async function processDiscordInteractionPayload(
 		const discordUserId = actorDiscordId(interaction);
 		if (!discordUserId) return ephemeralMessage('Không xác định được ID tài khoản Discord của bạn.');
 
-		const groups = (await activeGroupsForUser(store, userId(discordUserId))).sort((a, b) =>
-			a.name.localeCompare(b.name, 'vi')
-		);
+		const uid = userId(discordUserId);
+		const groups = (await activeGroupsForUser(store, uid)).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 		if (!groups.length) return ephemeralMessage('Bạn đang không ở trong nhóm ăn uống nào.');
+		if (groups.length === 1) {
+			try {
+				const data = await loadBalanceData(store, groups[0].id, uid);
+				return initialEphemeralMessage(await createBalanceContinuation(store, env, data));
+			} catch (error) {
+				if (error instanceof DomainError) return ephemeralMessage(error.message);
+				throw error;
+			}
+		}
 
 		return {
 			body: {

@@ -718,6 +718,46 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		).toHaveLength(1);
 	});
 
+	it('skips the group picker when the member has exactly one active group', async () => {
+		const records = fixtureRecords();
+		records.delete('groups/group-b');
+		vi.mocked(createStore).mockReturnValue(memoryStore(records));
+
+		const response = await worker.fetch(
+			await signedInteractionRequest({
+				type: InteractionType.APPLICATION_COMMAND,
+				member: { user: { id: USER_DISCORD_ID } },
+				data: { name: 'balance' }
+			}),
+			makeEnv()
+		);
+		const body = (await response.json()) as {
+			type: number;
+			data: {
+				content: string;
+				flags: number;
+				embeds: { title: string; description: string }[];
+				components: {
+					components: {
+						type: number;
+						custom_id: string;
+						options: { label: string; value: string }[];
+					}[];
+				}[];
+			};
+		};
+		expect(body.type).toBe(InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE);
+		expect(body.data.flags).toBe(MessageFlags.EPHEMERAL);
+		expect(body.data.content).toBe('');
+		expect(body.data.embeds).toHaveLength(1);
+		expect(body.data.embeds[0].title).toBe('Nhóm: Group A');
+		expect(body.data.components).toHaveLength(1);
+		const select = body.data.components[0].components[0];
+		expect(select.type).toBe(ComponentType.STRING_SELECT);
+		expect(select.custom_id).toMatch(new RegExp(`^${BALANCE_QR_SELECT_PREFIX}`));
+		expect(select.options.map((option) => option.value)).toEqual([D, E]);
+	});
+
 	it('works when invoked in a DM (using interaction.user instead of interaction.member)', async () => {
 		const store = memoryStore(fixtureRecords());
 		vi.mocked(createStore).mockReturnValue(store);
