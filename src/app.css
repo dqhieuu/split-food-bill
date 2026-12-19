@@ -1059,9 +1059,11 @@ footer {
 	color: light-dark(#6e7865, #a3ab9c);
 }
 .segmented-control button.active {
-	background: light-dark(#fffefa, #1c211d);
-	color: light-dark(#536c44, #99b589);
-	box-shadow: 0 1px 3px light-dark(#20351b0c, #00000016);
+	background: light-dark(#fffefa, #343d30);
+	color: light-dark(#536c44, #b9d8ab);
+	box-shadow:
+		0 1px 3px light-dark(#20351b0c, #00000040),
+		inset 0 0 0 1px light-dark(transparent, #4a5843);
 	font-weight: 600;
 }
 .unit-control {
@@ -1070,9 +1072,6 @@ footer {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-}
-.unit-control .segmented-control button {
-	font-size: 13px;
 }
 .total-entry {
 	max-width: 340px;
@@ -3685,9 +3684,11 @@ select[aria-invalid='true'] {
 	color: var(--foreground);
 }
 .cal-filter button.active {
-	background: light-dark(#fffefa, #1c211d);
+	background: light-dark(#fffefa, #343d30);
 	color: var(--foreground);
-	box-shadow: 0 1px 3px light-dark(#20351b0c, #00000016);
+	box-shadow:
+		0 1px 3px light-dark(#20351b0c, #00000040),
+		inset 0 0 0 1px light-dark(transparent, #4a5843);
 	font-weight: 600;
 }
 .cal-month {
