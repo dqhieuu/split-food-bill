@@ -1,0 +1,42 @@
+/* Keep switch states distinct from the surface and the thumb in both themes. */
+
+[data-slot='switch'] {
+	width: 44px;
+	height: 26px;
+	padding: calc(var(--spacing) * 0.5);
+	border: 1px solid var(--md-sys-color-outline);
+	background: var(--md-sys-color-surface-container-highest);
+	box-shadow: inset 0 1px 2px var(--app-shadow-soft);
+}
+
+[data-slot='switch'][data-state='checked'] {
+	background: var(--md-sys-color-primary);
+	border-color: var(--md-sys-color-primary);
+}
+
+[data-slot='switch-thumb'] {
+	width: 20px;
+	height: 20px;
+	background: var(--app-white);
+	box-shadow: 0 1px 3px var(--app-shadow-strong);
+	transform: translateX(0);
+}
+
+[data-slot='switch'][data-state='checked'] [data-slot='switch-thumb'] {
+	background: var(--md-sys-color-on-primary);
+	transform: translateX(18px);
+}
+
+[data-slot='switch'][data-size='sm'] {
+	width: 36px;
+	height: 22px;
+}
+
+[data-slot='switch'][data-size='sm'] [data-slot='switch-thumb'] {
+	width: 16px;
+	height: 16px;
+}
+
+[data-slot='switch'][data-size='sm'][data-state='checked'] [data-slot='switch-thumb'] {
+	transform: translateX(14px);
+}

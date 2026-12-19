@@ -1,0 +1,110 @@
+.overview-grid {
+	--overview-gap: calc(var(--spacing) * 5);
+	--overview-gap-half: 11px;
+	container-type: inline-size;
+	container-name: overview;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: var(--overview-gap);
+}
+
+.spending-panel {
+	display: flex;
+	flex: 1 1 calc(60% - var(--overview-gap-half));
+	flex-direction: column;
+	order: 1;
+	min-width: 0;
+	align-self: stretch;
+}
+
+.bar-chart {
+	position: relative;
+	container-type: inline-size;
+	margin: calc(var(--spacing) * 5) calc(var(--spacing) * 6) calc(var(--spacing) * 4) calc(var(--spacing) * 5);
+	height: 185px;
+	display: flex;
+}
+
+.chart-grid-lines {
+	width: 55px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding-bottom: calc(var(--spacing) * 6);
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.chart-grid-lines span {
+	position: relative;
+	white-space: nowrap;
+}
+
+.chart-grid-lines span:after {
+	content: '';
+	position: absolute;
+	left: 56px;
+	top: 6px;
+	width: calc(100cqw - 56px);
+	border-top: 1px dashed var(--md-sys-color-outline-variant);
+}
+
+.chart-columns {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	flex: 1;
+	gap: calc(var(--spacing) * 4);
+	position: relative;
+}
+
+.chart-column {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 0;
+}
+
+.bar-track {
+	height: 157px;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	width: 100%;
+}
+
+.bar {
+	background: var(--md-sys-color-surface-container-highest);
+	min-width: 12px;
+	max-width: 44px;
+	width: 80%;
+	border-radius: 5px 5px 2px 2px;
+	position: relative;
+	transition: height 0.3s;
+}
+
+.bar.today {
+	background: var(--md-sys-color-primary);
+}
+
+.bar:hover {
+	background: var(--md-sys-color-primary-container);
+}
+
+button.chart-column:is(:hover, :focus-visible) .bar {
+	background: var(--md-sys-color-primary-container);
+}
+
+.chart-column > span {
+	height: 28px;
+	padding-top: calc(var(--spacing) * 2.5);
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+	white-space: nowrap;
+}
+
+.chart-column > span.today-label {
+	color: var(--md-sys-color-primary);
+	font-weight: 600;
+}

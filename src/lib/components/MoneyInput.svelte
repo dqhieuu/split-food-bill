@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { Input } from '$lib/components/ui/input';
-	import {
-		hasMoneyFormula,
-		moneyExpressionChars,
-		parseMoneyExpression
-	} from '$lib/client/money-expression';
+	import { hasMoneyFormula, moneyExpressionChars, parseMoneyExpression } from '$lib/client/money-expression';
 	let {
 		value = $bindable(),
 		unit,
@@ -80,6 +76,6 @@
 		onpaste={validatePaste}
 	/>
 	{#if !hideSuffix}<span class="money-suffix" aria-hidden="true"
-			><span class="money-mirror">{inputText || placeholder}</span><span>{' ' + suffixText}</span></span
+			><span class="money-mirror">{inputText || placeholder}</span><span>{suffixText}</span></span
 		>{/if}
 </div>

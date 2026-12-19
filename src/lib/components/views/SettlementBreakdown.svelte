@@ -321,7 +321,7 @@
 
 <style>
 	.cash-flow {
-		margin-bottom: 16px;
+		margin-bottom: calc(var(--spacing) * 4);
 	}
 	.flow-header {
 		position: relative;
@@ -329,8 +329,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px 12px;
-		padding: 16px;
+		gap: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+		padding: calc(var(--spacing) * 4);
 	}
 	.flow-header.expanded {
 		padding-bottom: 0;
@@ -338,7 +338,7 @@
 	.flow-toggle {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: calc(var(--spacing) * 2);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -357,20 +357,20 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 4px;
+		gap: var(--spacing);
 		border-radius: 6px;
-		padding: 2px 4px;
+		padding: calc(var(--spacing) * 0.5) var(--spacing);
 		line-height: 1.25;
 	}
 	.flow-picker :global(.flow-date:hover) {
 		background: var(--muted);
 	}
 	.flow-content {
-		padding: 0 16px 16px;
+		padding: 0 calc(var(--spacing) * 4) calc(var(--spacing) * 4);
 	}
 	.flow-content > p {
-		margin-top: 6px;
-		font-size: 14px;
+		margin-top: calc(var(--spacing) * 1.5);
+		font-size: var(--md-sys-typescale-label-large-size);
 	}
 	.flow-previous {
 		color: light-dark(#6e7865, #a3ab9c);
@@ -380,10 +380,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 2px 10px;
+		gap: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2.5);
 	}
 	.flow-totals {
-		font-size: 13px;
+		font-size: var(--md-sys-typescale-label-large-size);
 		font-variant-numeric: tabular-nums;
 	}
 	.flow-totals > span {
@@ -393,17 +393,17 @@
 		.flow-comparison {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			column-gap: 24px;
+			column-gap: calc(var(--spacing) * 6);
 		}
 	}
 	.cash-flow h3 {
-		margin-top: 12px;
+		margin-top: calc(var(--spacing) * 3);
 	}
 	.flow-route {
-		margin-top: 10px;
+		margin-top: calc(var(--spacing) * 2.5);
 	}
 	.flow-route > .counterpart-history-entry {
-		margin-inline: 12px;
+		margin-inline: calc(var(--spacing) * 3);
 	}
 	.flow-route h4 {
 		font-weight: 650;
@@ -417,7 +417,7 @@
 		inset: 0;
 	}
 	.flow-bill {
-		font-size: 14px;
+		font-size: var(--md-sys-typescale-label-large-size);
 		text-align: left;
 		font-weight: 600;
 		overflow-wrap: anywhere;

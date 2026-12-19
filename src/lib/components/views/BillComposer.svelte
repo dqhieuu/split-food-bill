@@ -135,7 +135,13 @@
 		} catch {
 			/* A browser that blocks storage can still show the form. */
 		}
-		draft = restoreBillDraft(stored, draft, editor, people, pending ? null : page.url.searchParams.get('date'));
+		draft = restoreBillDraft(
+			stored,
+			draft,
+			editor,
+			people,
+			pending ? null : page.url.searchParams.get('date')
+		);
 		draftReady = true;
 	});
 	$effect(() => {

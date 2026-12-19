@@ -1,0 +1,194 @@
+.data-action-card {
+	padding: calc(var(--spacing) * 6);
+	background: var(--md-sys-color-surface-bright);
+	border: 1px solid var(--md-sys-color-outline-variant);
+	border-radius: 10px;
+}
+
+.data-action-card > svg {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.data-action-card h2 {
+	margin: calc(var(--spacing) * 3.5) 0 calc(var(--spacing) * 2.5);
+	font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.data-action-card p {
+	font-size: var(--md-sys-typescale-label-large-size);
+	line-height: 1.9;
+	color: var(--md-sys-color-on-surface-variant);
+	margin-bottom: calc(var(--spacing) * 5);
+}
+
+.import-summary {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: calc(var(--spacing) * 3);
+}
+
+.import-summary > div {
+	display: flex;
+	flex-direction: column;
+	padding: calc(var(--spacing) * 3.5);
+	border-radius: 8px;
+	background: var(--md-sys-color-primary-container);
+}
+
+.import-summary strong {
+	font-size: var(--md-sys-typescale-title-large-size);
+	color: var(--md-sys-color-on-primary-container);
+}
+
+.import-summary span {
+	font-size: var(--md-sys-typescale-label-large-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.loading-panel {
+	min-height: 65dvh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--spacing) * 5);
+	text-align: center;
+}
+
+.loading-panel h1 {
+	font-size: var(--md-sys-typescale-headline-small-size);
+}
+
+.loading-panel p {
+	font-size: var(--md-sys-typescale-label-large-size);
+	color: var(--md-sys-color-on-surface-variant);
+	max-width: 460px;
+}
+
+.spin {
+	animation: spin 1s linear infinite;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: calc(var(--spacing) * 16) calc(var(--spacing) * 6);
+	text-align: center;
+	gap: calc(var(--spacing) * 3);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty-state h3 {
+	font-size: var(--md-sys-typescale-body-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty-state p {
+	font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.inline-empty {
+	font-size: var(--md-sys-typescale-label-large-size);
+	line-height: 1.9;
+	color: var(--md-sys-color-on-surface-variant);
+	padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6);
+}
+
+.split-empty {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 3);
+	padding: calc(var(--spacing) * 4);
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--md-sys-color-surface-container-low);
+}
+
+.split-empty-icon {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	color: var(--md-sys-color-primary);
+	background: var(--md-sys-color-primary-container);
+}
+
+.split-empty strong {
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: 500;
+}
+
+.split-empty p {
+	margin-top: calc(var(--spacing) * 0.5);
+	font-size: var(--md-sys-typescale-label-large-size);
+	line-height: 1.5;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.toast {
+	position: fixed;
+	bottom: 25px;
+	left: calc(50% + 127px);
+	transform: translateX(-50%);
+	z-index: 100;
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 2.5);
+	padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 5);
+	background: var(--md-sys-color-primary-container);
+	border: 1px solid var(--md-sys-color-primary);
+	color: var(--md-sys-color-primary);
+	box-shadow: 0 8px 30px var(--app-shadow);
+	border-radius: 10px;
+	max-width: min(90vw, 600px);
+	font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.toast > button {
+	border: 0;
+	background: none;
+	margin-left: calc(var(--spacing) * 2.5);
+}
+
+.error-toast {
+	background: var(--md-sys-color-error-container);
+	border-color: var(--md-sys-color-outline);
+	color: var(--md-sys-color-error);
+}
+
+.mobile-toggle,
+.mobile-backdrop {
+	display: none;
+}
+
+.mobile-camera-bar,
+.mobile-bill-camera {
+	display: none;
+}
+
+.skip-link {
+	position: fixed;
+	top: 12px;
+	left: 12px;
+	max-width: calc(100vw - 24px);
+	transform: translateY(calc(-100% - 24px));
+	background: var(--md-sys-color-primary);
+	color: var(--md-sys-color-on-primary);
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+	z-index: 110;
+}
+
+.skip-link:focus-visible {
+	transform: translateY(0);
+}

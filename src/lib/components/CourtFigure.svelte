@@ -381,7 +381,7 @@
 	.fallback-face :global(.avatar) {
 		width: 100%;
 		height: 100%;
-		font-size: 10px;
+		font-size: var(--md-sys-typescale-label-small-size);
 	}
 	.court-figure:hover .figure-body {
 		filter: drop-shadow(0 6px 9px #e5b45b40);
@@ -395,22 +395,22 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4px;
+		gap: var(--spacing);
 		width: 100%;
-		margin-top: 7px;
+		margin-top: calc(var(--spacing) * 1.5);
 		text-shadow: 0 2px 5px #120d19;
 	}
 	.figure-caption small {
 		color: var(--trim);
-		font-size: 10px;
+		font-size: var(--md-sys-typescale-label-small-size);
 		letter-spacing: 0.04em;
 	}
 	.figure-caption strong {
 		display: flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--spacing);
 		max-width: 100%;
-		font-size: 12px;
+		font-size: var(--md-sys-typescale-label-small-size);
 		font-weight: 600;
 		overflow: hidden;
 		white-space: nowrap;
@@ -419,7 +419,7 @@
 		flex-shrink: 0;
 		width: 18px;
 		height: 18px;
-		font-size: 7px;
+		font-size: var(--md-sys-typescale-label-small-size);
 		border: 1px solid #d5b78566;
 	}
 	.figure-amount {
@@ -428,42 +428,42 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		color: #f5d69d;
-		font-size: 11px;
+		font-size: var(--md-sys-typescale-label-small-size);
 		font-variant-numeric: tabular-nums;
 	}
 	.enthroned .figure-caption strong {
-		font-size: 15px;
+		font-size: var(--md-sys-typescale-body-medium-size);
 	}
 	.enthroned .figure-caption small {
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
 	}
 	.enthroned .figure-amount {
-		font-size: 13px;
+		font-size: var(--md-sys-typescale-label-large-size);
 	}
 	.compact .figure-body {
 		width: 90px;
 		height: 135px;
 	}
 	.compact .figure-caption {
-		margin-top: 4px;
+		margin-top: var(--spacing);
 	}
 	.compact .figure-caption strong {
-		font-size: 10px;
+		font-size: var(--md-sys-typescale-label-small-size);
 	}
 	.compact .figure-caption small {
-		font-size: 9px;
+		font-size: var(--md-sys-typescale-label-small-size);
 	}
 	@media (min-width: 600px) {
 		.figure-caption strong {
-			font-size: 14px;
+			font-size: var(--md-sys-typescale-label-large-size);
 		}
 		.figure-caption small,
 		.figure-amount {
-			font-size: 12px;
+			font-size: var(--md-sys-typescale-label-small-size);
 		}
 		.compact .figure-caption strong {
-			font-size: 12px;
+			font-size: var(--md-sys-typescale-label-small-size);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

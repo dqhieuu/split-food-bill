@@ -618,11 +618,7 @@ function mergeCollection<T extends { id: string }>(current: T[], updates: T[] | 
 	return next;
 }
 
-export function applyGroupDelta(
-	state: AppState,
-	nextVersion: number,
-	changes: GroupDeltaChanges
-): AppState {
+export function applyGroupDelta(state: AppState, nextVersion: number, changes: GroupDeltaChanges): AppState {
 	const next = { version: nextVersion } as AppState;
 	for (const key of collectionKeys as CollectionKey[])
 		(next[key] as unknown[]) = mergeCollection(

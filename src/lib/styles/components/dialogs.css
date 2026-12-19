@@ -1,0 +1,49 @@
+[data-slot='dialog-overlay'] {
+	z-index: 150 !important;
+	background: var(--app-scrim);
+	backdrop-filter: blur(4px);
+}
+
+[data-slot='dialog-content'] {
+	z-index: 151 !important;
+}
+
+.app-modal {
+	max-width: 480px !important;
+	max-height: 88dvh;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+	padding: calc(var(--spacing) * 6) !important;
+	gap: calc(var(--spacing) * 5) !important;
+	border: 1px solid var(--md-sys-color-outline-variant) !important;
+	box-shadow: 0 20px 80px var(--app-shadow);
+}
+
+.wide-modal {
+	max-width: 700px !important;
+}
+
+[data-slot='dialog-title'] {
+	font-size: var(--md-sys-typescale-title-medium-size) !important;
+	font-weight: 650 !important;
+	padding-right: calc(var(--spacing) * 4);
+	letter-spacing: -0.5px;
+}
+
+[data-slot='dialog-description'] {
+	font-size: var(--md-sys-typescale-label-large-size) !important;
+	line-height: 1.7;
+}
+
+.app-modal.compact-modal {
+	padding: calc(var(--spacing) * 5) !important;
+	gap: calc(var(--spacing) * 3) !important;
+}
+
+.compact-modal .notice {
+	margin: 0;
+}
+
+.compact-modal .review-lines > div {
+	padding: calc(var(--spacing) * 2.5) 0;
+}

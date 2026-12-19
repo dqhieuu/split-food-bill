@@ -59,10 +59,7 @@ export function createDemoState(now = new Date()): AppState {
 		}));
 		state.bills.push({
 			id,
-			memberNames: participantMemberNames(members, [
-				organizer,
-				...lines.map((line) => line.memberId)
-			]),
+			memberNames: participantMemberNames(members, [organizer, ...lines.map((line) => line.memberId)]),
 			organizer,
 			description: descriptions[day % 8],
 			date: date.toISOString(),

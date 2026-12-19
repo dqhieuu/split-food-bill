@@ -1,0 +1,70 @@
+@media (max-width: 760px) {
+	/* Phones: cells shrink and each bill becomes a colour chip; details live in the inspector below. */
+	.calendar-panel {
+		padding: calc(var(--spacing) * 4) calc(var(--spacing) * 3);
+	}
+	.cal-grid {
+		gap: calc(var(--spacing) * 0.5);
+	}
+	.cal-grid-row {
+		gap: calc(var(--spacing) * 0.5);
+	}
+	.cal-day {
+		height: 72px;
+		padding: var(--spacing);
+	}
+	.cal-date {
+		height: 20px;
+		flex-direction: column;
+		gap: calc(var(--spacing) * 0.5);
+	}
+	.cal-pay {
+		display: none;
+	}
+	.cal-pay-meta,
+	.cal-more-label,
+	.cal-more svg {
+		display: none;
+	}
+	.cal-events {
+		height: auto;
+		min-height: 0;
+		flex: 1 1 0%;
+		margin-top: calc(var(--spacing) * 0.5);
+		gap: calc(var(--spacing) * 0.5);
+	}
+	.cal-bill {
+		height: 5px;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: var(--cal-track);
+		pointer-events: none;
+	}
+	.cal-bill::before {
+		content: '';
+		width: clamp(5px, var(--bill-width), 100%);
+		height: 100%;
+		border-radius: inherit;
+		background: var(--spend-color);
+	}
+	.cal-bill > * {
+		display: none;
+	}
+	.cal-more {
+		height: 13px;
+		padding: 0;
+		justify-content: center;
+		font-size: var(--md-sys-typescale-label-small-size);
+	}
+	.cal-mobile-count {
+		flex-shrink: 0;
+		font-size: var(--md-sys-typescale-label-small-size);
+		line-height: 12px;
+		text-align: center;
+		color: var(--cal-muted);
+	}
+	.amount-input .money-input {
+		width: 150px;
+	}
+}

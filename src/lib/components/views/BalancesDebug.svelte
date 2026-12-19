@@ -50,11 +50,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: end;
-		gap: 8px 16px;
-		padding: 12px 16px;
-		margin-bottom: 16px;
+		gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+		padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+		margin-bottom: calc(var(--spacing) * 4);
 	}
 	.settlement-debug p {
-		font-size: 13px;
+		font-size: var(--md-sys-typescale-label-large-size);
 	}
 </style>

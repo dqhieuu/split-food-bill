@@ -11,6 +11,7 @@ firebase-export-*/
 *-debug.*.log
 test-results/
 playwright-report/
+storybook-static/
 artifacts/
 .playwright-mcp/
 *-output.txt

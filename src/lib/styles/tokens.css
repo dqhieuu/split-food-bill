@@ -1,0 +1,119 @@
+/*
+ * Color system based on Material Design 3 color roles:
+ * https://m3.material.io/styles/color/system/overview
+ *
+ * Core roles use the official --md-sys-color-* naming convention.
+ * App extensions and the Discord preview palette are kept separate.
+ * State layer opacities follow M3: hover 8%, focus 10%, pressed 10%, dragged 16%.
+ */
+:root {
+	/* Primary */
+	--md-sys-color-primary: light-dark(#315e47, #7fbf98);
+	--md-sys-color-on-primary: light-dark(#fff, #1c211d);
+	--md-sys-color-primary-container: light-dark(#eef5e7, #233a2b);
+	--md-sys-color-on-primary-container: light-dark(#315a40, #c0dfc4);
+	--md-sys-color-primary-fixed: #b5e6c8;
+	--md-sys-color-primary-fixed-dim: #86c9a0;
+	--md-sys-color-on-primary-fixed: #082d1a;
+	--md-sys-color-on-primary-fixed-variant: #1e5136;
+
+	/* Secondary */
+	--md-sys-color-secondary: light-dark(#536c44, #b9d8ab);
+	--md-sys-color-on-secondary: light-dark(#fff, #1c211d);
+	--md-sys-color-secondary-container: light-dark(#f0f1e9, #22221e);
+	--md-sys-color-on-secondary-container: light-dark(#29362c, #e6ebe3);
+	--md-sys-color-secondary-fixed: #d2e5be;
+	--md-sys-color-secondary-fixed-dim: #b6cf9f;
+	--md-sys-color-on-secondary-fixed: #16250d;
+	--md-sys-color-on-secondary-fixed-variant: #394c2b;
+
+	/* Tertiary */
+	--md-sys-color-tertiary: light-dark(#805718, #eac27e);
+	--md-sys-color-on-tertiary: light-dark(#fff, #1c211d);
+	--md-sys-color-tertiary-container: light-dark(#fff7e6, #302519);
+	--md-sys-color-on-tertiary-container: light-dark(#6b4610, #f0c987);
+	--md-sys-color-tertiary-fixed: #f8dcae;
+	--md-sys-color-tertiary-fixed-dim: #dfc08a;
+	--md-sys-color-on-tertiary-fixed: #291d04;
+	--md-sys-color-on-tertiary-fixed-variant: #5c4315;
+
+	/* Error */
+	--md-sys-color-error: light-dark(#b42318, #ff8b82);
+	--md-sys-color-on-error: light-dark(#fff, #1c211d);
+	--md-sys-color-error-container: light-dark(#fff4f2, #2b2020);
+	--md-sys-color-on-error-container: light-dark(#8f2d1e, #ffb4a8);
+
+	/* Neutral surfaces */
+	--md-sys-color-background: light-dark(#faf9f6, #141814);
+	--md-sys-color-on-background: light-dark(#29362c, #e6ebe3);
+	--md-sys-color-surface: light-dark(#faf9f6, #141814);
+	--md-sys-color-on-surface: light-dark(#29362c, #e6ebe3);
+	--md-sys-color-surface-variant: light-dark(#e7eadf, #2f342c);
+	--md-sys-color-on-surface-variant: light-dark(#6e7865, #a3ab9c);
+	--md-sys-color-surface-tint: light-dark(#315e47, #7fbf98);
+	--md-sys-color-surface-dim: light-dark(#f1f2eb, #181818);
+	--md-sys-color-surface-bright: light-dark(#fffefa, #1c211d);
+	--md-sys-color-surface-container-lowest: light-dark(#fffefa, #121512);
+	--md-sys-color-surface-container-low: light-dark(#f8f9f2, #1c1c18);
+	--md-sys-color-surface-container: light-dark(#f1f2eb, #21211d);
+	--md-sys-color-surface-container-high: light-dark(#eef0e6, #262a24);
+	--md-sys-color-surface-container-highest: light-dark(#e5ebdc, #2c3124);
+	--md-sys-color-outline: light-dark(#c9d0bd, #454545);
+	--md-sys-color-outline-variant: light-dark(#e4e5dc, #2b2c26);
+	--md-sys-color-inverse-surface: light-dark(#29362c, #e6ebe3);
+	--md-sys-color-inverse-on-surface: light-dark(#faf9f6, #141814);
+	--md-sys-color-inverse-primary: light-dark(#9dd3b0, #315e47);
+	--md-sys-color-shadow: #000;
+	--md-sys-color-scrim: #000;
+
+	/* App extensions (not part of the Material 3 core color roles) */
+	--app-primary-hover: light-dark(#57815c, #78a37c);
+	--app-success: light-dark(#217346, #7fd3a2);
+	--app-on-success: light-dark(#fff, #1c211d);
+	--app-success-container: light-dark(#edf4e6, #1f231b);
+	--app-on-success-container: light-dark(#315a40, #9fd5b0);
+	--app-surface-translucent: light-dark(#fffefaf2, #1c1c1cf2);
+	--app-surface-selected: light-dark(#fffefa, #343d30);
+	--app-on-surface-selected: light-dark(#315a40, #b9d8ab);
+	--app-scrim: light-dark(#172a20a6, #000000ff);
+	--app-state-hover: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+	--app-state-hover-strong: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+	--app-state-ring: color-mix(in srgb, var(--md-sys-color-primary) 35%, transparent);
+	--app-state-success: color-mix(in srgb, var(--app-success) 20%, transparent);
+	--app-state-gold: color-mix(in srgb, var(--app-data-gold) 28%, transparent);
+	--app-shadow-soft: light-dark(#00000014, #00000040);
+	--app-shadow: light-dark(#13271b22, #00000066);
+	--app-shadow-strong: light-dark(#0000002e, #000000b3);
+	--app-data-low: light-dark(#007d99, #5ee4ef);
+	--app-data-high: light-dark(#982ac7, #d68aff);
+	--app-data-gold: light-dark(#a97e32, #f2ce7b);
+	--app-data-gold-bright: light-dark(#edbd40, #fff8d6);
+	--app-brand-green: #315e47;
+	--app-white: #fff;
+	--app-black: #000;
+
+	/* Discord rich-message preview (third-party brand palette) */
+	--discord-text-strong: #f2f3f5;
+	--discord-blurple: #5865f2;
+	--discord-text: #dbdee1;
+	--discord-text-muted: #b5bac1;
+	--discord-surface: #2b2d31;
+	--discord-bg: #313338;
+	--discord-text-subtle: #949ba4;
+	--discord-bg-deep: #1e1f22;
+	--discord-button: #404249;
+	--discord-ephemeral-bg: #3b3d44;
+	--discord-button-secondary: #4e5058;
+	--discord-button-secondary-hover: #6d6f78;
+	--discord-blurple-hover: #4752c4;
+	--discord-input-border: #3f4147;
+	--discord-error-bg: #3d2325;
+	--discord-error-text: #f2b8b5;
+	--discord-embed-accent: #4c956b;
+	--discord-link: #00a8fc;
+}
+
+/* Dark theme follows M3 dark role assignments via color-scheme. */
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}

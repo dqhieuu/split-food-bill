@@ -42,11 +42,7 @@ type BillDraft = Omit<z.output<typeof draftFields>, 'date' | 'selected' | 'payer
 	submissionId: string;
 };
 
-export function newBillDraft(
-	actor: string,
-	date = '',
-	id: string = crypto.randomUUID()
-): BillDraft {
+export function newBillDraft(actor: string, date = '', id: string = crypto.randomUUID()): BillDraft {
 	return {
 		...draftFields.parse({}),
 		date,
@@ -129,7 +125,8 @@ export function billDraftDetails(draft: BillDraft, editor: Member, people: Membe
 		((draft.discountInput ?? 0) < 0 ||
 			(hasDiscount &&
 				(!Number.isSafeInteger(discounted) ||
-					(allManualEntered && ((discounted > 0 && listedTotal <= 0) || shares.some((share) => share < 0))))));
+					(allManualEntered &&
+						((discounted > 0 && listedTotal <= 0) || shares.some((share) => share < 0))))));
 	const amountInvalid = selected.map(
 		(id, index) =>
 			!equal &&

@@ -1,0 +1,42 @@
+.settlement-history {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 3);
+	padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 5);
+	border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.settlement-history-details {
+	flex: 1;
+	min-width: 0;
+}
+
+.settlement-history-details .settlement-undone {
+	color: var(--muted-foreground);
+}
+
+.settlement-history-more {
+	margin: calc(var(--spacing) * 3) calc(var(--spacing) * 5);
+}
+
+.settlement-history strong {
+	display: block;
+	font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.settlement-history small {
+	color: var(--md-sys-color-on-surface-variant);
+	font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.management-search {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(var(--spacing) * 5);
+	padding: calc(var(--spacing) * 5) calc(var(--spacing) * 5);
+}
+
+.management-data {
+	padding: 0 calc(var(--spacing) * 6) calc(var(--spacing) * 6);
+}

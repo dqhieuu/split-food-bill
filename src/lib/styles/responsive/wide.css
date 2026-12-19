@@ -1,0 +1,37 @@
+@media (min-width: 1600px) {
+	aside {
+		--sidebar-padding-inline: calc(var(--spacing) * 5);
+		width: 255px;
+		padding-inline: calc(var(--spacing) * 5);
+	}
+	.main-shell {
+		margin-left: 255px;
+		width: calc(100% - 255px);
+	}
+	main {
+		padding: calc(var(--spacing) * 10) calc(var(--spacing) * 14) calc(var(--spacing) * 12);
+	}
+	.topbar {
+		padding-inline: calc(var(--spacing) * 14);
+	}
+	h1 {
+		font-size: var(--md-sys-typescale-headline-medium-size);
+	}
+	.stat-card {
+		padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6);
+	}
+	.overview-grid {
+		--overview-gap: calc(var(--spacing) * 6);
+		--overview-gap-half: 12.5px;
+		gap: calc(var(--spacing) * 6);
+	}
+	.bar-chart {
+		height: 205px;
+	}
+	.bar-track {
+		height: 177px;
+	}
+	.bill-row {
+		padding: calc(var(--spacing) * 5) 0;
+	}
+}

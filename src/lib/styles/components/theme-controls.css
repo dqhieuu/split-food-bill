@@ -1,0 +1,91 @@
+/* ---- Theme, environment and shell additions ---- */
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+	border-color: var(--md-sys-color-error) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-error) 18%, transparent);
+}
+
+.member-picker.invalid-group {
+	outline: 1px solid var(--md-sys-color-error);
+	outline-offset: 6px;
+	border-radius: 10px;
+}
+
+.env-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(var(--spacing) * 2.5);
+	margin: calc(var(--spacing) * 4) calc(var(--spacing) * 0.5) 0;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+	border-radius: 10px;
+	border: 1px dashed var(--md-sys-color-outline-variant);
+	cursor: pointer;
+}
+
+.env-toggle > button:not([data-slot='switch']) {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	background: none;
+	border: 0;
+	padding: 0;
+	color: inherit;
+}
+
+.env-toggle strong {
+	font-size: var(--md-sys-typescale-label-medium-size);
+	font-weight: 600;
+}
+
+.env-toggle small {
+	font-size: var(--md-sys-typescale-label-medium-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.theme-picker {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: calc(var(--spacing) * 0.5);
+	margin: 0 calc(var(--spacing) * 0.5) var(--spacing);
+	padding: calc(var(--spacing) * 0.5);
+	border-radius: 8px;
+	background: var(--md-sys-color-secondary-container);
+}
+
+.theme-picker button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--spacing) * 0.5);
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 0.5);
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--md-sys-color-on-surface-variant);
+	font-size: var(--md-sys-typescale-label-medium-size);
+	line-height: 1.2;
+}
+
+.theme-picker button:hover {
+	background: var(--md-sys-color-surface-container-high);
+	color: var(--md-sys-color-on-surface);
+}
+
+.theme-picker button.active {
+	background: var(--app-surface-selected);
+	color: var(--app-on-surface-selected);
+	box-shadow:
+		0 1px 3px var(--app-shadow-soft),
+		inset 0 0 0 1px var(--md-sys-color-primary);
+	font-weight: 600;
+}
+
+.theme-picker button.active:hover {
+	background: var(--app-surface-selected);
+	box-shadow:
+		0 2px 5px var(--app-shadow-soft),
+		inset 0 0 0 1px var(--md-sys-color-primary);
+}
