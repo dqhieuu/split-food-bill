@@ -41,7 +41,7 @@ describe('admin selects a bill payer', () => {
 			'https://example.test'
 		);
 		expect(message.embeds[0].description).toContain(
-			'[Link nhóm](<https://example.test/balances?group=lunch>)'
+			'[Link trả tiền](<https://example.test/balances?group=lunch>)'
 		);
 		expect(message.embeds[0].description).not.toContain('&to=');
 		expect(message.embeds[0].description).toContain('**Người thanh toán:** Thảo Linh');

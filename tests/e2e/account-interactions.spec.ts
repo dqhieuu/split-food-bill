@@ -2626,7 +2626,7 @@ for (const width of [1280, 390]) {
 			await expect(confirmation).toContainText('Thảo Linh thanh toán');
 			await confirmation.getByRole('button', { name: 'Xem trước Discord', exact: true }).click();
 			const preview = page.getByRole('dialog', { name: 'Xem trước Discord', exact: true });
-			const appLink = preview.getByRole('link', { name: 'Link nhóm', exact: true });
+			const appLink = preview.getByRole('link', { name: 'Link trả tiền', exact: true });
 			await expect(appLink).toHaveAttribute('href', /\/balances\?group=local$/);
 			await expect(appLink).not.toHaveAttribute('href', /to=/);
 			await page.keyboard.press('Escape');
@@ -2927,7 +2927,7 @@ for (const width of [1280, 390]) {
 			const preview = page.getByRole('dialog', { name: 'Xem trước Discord', exact: true });
 			await expect(preview).toContainText('Đã thanh toán: 55.000 ₫');
 			await expect(preview).not.toContainText('Bạn phải trả');
-			await expect(preview).not.toContainText('Link nhóm');
+			await expect(preview).not.toContainText('Link trả tiền');
 			await page.keyboard.press('Escape');
 			await confirmation.getByRole('button', { name: 'Xác nhận', exact: true }).click();
 			await expect(page).toHaveURL(/\/activity$/);
