@@ -3,6 +3,7 @@
 A bill splitting app for Vietnamese Discord users. In fact, you can't use this app if you don't have a Discord account, and most features only work if you are in Vietnam.
 
 Tech used:
+
 - **Frontend:** PWA/SPA with SvelteKit/Svelte 5, shadcn, Tailwind
 - **Backend:** Firebase for authentication, Supabase for database, Cloudflare Worker for backend logic
 
@@ -10,7 +11,7 @@ Discord OAuth is the only login method.
 
 ## Run locally
 
-Expected development environment: Node.js 26+, Java 21+. 
+Expected development environment: Node.js 26+, Java 21+.
 
 pnpm 12+ is the package manager for this project. You can install pnpm by running `npx get-pnpm`.
 
@@ -31,7 +32,11 @@ pnpm dev
 | Firestore emulator     | 127.0.0.1:8080        |
 | Firebase Auth emulator | 127.0.0.1:9099        |
 
-## Import prod data to local database for easier testing
+## Setup integrations (for production deployment)
+
+See [docs/integrations.md](docs/integrations.md) for Discord, Firebase, Cloudflare and Vercel setup.
+
+## Import production data to local database for easier testing
 
 To reproduce a group's production data locally, export production data from **Dữ liệu & lưu trữ → Tải bản sao JSON**. Then run
 
