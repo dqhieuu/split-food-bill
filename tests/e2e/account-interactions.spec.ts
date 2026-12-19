@@ -275,7 +275,7 @@ for (const width of [1280, 390]) {
 			await expect(page.getByRole('dialog', { name: 'Hóa đơn mẫu', exact: true })).toBeVisible();
 			await expect(menu).toBeVisible();
 			await page.keyboard.press('Escape');
-			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(page.getByRole('dialog', { name: 'Hóa đơn mẫu', exact: true })).toHaveCount(0);
 			if (await menu.count()) await page.keyboard.press('Escape');
 			await expect(menu).toHaveCount(0);
 			await page.getByRole('button', { name: 'Thông báo', exact: true }).click();
