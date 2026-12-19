@@ -11,7 +11,12 @@ export function databasePool(
 ) {
 	const connectionString = env.SUPABASE_DB?.connectionString ?? env.SUPABASE_DATABASE_URL;
 	if (!connectionString) throw new Error('Supabase database connection is not configured.');
-	if (typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers' && !env.SUPABASE_DB)
+	if (
+		!isLocal(env as Env) &&
+		typeof navigator !== 'undefined' &&
+		navigator.userAgent === 'Cloudflare-Workers' &&
+		!env.SUPABASE_DB
+	)
 		throw new Error('Configure the SUPABASE_DB Hyperdrive binding for Worker database connections.');
 	const url = new URL(connectionString);
 	if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('Invalid database protocol.');
@@ -132,7 +137,7 @@ export class SupabaseStore implements DataStore {
 		throw new Error('Transaction retry limit reached.');
 	}
 	private async paths(prefix: string, pageToken: string, collections: boolean) {
-		// Include ancestors that only have subcollections, matching Firestore showMissing semantics.
+		// Include ancestors that only have subcollections so cleanup can discover empty parents.
 		const result = await this.pool.query(
 			`select distinct ${collections ? '' : '$1 || '}split_part(substring(path from length($1) + 1), '/', 1) as item
 			 from app_data.documents

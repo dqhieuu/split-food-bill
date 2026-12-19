@@ -22,10 +22,10 @@ function localEnv(overrides: Partial<Env> = {}): Env {
 	return {
 		APP_ENV: 'local',
 		FRONTEND_ORIGIN: 'http://127.0.0.1:5173',
+		SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_test',
 		FIREBASE_PROJECT_ID: 'demo-lunchroom',
 		FIREBASE_API_KEY: 'demo-lunchroom-key',
 		FIREBASE_AUTH_DOMAIN: 'localhost',
-		FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
 		FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
 		...overrides
 	} as Env;
@@ -35,6 +35,7 @@ function productionEnv(): Env {
 	return {
 		APP_ENV: 'production',
 		FRONTEND_ORIGIN: 'https://app.example',
+		SUPABASE_DATABASE_URL: 'postgresql://user:pass@db.example/test',
 		FIREBASE_PROJECT_ID: 'real-project',
 		FIREBASE_API_KEY: 'real-api-key',
 		FIREBASE_AUTH_DOMAIN: 'real-project.firebaseapp.com',

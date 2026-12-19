@@ -1,14 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Discord, avatarUrl, mockProfiles } from '../../worker/src/discord';
-import { encode, decode, Store } from '../../worker/src/store';
+import type { DataStore as Store } from '../../worker/src/store';
 import { assertEnvironment, type Env } from '../../worker/src/env';
 import { profileUser, groupMember, requireGroup } from '../../worker/src/groups';
 import { authenticatedUser } from '../../worker/src/identity';
 
 const local = {
 	APP_ENV: 'local',
+	SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_test',
 	FIREBASE_PROJECT_ID: 'demo-lunchroom',
-	FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
 	FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
 	DISCORD_ADMIN_IDS: mockProfiles[0].id
 } as Env;
@@ -69,19 +69,7 @@ describe('global and group identity boundaries', () => {
 		});
 	});
 });
-describe('Firestore transport and production isolation', () => {
-	it('round-trips nested app fields without losing ids, arrays, null or optional fields', () => {
-		const data = {
-			id: 'discord_100000000000000001',
-			amount: 55555,
-			enabled: false,
-			lines: [{ memberId: 'x', amount: 12.5 }],
-			snapshot: { x: 'An' },
-			missing: undefined,
-			nil: null
-		};
-		expect(decode(encode(data))).toEqual({ ...data, missing: undefined });
-	});
+describe('production isolation', () => {
 	it('rejects local emulator configuration on non-loopback hosts and any emulator flags in production', () => {
 		expect(() => assertEnvironment(local, new Request('http://127.0.0.1:8787'))).not.toThrow();
 		expect(() => assertEnvironment(local, new Request('https://worker.example'))).toThrow();
@@ -89,7 +77,7 @@ describe('Firestore transport and production isolation', () => {
 			assertEnvironment({ ...local, APP_ENV: 'production' }, new Request('https://worker.example'))
 		).toThrow();
 	});
-	it('rejects unsigned emulator-shaped tokens in production before reading Firestore', async () => {
+	it('rejects unsigned emulator-shaped tokens in production before reading user data', async () => {
 		const header = btoa(JSON.stringify({ alg: 'none' }));
 		const payload = btoa(
 			JSON.stringify({

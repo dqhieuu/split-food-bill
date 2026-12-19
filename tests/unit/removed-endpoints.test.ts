@@ -13,8 +13,8 @@ vi.mock('../../worker/src/database', () => ({ createStore: vi.fn() }));
 
 const env = {
 	APP_ENV: 'local',
+	SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_test',
 	FIREBASE_PROJECT_ID: 'demo-lunchroom',
-	FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
 	FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099'
 } as Env;
 

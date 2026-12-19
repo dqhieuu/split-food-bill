@@ -1,61 +1,60 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Store } from '../../worker/src/store';
+import type { DataStore } from '../../worker/src/store';
 import { loadGroup } from '../../worker/src/groups';
-import { DomainError } from '../../src/lib/domain/ledger';
-import type { Env } from '../../worker/src/env';
 
-const local = {
-	APP_ENV: 'local',
-	FIREBASE_PROJECT_ID: 'demo-lunchroom',
-	FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
-	FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099'
-} as Env;
 const uid = 'discord_100000000000000001';
 const group = { id: 'group', name: 'Lunch', discordGuildId: '300000000000000001', version: 7 };
 const member = { id: uid, active: true, role: 'member' };
 
+function fixture() {
+	const store = {
+		get: vi.fn(),
+		getMany: vi.fn(),
+		list: vi.fn(),
+		write: vi.fn((path: string, value: object) => ({ path, value })),
+		delete: vi.fn((path: string) => ({ path, delete: true as const })),
+		commit: vi.fn(async () => {}),
+		transaction: vi.fn(),
+		collectionIds: vi.fn(),
+		documentPaths: vi.fn()
+	};
+	return { store, data: store as unknown as DataStore };
+}
+
 afterEach(() => vi.restoreAllMocks());
 describe('group state polling', () => {
 	it('answers an unchanged poll from the group and member documents without reading collections', async () => {
-		const store = new Store(local);
-		const get = vi
-			.spyOn(store, 'get')
-			.mockImplementation(async (path: string) => (path.includes('/members/') ? member : group) as never);
-		const list = vi.spyOn(store, 'list');
-		const transaction = vi.spyOn(store, 'transaction');
-		expect(await loadGroup(store, 'group', uid, 7)).toEqual({ unchanged: true, group, actor: uid });
-		expect(get).toHaveBeenCalledTimes(2);
-		expect(list).not.toHaveBeenCalled();
-		expect(transaction).not.toHaveBeenCalled();
+		const { store, data } = fixture();
+		store.get.mockImplementation(async (path: string) => (path.includes('/members/') ? member : group));
+		expect(await loadGroup(data, 'group', uid, 7)).toEqual({ unchanged: true, group, actor: uid });
+		expect(store.get).toHaveBeenCalledTimes(2);
+		expect(store.list).not.toHaveBeenCalled();
+		expect(store.transaction).not.toHaveBeenCalled();
 	});
 	it('loads the full state when the known version is stale', async () => {
-		const store = new Store(local);
-		vi.spyOn(store, 'get').mockImplementation(
-			async (path: string) => (path.includes('/members/') ? member : group) as never
-		);
-		const list = vi.spyOn(store, 'list').mockResolvedValue([]);
-		vi.spyOn(store, 'transaction').mockImplementation(async (operation) => operation('tx', []));
-		const result = await loadGroup(store, 'group', uid, 6);
+		const { store, data } = fixture();
+		store.get.mockImplementation(async (path: string) => (path.includes('/members/') ? member : group));
+		store.list.mockResolvedValue([]);
+		store.transaction.mockImplementation(async (operation) => operation('tx', []));
+		const result = await loadGroup(data, 'group', uid, 6);
 		expect(result).toMatchObject({ group, actor: uid, state: { version: 7 } });
-		expect(list).toHaveBeenCalled();
+		expect(store.list).toHaveBeenCalled();
 	});
 	it('returns merged compact deltas when delta=1 is requested and delta docs exist', async () => {
-		const store = new Store(local);
+		const { store, data } = fixture();
 		const targetGroup = { ...group, version: 8 };
-		vi.spyOn(store, 'get').mockImplementation(
-			async (path: string) => (path.includes('/members/') ? member : targetGroup) as never
-		);
+		store.get.mockImplementation(async (path: string) => (path.includes('/members/') ? member : targetGroup));
 		const bill = {
 			id: 'b1',
 			organizer: uid,
-			description: 'Bún chả',
+			description: 'Bán chợ',
 			date: '2026-12-17T00:00:00.000Z',
 			total: 50000,
 			discordNotification: false,
 			memberNames: { [uid]: 'An', unused_1: 'Someone Else', linh: 'Linh' },
-			lines: [{ memberId: uid, amount: 50000, description: 'Bún chả', note: '' }]
+			lines: [{ memberId: uid, amount: 50000, description: 'Bán chợ', note: '' }]
 		};
-		vi.spyOn(store, 'getMany').mockResolvedValue(
+		store.getMany.mockResolvedValue(
 			new Map([
 				['groups/group/deltas/7', { version: 7, changes: { bills: [bill] } }],
 				[
@@ -65,11 +64,10 @@ describe('group state polling', () => {
 						changes: { audit: [{ id: 'a8', actor: uid, action: 'createBill', date: '', reference: 'b1' }] }
 					}
 				]
-			]) as never
+			])
 		);
-		const list = vi.spyOn(store, 'list');
-		const result = await loadGroup(store, 'group', uid, 6, { delta: true });
-		expect(list).not.toHaveBeenCalled();
+		const result = await loadGroup(data, 'group', uid, 6, { delta: true });
+		expect(store.list).not.toHaveBeenCalled();
 		expect(result).toMatchObject({
 			delta: true,
 			fromVersion: 6,
@@ -82,21 +80,13 @@ describe('group state polling', () => {
 		});
 	});
 	it('falls back to full state read when a delta doc is missing', async () => {
-		const store = new Store(local);
-		vi.spyOn(store, 'get').mockImplementation(
-			async (path: string) => (path.includes('/members/') ? member : group) as never
-		);
-		vi.spyOn(store, 'getMany').mockResolvedValue(new Map() as never);
-		const list = vi.spyOn(store, 'list').mockResolvedValue([]);
-		vi.spyOn(store, 'transaction').mockImplementation(async (operation) => operation('tx', []));
-		const result = await loadGroup(store, 'group', uid, 6, { delta: true });
+		const { store, data } = fixture();
+		store.get.mockImplementation(async (path: string) => (path.includes('/members/') ? member : group));
+		store.getMany.mockResolvedValue(new Map());
+		store.list.mockResolvedValue([]);
+		store.transaction.mockImplementation(async (operation) => operation('tx', []));
+		const result = await loadGroup(data, 'group', uid, 6, { delta: true });
 		expect(result).toMatchObject({ group, actor: uid, state: { version: 7 } });
-		expect(list).toHaveBeenCalledTimes(7);
-	});
-	it('reports Firestore quota exhaustion as a retryable 429 instead of a generic outage', async () => {
-		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 429 }));
-		const error = await new Store(local).call('/groups/group').catch((cause: unknown) => cause);
-		expect(error).toBeInstanceOf(DomainError);
-		expect(error).toMatchObject({ status: 429 });
+		expect(store.list).toHaveBeenCalledTimes(7);
 	});
 });

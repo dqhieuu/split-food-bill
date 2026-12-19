@@ -1,6 +1,6 @@
 # Integrations setup
 
-SvelteKit frontend on Vercel, Cloudflare Worker backend, Firebase Authentication, Discord OAuth/bot APIs, and production Supabase Postgres via Hyperdrive. Local development uses Firebase emulators. See the [Supabase migration runbook](supabase-migration.md) for database details.
+SvelteKit frontend on Vercel, Cloudflare Worker backend, Firebase Authentication, Discord OAuth/bot APIs, and Supabase Postgres via Hyperdrive. Local development uses the Firebase Auth emulator and a local PostgreSQL database.
 
 ## Local development
 
@@ -9,7 +9,7 @@ pnpm i
 pnpm dev
 ```
 
-Use Node.js 26 and Java 21+. `pnpm dev` starts Firebase emulators, seeds local data, Wrangler (`127.0.0.1:8787`) and Vite (`127.0.0.1:5173`). Log in with a mock Discord account.
+Use Node.js 26, Java 21+, and Docker Desktop for the automatic local PostgreSQL container (or point `SUPABASE_DATABASE_URL` at an existing local PostgreSQL server). `pnpm dev` starts the Firebase Auth emulator, seeds local data in PostgreSQL, runs Wrangler (`127.0.0.1:8787`), and starts Vite (`127.0.0.1:5173`). Log in with a mock Discord account.
 
 Alternatively, run processes separately with `pnpm emulators`, `pnpm seed:local`, `pnpm dev:worker`, and `pnpm dev:web`.
 
@@ -29,14 +29,12 @@ Create `.dev.vars.production.json` from this template and fill in the values as 
 	"DISCORD_BOT_TOKEN": "",
 	"DISCORD_PUBLIC_KEY": "",
 	"DISCORD_ADMIN_IDS": "",
-	"DISCORD_GUILD_IDS": "",
-	"SUPABASE_DATABASE_URL": ""
+	"DISCORD_GUILD_IDS": ""
 }
 ```
 
 - `FIREBASE_PRIVATE_KEY`: service-account private key, with newlines escaped or serialized as JSON.
 - `DISCORD_GUILD_IDS`: optional; leave blank to allow all servers.
-- `SUPABASE_DATABASE_URL`: PostgreSQL connection URI from the Supabase Connect dialog, with special characters percent-encoded.
 
 ## Connect Discord
 
@@ -61,6 +59,10 @@ Create `.dev.vars.production.json` from this template and fill in the values as 
 2. Enable Firebase Authentication with email/password and anonymous sign-in disabled. Add your frontend domain under Authorized domains.
 3. Copy the web app's `projectId`, `apiKey` and `authDomain` into `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY` and `FIREBASE_AUTH_DOMAIN` in `wrangler.jsonc` (see [Configure Cloudflare](#configure-cloudflare)).
 4. Create a Google service account, download a JSON key, and copy its `client_email` and `private_key` into `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` in `.dev.vars.production.json`.
+
+## Supabase database
+
+All application data is stored in Supabase PostgreSQL using the private `app_data.documents` schema defined in [supabase/migrations/202610280001_documents.sql](../supabase/migrations/202610280001_documents.sql). Production connects through the `SUPABASE_DB` Hyperdrive binding in `wrangler.jsonc`. Local development applies the SQL migrations automatically during `pnpm seed:local`; set `SUPABASE_DATABASE_URL` in `.dev.vars` to use a different local PostgreSQL server. `SUPABASE_DATABASE_URL` (with `SUPABASE_DB_CA` if needed) also overrides the direct connection outside Cloudflare Workers.
 
 ## Configure Cloudflare
 

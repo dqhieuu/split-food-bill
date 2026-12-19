@@ -131,10 +131,10 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
 	return {
 		APP_ENV: 'local',
 		FRONTEND_ORIGIN: ORIGIN,
+		SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_test',
 		FIREBASE_PROJECT_ID: 'demo-lunchroom',
 		FIREBASE_API_KEY: 'demo-key',
 		FIREBASE_AUTH_DOMAIN: 'localhost',
-		FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
 		FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
 		DISCORD_PUBLIC_KEY: publicKeyHex,
 		...overrides
@@ -361,7 +361,7 @@ describe('memberBalanceMessage', () => {
 });
 
 describe('Discord /balance slash command and interactions endpoint', () => {
-	it('verifies Ed25519 signatures and responds PONG to PING even during maintenance', async () => {
+	it('verifies Ed25519 signatures and responds PONG to PING', async () => {
 		const store = memoryStore(new Map());
 		vi.mocked(createStore).mockReturnValue(store);
 
@@ -399,10 +399,10 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		);
 		expect(unconfigured.status).toBe(503);
 
-		// Valid signed PING during maintenance -> 200 PONG
+		// Valid signed PING -> 200 PONG
 		const pong = await worker.fetch(
 			await signedInteractionRequest({ type: InteractionType.PING }),
-			makeEnv({ DATABASE_MAINTENANCE: 'true' })
+			makeEnv()
 		);
 		expect(pong.status).toBe(200);
 		expect(await pong.json()).toEqual({ type: InteractionResponseType.PONG });
@@ -1037,22 +1037,8 @@ describe('Discord /balance slash command and interactions endpoint', () => {
 		expect(listSpy).not.toHaveBeenCalled();
 	});
 
-	it('returns an ephemeral message for maintenance mode or unknown commands', async () => {
+	it('returns an ephemeral message for unknown commands', async () => {
 		vi.mocked(createStore).mockReturnValue(memoryStore(fixtureRecords()));
-
-		const maintenance = await worker.fetch(
-			await signedInteractionRequest({
-				type: InteractionType.APPLICATION_COMMAND,
-				user: { id: USER_DISCORD_ID },
-				data: { name: 'balance' }
-			}),
-			makeEnv({ DATABASE_MAINTENANCE: 'true' })
-		);
-		expect(maintenance.status).toBe(200);
-		expect(await maintenance.json()).toMatchObject({
-			type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-			data: { flags: MessageFlags.EPHEMERAL }
-		});
 
 		const unknown = await worker.fetch(
 			await signedInteractionRequest({

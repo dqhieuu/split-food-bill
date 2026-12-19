@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deliverBillNotifications } from '../../worker/src/notifications';
 import { billNotificationMessage } from '../../src/lib/domain/notifications';
 import { Discord } from '../../worker/src/discord';
-import type { Store } from '../../worker/src/store';
+import type { DataStore as Store } from '../../worker/src/store';
 import type { Env } from '../../worker/src/env';
 import type { Bill, Receipt } from '../../src/lib/domain/types';
 

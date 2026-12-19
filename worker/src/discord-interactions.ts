@@ -669,8 +669,6 @@ async function processDiscordInteractionPayload(
 
 	if (interaction.type === InteractionType.PING) return { body: { type: InteractionResponseType.PONG } };
 
-	if (env.DATABASE_MAINTENANCE === 'true')
-		return ephemeralMessage('Đang bảo trì. Vui lòng thử lại sau ít phút.');
 	try {
 		await requireAvailableDatabase(env);
 	} catch (error) {

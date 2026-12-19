@@ -1,61 +1,94 @@
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import pg from 'pg';
+import { applyLocalSchema, resolveLocalDatabaseUrl } from './lib/local-database.mjs';
 
 // Only records explicitly created by this test suite are removed.
 export async function cleanupTestData() {
-	process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
-	const app =
-		getApps().find((item) => item.name === 'test-cleanup') ||
-		initializeApp({ projectId: 'demo-lunchroom' }, 'test-cleanup');
-	const db = getFirestore(app);
-	const root = db.doc('groups/local');
-	for (const document of (await db.collection('groups').get()).docs) {
-		if (/^E2E test group \d+(?: renamed)?$/.test(document.data().name ?? '')) {
-			await db.doc(`discordGuilds/${document.data().discordGuildId}`).delete();
-			await db.recursiveDelete(document.ref);
-		}
-	}
-	const owner = await db.doc('users/discord_100000000000000001').get();
-	if (owner.exists) await owner.ref.update({ lastActiveGroupId: 'local' });
-	await db.runTransaction(async (transaction) => {
-		const [metadata, bills, ledger, receipts, audit, members] = await Promise.all([
-			transaction.get(root),
-			...['bills', 'ledger', 'receipts', 'audit', 'members'].map((key) =>
-				transaction.get(root.collection(key))
-			)
-		]);
-		const billIds = new Set(
-			bills.docs
-				.filter(
-					(document) =>
-						/^Bữa trưa kiểm thử \d+$/.test(document.data().description) ||
-						document.data().description === 'Concurrent test' ||
-						document.id.startsWith('e2e-')
-				)
-				.map((document) => document.id)
-		);
-		const references = new Set(billIds);
-		for (const document of ledger.docs) {
-			const entry = document.data();
-			if (
-				billIds.has(entry.reference) ||
-				entry.description === 'Hoàn tiền kiểm thử tự động' ||
-				entry.from.startsWith('e2e-') ||
-				entry.to.startsWith('e2e-') ||
-				document.id.startsWith('e2e-')
-			) {
-				references.add(entry.reference);
-				references.add(document.id);
-				transaction.delete(document.ref);
+	const pool = new pg.Pool({ connectionString: resolveLocalDatabaseUrl(), max: 1 });
+	try {
+		await applyLocalSchema(pool);
+		const client = await pool.connect();
+		try {
+			await client.query('begin');
+			const groups = await client.query(
+				"select path, data from app_data.documents where collection = 'groups'"
+			);
+			for (const { path, data } of groups.rows) {
+				if (!/^E2E test group \d+(?: renamed)?$/.test(data.name ?? '')) continue;
+				if (data.discordGuildId)
+					await client.query('delete from app_data.documents where path = $1', [
+						`discordGuilds/${data.discordGuildId}`
+					]);
+				await client.query("delete from app_data.documents where path = $1 or starts_with(path, $1 || '/')", [
+					path
+				]);
 			}
+			await client.query(
+				`update app_data.documents
+				 set data = jsonb_set(data, '{lastActiveGroupId}', '"local"')
+				 where path = 'users/discord_100000000000000001'`
+			);
+			/** @param {string} name */
+			const collection = async (name) =>
+				(await client.query('select path, data from app_data.documents where collection = $1', [name])).rows;
+			/** @param {{ path: string }} row */
+			const documentId = (row) => row.path.slice(row.path.lastIndexOf('/') + 1);
+			const bills = await collection('groups/local/bills');
+			const billIds = new Set(
+				bills
+					.filter(
+						(row) =>
+							/^Bữa trưa kiểm thử \d+$/.test(row.data.description) ||
+							row.data.description === 'Concurrent test' ||
+							documentId(row).startsWith('e2e-')
+					)
+					.map(documentId)
+			);
+			const references = new Set(billIds);
+			const ledger = await collection('groups/local/ledger');
+			for (const row of ledger) {
+				const entry = row.data;
+				const id = documentId(row);
+				if (
+					billIds.has(entry.reference) ||
+					entry.description === 'Hoàn tiền kiểm thử tự động' ||
+					entry.from.startsWith('e2e-') ||
+					entry.to.startsWith('e2e-') ||
+					id.startsWith('e2e-')
+				) {
+					references.add(entry.reference);
+					references.add(id);
+					await client.query('delete from app_data.documents where path = $1', [row.path]);
+				}
+			}
+			for (const name of ['bills', 'receipts']) {
+				for (const row of await collection(`groups/local/${name}`))
+					if (billIds.has(documentId(row)))
+						await client.query('delete from app_data.documents where path = $1', [row.path]);
+			}
+			for (const row of await collection('groups/local/members'))
+				if (documentId(row).startsWith('e2e-'))
+					await client.query('delete from app_data.documents where path = $1', [row.path]);
+			for (const row of await collection('groups/local/audit'))
+				if (references.has(row.data.reference) || row.data.reference?.startsWith('e2e-'))
+					await client.query('delete from app_data.documents where path = $1', [row.path]);
+			await client.query(
+				`update app_data.documents
+				 set data = jsonb_set(
+					data,
+					'{version}',
+					to_jsonb(coalesce((data->>'version')::int, 0) + 1)
+				 )
+				 where path = 'groups/local'`
+			);
+			await client.query('commit');
+		} catch (error) {
+			await client.query('rollback');
+			throw error;
+		} finally {
+			client.release();
 		}
-		for (const document of [...bills.docs, ...receipts.docs])
-			if (billIds.has(document.id)) transaction.delete(document.ref);
-		for (const document of members.docs) if (document.id.startsWith('e2e-')) transaction.delete(document.ref);
-		for (const document of audit.docs)
-			if (references.has(document.data().reference) || document.data().reference?.startsWith('e2e-'))
-				transaction.delete(document.ref);
-		transaction.update(root, { version: (metadata.data()?.version || 0) + 1 });
-	});
+	} finally {
+		await pool.end();
+	}
 }
 if (process.argv[1]?.endsWith('cleanup-test-data.mjs')) await cleanupTestData();

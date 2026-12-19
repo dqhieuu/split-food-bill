@@ -4,7 +4,7 @@ import { createDemoState } from '../../src/lib/domain/seed';
 import { detectImage, requireUploadedImage, uploadBillImage } from '../../worker/src/images';
 import { Discord } from '../../worker/src/discord';
 import type { Env } from '../../worker/src/env';
-import type { Store } from '../../worker/src/store';
+import type { DataStore as Store } from '../../worker/src/store';
 
 const now = '2026-10-27T05:00:00.000Z';
 const imageId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301.webp';

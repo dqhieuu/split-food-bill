@@ -5,13 +5,6 @@ import type { Env } from '../../worker/src/env';
 import { groupCommand, loadGroup, requireGroup } from '../../worker/src/groups';
 import { mockProfiles } from '../../worker/src/discord';
 import { groupMember, profileUser } from '../../worker/src/groups';
-import {
-	importSnapshot,
-	verifySnapshot,
-	checksum,
-	validateSnapshot,
-	type Snapshot
-} from '../../scripts/lib/database-migration';
 
 const url = process.env.LOCAL_DATABASE_TEST_URL;
 if (
@@ -161,56 +154,18 @@ describe('Supabase Postgres store', () => {
 	});
 });
 
-describe('lossless migration', () => {
-	const records = [
-		{ path: 'users/admin', data: { id: 'admin', preferences: { discordBillNotifications: false } } },
-		{
-			path: 'groups/a/ledger/e',
-			data: { amount: 70001, from: 'a', to: 'b', type: 'debt', date: '2026-10-28', note: '' }
-		}
-	];
-	const snapshot: Snapshot = {
-		format: 'split-food-bill-firestore-v1',
-		projectId: 'demo-lunchroom',
-		readTime: '2026-10-28T00:00:00Z',
-		checksum: checksum(records),
-		records
-	};
-	it('imports every field, verifies checksums and supports identical retries', async () => {
-		await importSnapshot(store.pool, snapshot);
-		await importSnapshot(store.pool, snapshot);
-		expect(await verifySnapshot(store.pool, snapshot)).toEqual({
-			records: 2,
-			checksum: snapshot.checksum,
-			exactMatch: true
-		});
-	});
-	it('refuses conflicting target data without applying a partial import', async () => {
-		await store.commit([store.write('users/admin', { id: 'different' })]);
-		await expect(importSnapshot(store.pool, snapshot)).rejects.toThrow('conflicting');
-		expect(await store.get('groups/a/ledger/e')).toBeNull();
-		expect(await store.get('users/admin')).toEqual({ id: 'different' });
-	});
-	it('detects tampered backups and unexpected target records', async () => {
-		expect(() => validateSnapshot({ ...snapshot, records: [...records, records[0]] })).toThrow('duplicate');
-		expect(() => validateSnapshot({ ...snapshot, checksum: 'wrong' })).toThrow('checksum');
-		await importSnapshot(store.pool, snapshot);
-		await store.commit([store.write('users/extra', { id: 'extra' })]);
-		await expect(verifySnapshot(store.pool, snapshot)).rejects.toThrow('exactly match');
-	});
-	it('refuses insecure, placeholder, remote-local and loopback-production configurations', () => {
-		expect(() =>
-			databasePool({ APP_ENV: 'local', SUPABASE_DATABASE_URL: 'https://project.supabase.co' })
-		).toThrow('protocol');
-		expect(() =>
-			databasePool({
-				APP_ENV: 'local',
-				SUPABASE_DATABASE_URL: 'postgres://postgres:[YOUR-PASSWORD]@localhost/test'
-			})
-		).toThrow('Replace');
-		expect(() =>
-			databasePool({ APP_ENV: 'local', SUPABASE_DATABASE_URL: 'postgres://user:pass@remote.example/test' })
-		).toThrow('loopback');
-		expect(() => databasePool({ APP_ENV: 'production', SUPABASE_DATABASE_URL: url })).toThrow('loopback');
-	});
+it('refuses insecure, placeholder, remote-local and loopback-production configurations', () => {
+	expect(() =>
+		databasePool({ APP_ENV: 'local', SUPABASE_DATABASE_URL: 'https://project.supabase.co' })
+	).toThrow('protocol');
+	expect(() =>
+		databasePool({
+			APP_ENV: 'local',
+			SUPABASE_DATABASE_URL: 'postgres://postgres:[YOUR-PASSWORD]@localhost/test'
+		})
+	).toThrow('Replace');
+	expect(() =>
+		databasePool({ APP_ENV: 'local', SUPABASE_DATABASE_URL: 'postgres://user:pass@remote.example/test' })
+	).toThrow('loopback');
+	expect(() => databasePool({ APP_ENV: 'production', SUPABASE_DATABASE_URL: url })).toThrow('loopback');
 });

@@ -27,13 +27,7 @@ export { AuthSessions } from './sessions';
 
 async function route(request: Request, env: Env, store: DataStore): Promise<Response> {
 	const url = new URL(request.url);
-	if (url.pathname === '/health')
-		return Response.json({
-			ok: true,
-			mode: env.APP_ENV,
-			database: env.DATABASE_PROVIDER ?? 'firestore',
-			maintenance: env.DATABASE_MAINTENANCE === 'true'
-		});
+	if (url.pathname === '/health') return Response.json({ ok: true, mode: env.APP_ENV, database: 'supabase' });
 	if (url.pathname === '/config' && request.method === 'GET')
 		return Response.json({
 			mode: env.APP_ENV,
@@ -46,8 +40,6 @@ async function route(request: Request, env: Env, store: DataStore): Promise<Resp
 		});
 	if (url.pathname === '/discord/interactions' && request.method === 'POST')
 		return handleDiscordInteraction(request, env, store);
-	if (env.DATABASE_MAINTENANCE === 'true')
-		throw new DomainError('Đang chuyển cơ sở dữ liệu. Vui lòng thử lại sau ít phút.', 503);
 	if (url.pathname === '/api/admin/database-reset' && request.method === 'POST') {
 		const input = z
 			.object({

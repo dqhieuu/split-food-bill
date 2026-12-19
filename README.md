@@ -11,7 +11,7 @@ Discord OAuth is the only login method.
 
 ## Run locally
 
-Expected development environment: Node.js 26+, Java 21+.
+Expected development environment: Node.js 26+, Java 21+, and Docker Desktop (or a local PostgreSQL server reachable at the default URL).
 
 pnpm 12+ is the package manager for this project. You can install pnpm by running `npx get-pnpm`.
 
@@ -22,15 +22,16 @@ pnpm i
 pnpm dev
 ```
 
-`pnpm dev` starts Firebase Auth/Firestore emulators, seeds fictional data, runs the Worker locally with Wrangler, and starts Vite. After that, you can open [the app](http://127.0.0.1:5173).
+`pnpm dev` starts the Firebase Auth emulator, starts a local PostgreSQL container if no database is reachable, seeds fictional data, runs the Worker locally with Wrangler, and starts Vite. After that, you can open [the app](http://127.0.0.1:5173).
 
 | Service                | Address               |
 | ---------------------- | --------------------- |
 | Frontend               | http://127.0.0.1:5173 |
 | Worker API             | http://127.0.0.1:8787 |
-| Firebase emulator UI   | http://127.0.0.1:4000 |
-| Firestore emulator     | 127.0.0.1:8080        |
 | Firebase Auth emulator | 127.0.0.1:9099        |
+| Local PostgreSQL       | 127.0.0.1:54329       |
+
+The local database defaults to `postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_dev` in the `split-food-bill-postgres` Docker container. To use another local PostgreSQL server, set `SUPABASE_DATABASE_URL` in `.dev.vars` (or the process environment).
 
 ## Setup integrations (for production deployment)
 
@@ -44,7 +45,7 @@ To reproduce a group's production data locally, export production data from **Dá
 pnpm restore:local "C:\path\to\bill-splitting-backup.json"
 ```
 
-This replaces all seven data collections for `groups/local` in the Firestore emulator.
+This replaces all seven data collections for `groups/local` in the local Supabase PostgreSQL database.
 
 ## Testing
 

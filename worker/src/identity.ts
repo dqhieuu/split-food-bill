@@ -1,11 +1,14 @@
-import { createRemoteJWKSet, decodeJwt, SignJWT } from 'jose';
+import { createRemoteJWKSet, decodeJwt, importPKCS8, SignJWT } from 'jose';
 import type { Env } from './env';
 import { isLocal } from './env';
-import { privateKey } from './store';
 import { jwtVerify } from 'jose';
 import { DomainError } from '../../src/lib/domain/ledger';
 import type { GlobalUser } from '../../src/lib/domain/types';
 import type { DataStore as Store } from './store';
+
+async function privateKey(env: Env) {
+	return importPKCS8(env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, '\n'), 'RS256');
+}
 
 const keys = createRemoteJWKSet(
 	new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')

@@ -6,7 +6,7 @@ import {
 	startDatabaseReset
 } from '../../worker/src/database-reset';
 import { sessionOperation } from '../../worker/src/identity';
-import { Store } from '../../worker/src/store';
+import type { DataStore as Store } from '../../worker/src/store';
 import type { Env } from '../../worker/src/env';
 import type { GlobalUser } from '../../src/lib/domain/types';
 
@@ -125,13 +125,13 @@ describe('system administrator database reset', () => {
 		expect((await continueDatabaseReset(f.store, env, ADMIN, 'job')).status).toBe('complete');
 		expect(f.impl.commit).toHaveBeenCalledTimes(count);
 	});
-	it('resumes after a failed batch without losing its checkpoint or releasing maintenance early', async () => {
+	it('resumes after a failed batch without losing its checkpoint or releasing the lock early', async () => {
 		const f = fixture();
 		await startDatabaseReset(f.store, env, user, 'job', RESET_CONFIRMATION);
 		const checkpoint = structuredClone(jobs.get('database-reset:job:job'));
-		f.impl.commit.mockRejectedValueOnce(new Error('Temporary Firestore failure'));
+		f.impl.commit.mockRejectedValueOnce(new Error('Temporary database failure'));
 		await expect(continueDatabaseReset(f.store, env, ADMIN, 'job')).rejects.toThrow(
-			'Temporary Firestore failure'
+			'Temporary database failure'
 		);
 		expect(jobs.get('database-reset:job:job')).toEqual(checkpoint);
 		await expect(requireAvailableDatabase(env)).rejects.toMatchObject({ status: 503 });
@@ -160,17 +160,5 @@ describe('system administrator database reset', () => {
 		expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
 		await finish(f.store, 'job');
 		expect(f.documents.size).toBe(0);
-	});
-	it('lists missing parent documents when walking the real REST transport', async () => {
-		const store = new Store({
-			APP_ENV: 'local',
-			FIREBASE_PROJECT_ID: 'demo-lunchroom',
-			FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080'
-		} as Env);
-		const call = vi
-			.spyOn(store, 'call')
-			.mockResolvedValue({ documents: [{ name: `${store.prefix}/groups/orphan` }] });
-		expect((await store.documentPaths('groups')).items).toEqual(['groups/orphan']);
-		expect(call.mock.calls[0][0]).toContain('showMissing=true');
 	});
 });

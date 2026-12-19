@@ -3,7 +3,7 @@ import { saveUserPreferences } from '../../worker/src/preferences';
 import { profileUser } from '../../worker/src/groups';
 import { mockProfiles } from '../../worker/src/discord';
 import type { Env } from '../../worker/src/env';
-import type { Store } from '../../worker/src/store';
+import type { DataStore as Store } from '../../worker/src/store';
 import type { GlobalUser } from '../../src/lib/domain/types';
 
 const env = { APP_ENV: 'local' } as Env;

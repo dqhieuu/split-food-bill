@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureGroup } from '../../worker/src/groups';
 import { Discord } from '../../worker/src/discord';
 import type { Env } from '../../worker/src/env';
-import type { Store, Write } from '../../worker/src/store';
+import type { DataStore as Store, Write } from '../../worker/src/store';
 
 const actor = 'discord_100000000000000001';
 const group = {

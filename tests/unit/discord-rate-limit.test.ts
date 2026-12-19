@@ -8,6 +8,9 @@ vi.mock('../../worker/src/identity', () => ({
 	sessionOperation: vi.fn(),
 	authenticatedUser: vi.fn(async () => ({ id: 'discord_100000000000000001', role: 'admin' }))
 }));
+vi.mock('../../worker/src/database', () => ({
+	createStore: vi.fn(() => ({ close: vi.fn(async () => {}) }))
+}));
 
 const env = { APP_ENV: 'production', DISCORD_BOT_TOKEN: 'test-bot-token', AUTH_SESSIONS: {} } as Env;
 let now: number;
@@ -53,6 +56,7 @@ describe('Discord rate-limit handling', () => {
 			FIREBASE_API_KEY: 'public-key',
 			FIREBASE_AUTH_DOMAIN: 'real-project.firebaseapp.com',
 			FRONTEND_ORIGIN: 'https://app.example',
+			SUPABASE_DATABASE_URL: 'postgresql://user:pass@db.example/test',
 			FIREBASE_CLIENT_EMAIL: 'service@example.com',
 			FIREBASE_PRIVATE_KEY: 'private-key',
 			DISCORD_CLIENT_ID: 'client',
