@@ -108,6 +108,22 @@ export function netBalance(ledger: LedgerEntry[], memberId: string): number {
 		);
 	}, 0);
 }
+/** Active debtor/creditor entry payer for cashflow totals, or null when excluded. */
+export function cashflowEntryPayer(
+	entry: LedgerEntry,
+	memberIds: ReadonlySet<string>,
+	cancelled: ReadonlySet<string>
+): string | null {
+	if (
+		entry.source === 'settlement' ||
+		cancelled.has(entry.id) ||
+		entry.from === entry.to ||
+		!memberIds.has(entry.from) ||
+		!memberIds.has(entry.to)
+	)
+		return null;
+	return entry.type === 'debt' ? entry.to : entry.from;
+}
 export function memberCashflowTotals(
 	ledger: LedgerEntry[],
 	memberIds: Iterable<string>
@@ -118,15 +134,8 @@ export function memberCashflowTotals(
 		[...ids].map((id) => [id, { paid: 0, received: 0 }])
 	);
 	for (const entry of ledger) {
-		if (
-			entry.source === 'settlement' ||
-			cancelled.has(entry.id) ||
-			entry.from === entry.to ||
-			!ids.has(entry.from) ||
-			!ids.has(entry.to)
-		)
-			continue;
-		const payer = entry.type === 'debt' ? entry.to : entry.from;
+		const payer = cashflowEntryPayer(entry, ids, cancelled);
+		if (!payer) continue;
 		const recipient = entry.type === 'debt' ? entry.from : entry.to;
 		totals.get(payer)!.paid += entry.amount;
 		totals.get(recipient)!.received += entry.amount;

@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '../Avatar.svelte';
 	import BillDetail from '../BillDetail.svelte';
+	import CumulativePaymentChart from './CumulativePaymentChart.svelte';
 	import SpendingCalendar from './SpendingCalendar.svelte';
 	import type { AppState } from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
@@ -175,6 +176,7 @@
 				</button>{:else}<p class="overview-empty">Chưa có hóa đơn.</p>{/each}
 		</div>
 	</section>
+	<CumulativePaymentChart ledger={appState.ledger} members={appState.members} />
 	<SpendingCalendar
 		bind:monthKey={calendarMonth}
 		bills={liveBills}

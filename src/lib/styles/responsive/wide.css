@@ -31,6 +31,9 @@
 	.bar-track {
 		height: 177px;
 	}
+	.cumulative-body {
+		--cumulative-plot-height: 640px;
+	}
 	.bill-row {
 		padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6);
 	}

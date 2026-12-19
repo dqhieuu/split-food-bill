@@ -88,6 +88,25 @@
 	--app-data-high: light-dark(#982ac7, #d68aff);
 	--app-data-gold: light-dark(#a97e32, #f2ce7b);
 	--app-data-gold-bright: light-dark(#edbd40, #fff8d6);
+
+	/* Categorical chart palette for stacked series, tuned for light and dark surfaces. */
+	--app-chart-1: light-dark(#4e79a7, #7fa7d6);
+	--app-chart-2: light-dark(#d9823b, #f0a56a);
+	--app-chart-3: light-dark(#4a9965, #74c28e);
+	--app-chart-4: light-dark(#c06286, #e38eab);
+	--app-chart-5: light-dark(#b9921f, #e0c062);
+	--app-chart-6: light-dark(#3d9393, #67bfbe);
+	--app-chart-7: light-dark(#8066ba, #a890df);
+	--app-chart-8: light-dark(#cc5656, #eb8686);
+	--app-chart-9: light-dark(#7d9140, #adc06e);
+	--app-chart-10: light-dark(#4f8fc0, #7fb9e2);
+	--app-chart-11: light-dark(#ad589a, #d688c6);
+	--app-chart-12: light-dark(#8fa63f, #bfd173);
+	--app-chart-13: light-dark(#9c6e50, #c79a7e);
+	--app-chart-14: light-dark(#5f6ac4, #929be6);
+	--app-chart-15: light-dark(#d97762, #ee9f8f);
+	--app-chart-16: light-dark(#7a7f9a, #aeb3c7);
+
 	--app-brand-green: #315e47;
 	--app-white: #fff;
 	--app-black: #000;

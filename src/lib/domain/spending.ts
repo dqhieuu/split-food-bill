@@ -1,9 +1,36 @@
 import type { Bill, LedgerEntry } from './types';
 import { individualAllocations } from './calendar';
-import { cancelledEntryIds, compareLedgerEntries, localDate } from './ledger';
+import {
+	cancelledEntryIds,
+	cashflowEntryPayer,
+	compareLedgerEntries,
+	localDate
+} from './ledger';
 
 export type SpendingGranularity = 'day' | 'week' | 'month';
 export type SpendingScope = 'group' | 'me';
+
+export type CumulativePaymentPoint = {
+	/** Vietnam-local payment day (`YYYY-MM-DD`). */
+	date: string;
+	/** Paid amount added on this day. */
+	delta: number;
+	/** Cumulative paid total through the end of this day. */
+	total: number;
+};
+export type CumulativePayerSeries = {
+	memberId: string;
+	total: number;
+	/** Cumulative paid total for this payer on each day in `points`. */
+	cumulative: number[];
+};
+export type CumulativePayments = {
+	points: CumulativePaymentPoint[];
+	payers: CumulativePayerSeries[];
+	total: number;
+	start: string | null;
+	end: string | null;
+};
 
 const dateFromKey = (key: string) => new Date(`${key}T00:00:00Z`);
 const keyFromDate = (date: Date) => date.toISOString().slice(0, 10);
@@ -52,6 +79,68 @@ export function spendingWindow(
 	const lastDay = dateFromKey(buckets.at(-1)!.end);
 	lastDay.setUTCDate(lastDay.getUTCDate() - 1);
 	return { buckets, start: buckets[0].key, end: keyFromDate(lastDay) };
+}
+
+/**
+ * Cumulative total paid by all active payers, matching the debt matrix's "Tổng đã trả"
+ * row. Entries are grouped by their payment/bill date (`entry.date`), never creation time,
+ * and missing days between the first payment and the latest/today stay flat.
+ */
+export function cumulativePayerPayments(
+	ledger: LedgerEntry[],
+	memberIds: Iterable<string>,
+	today = localDate(new Date())
+): CumulativePayments {
+	const ids = new Set(memberIds);
+	const memberOrder = [...ids];
+	const cancelled = cancelledEntryIds(ledger);
+	const daily = new Map<string, Map<string, number>>();
+	const payerTotals = new Map<string, number>();
+	for (const entry of ledger) {
+		const payer = cashflowEntryPayer(entry, ids, cancelled);
+		if (!payer) continue;
+		const key = localDate(entry.date);
+		const day = daily.get(key) ?? new Map<string, number>();
+		day.set(payer, (day.get(payer) ?? 0) + entry.amount);
+		daily.set(key, day);
+		payerTotals.set(payer, (payerTotals.get(payer) ?? 0) + entry.amount);
+	}
+	if (!daily.size) return { points: [], payers: [], total: 0, start: null, end: null };
+	const dates = [...daily.keys()].sort();
+	const start = dates[0];
+	const end = today > dates.at(-1)! ? today : dates.at(-1)!;
+	const orderIndex = new Map(memberOrder.map((id, index) => [id, index]));
+	const payers: CumulativePayerSeries[] = memberOrder
+		.filter((memberId) => (payerTotals.get(memberId) ?? 0) > 0)
+		.sort(
+			(a, b) =>
+				(payerTotals.get(b) ?? 0) - (payerTotals.get(a) ?? 0) ||
+				(orderIndex.get(a) ?? 0) - (orderIndex.get(b) ?? 0)
+		)
+		.map((memberId) => ({
+			memberId,
+			total: payerTotals.get(memberId) ?? 0,
+			cumulative: []
+		}));
+	const running = new Map(payers.map((series) => [series.memberId, 0]));
+	const points: CumulativePaymentPoint[] = [];
+	let total = 0;
+	const day = dateFromKey(start);
+	for (let key = keyFromDate(day); key <= end; key = keyFromDate(day)) {
+		const entries = daily.get(key);
+		let delta = 0;
+		for (const payer of payers) {
+			const amount = entries?.get(payer.memberId) ?? 0;
+			delta += amount;
+			const next = (running.get(payer.memberId) ?? 0) + amount;
+			running.set(payer.memberId, next);
+			payer.cumulative.push(next);
+		}
+		total += delta;
+		points.push({ date: key, delta, total });
+		day.setUTCDate(day.getUTCDate() + 1);
+	}
+	return { points, payers, total, start, end };
 }
 
 export function isPaymentNotificationUnread(
