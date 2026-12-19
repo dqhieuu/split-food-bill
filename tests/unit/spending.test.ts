@@ -142,13 +142,13 @@ describe('cumulative payer payments', () => {
 				createdAt: '2026-10-20T00:00:00.000Z'
 			}),
 			entry({
-				id: 'qr-1',
+				id: 'manual-1',
 				from: 'linh',
 				to: 'huy',
 				type: 'payment',
 				amount: 25000,
 				date: '2026-10-28T03:00:00.000Z',
-				source: 'qr'
+				source: 'manual'
 			})
 		];
 		const series = cumulativePayerPayments(ledger, ['an', 'linh', 'huy'], '2026-10-28');
@@ -173,6 +173,40 @@ describe('cumulative payer payments', () => {
 					series.points[index].total
 			)
 		).toEqual([0, 0, 0, 0]);
+	});
+
+	it('excludes QR repayments from the chart while the debt matrix still counts them', () => {
+		const ledger = [
+			entry({
+				id: 'bill-1',
+				from: 'linh',
+				to: 'an',
+				type: 'debt',
+				amount: 60000,
+				date: '2026-10-26T05:00:00.000Z'
+			}),
+			entry({
+				id: 'qr-1',
+				from: 'linh',
+				to: 'an',
+				type: 'payment',
+				amount: 25000,
+				date: '2026-10-27T05:00:00.000Z',
+				source: 'qr'
+			})
+		];
+		const series = cumulativePayerPayments(ledger, ['an', 'linh'], '2026-10-27');
+		expect(series).toMatchObject({ start: '2026-10-26', end: '2026-10-27', total: 60000 });
+		expect(series.points).toEqual([
+			{ date: '2026-10-26', delta: 60000, total: 60000 },
+			{ date: '2026-10-27', delta: 0, total: 60000 }
+		]);
+		expect(series.payers).toEqual([
+			{ memberId: 'an', total: 60000, cumulative: [60000, 60000] }
+		]);
+		const totals = memberCashflowTotals(ledger, ['an', 'linh']);
+		const matrixPaidTotal = [...totals.values()].reduce((sum, member) => sum + member.paid, 0);
+		expect(matrixPaidTotal).toBe(85000);
 	});
 
 	it('excludes settlements, self entries, inactive members, and undone bills while counting both sides of already-paid bills', () => {
@@ -330,11 +364,21 @@ describe('daily payer payment events', () => {
 				reference: 'paid-bill'
 			}),
 			entry({
-				id: 'qr-1',
+				id: 'manual-1',
 				from: 'huy',
 				to: 'an',
 				type: 'payment',
 				amount: 15000,
+				date: '2026-10-26T05:00:00.000Z',
+				source: 'manual',
+				reference: 'manual-ref'
+			}),
+			entry({
+				id: 'qr-1',
+				from: 'huy',
+				to: 'an',
+				type: 'payment',
+				amount: 12000,
 				date: '2026-10-26T05:00:00.000Z',
 				source: 'qr',
 				reference: 'qr-ref'
@@ -353,7 +397,7 @@ describe('daily payer payment events', () => {
 			{ source: 'bill', reference: 'bill-1', payerId: 'an', amount: 100000 },
 			{ source: 'bill', reference: 'paid-bill', payerId: 'an', amount: 20000 },
 			{ source: 'bill', reference: 'paid-bill', payerId: 'linh', amount: 20000 },
-			{ source: 'qr', reference: 'qr-ref', payerId: 'huy', amount: 15000 }
+			{ source: 'manual', reference: 'manual-ref', payerId: 'huy', amount: 15000 }
 		]);
 		expect(day.reduce((sum, event) => sum + event.amount, 0)).toBe(
 			cumulativePayerPayments(ledger, ['an', 'linh', 'huy'], '2026-10-26').points.at(-1)?.delta

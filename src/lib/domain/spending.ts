@@ -94,6 +94,16 @@ export function spendingWindow(
  * row. Entries are grouped by their payment/bill date (`entry.date`), never creation time,
  * and missing days between the first payment and the latest/today stay flat.
  */
+function chartPaymentPayer(
+	entry: LedgerEntry,
+	memberIds: ReadonlySet<string>,
+	cancelled: ReadonlySet<string>
+) {
+	// QR repayments are excluded from the Tổng đã trả chart view.
+	if (entry.source === 'qr') return null;
+	return cashflowEntryPayer(entry, memberIds, cancelled);
+}
+
 export function cumulativePayerPayments(
 	ledger: LedgerEntry[],
 	memberIds: Iterable<string>,
@@ -105,7 +115,7 @@ export function cumulativePayerPayments(
 	const daily = new Map<string, Map<string, number>>();
 	const payerTotals = new Map<string, number>();
 	for (const entry of ledger) {
-		const payer = cashflowEntryPayer(entry, ids, cancelled);
+		const payer = chartPaymentPayer(entry, ids, cancelled);
 		if (!payer) continue;
 		const key = localDate(entry.date);
 		const day = daily.get(key) ?? new Map<string, number>();
@@ -163,7 +173,7 @@ export function dailyPayerPaymentEvents(
 	const cancelled = cancelledEntryIds(ledger);
 	const grouped = new Map<string, PayerPaymentEvent>();
 	for (const entry of ledger) {
-		const payerId = cashflowEntryPayer(entry, ids, cancelled);
+		const payerId = chartPaymentPayer(entry, ids, cancelled);
 		if (!payerId) continue;
 		const date = localDate(entry.date);
 		const key = `${date}\0${entry.source}\0${entry.reference}\0${payerId}`;
