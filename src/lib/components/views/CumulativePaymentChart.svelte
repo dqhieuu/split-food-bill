@@ -1,18 +1,72 @@
 <script lang="ts">
+	import { CalendarRange, RotateCcw } from '@lucide/svelte';
 	import type { LedgerEntry, Member } from '$lib/domain/types';
 	import { currency, shortCurrency, dateLabel } from '$lib/domain/ledger';
 	import {
 		cumulativePayerPayments,
-		type CumulativePayerSeries
+		type CumulativePayerSeries,
+		type CumulativePayments
 	} from '$lib/domain/spending';
+	import { Input } from '$lib/components/ui/input';
 	import Avatar from '../Avatar.svelte';
 
 	const AXIS_HEIGHT = 28;
 	const PAD_X = 10;
 	const CHART_TONES = 16;
+	const DRAG_THRESHOLD = 6;
 
 	type ChartMember = Pick<Member, 'id' | 'name' | 'color' | 'active' | 'avatarUrl'>;
 	type PayerLayer = CumulativePayerSeries & { member: ChartMember; color: string };
+	type DragSelectionState = {
+		pointerId: number;
+		originX: number;
+		startIndex: number;
+		currentIndex: number;
+		moved: boolean;
+	};
+
+	function clampDate(value: string, start: string, end: string) {
+		return value < start ? start : value > end ? end : value;
+	}
+	function sliceSeries(
+		source: CumulativePayments,
+		bounds: { start: string; end: string } | null
+	): CumulativePayments {
+		if (!source.points.length || !source.start || !source.end) return source;
+		const startKey = bounds?.start ?? source.start;
+		const endKey = bounds?.end ?? source.end;
+		let startIndex = source.points.findIndex((point) => point.date >= startKey);
+		if (startIndex < 0) startIndex = source.points.length - 1;
+		let endIndex = source.points.length - 1;
+		while (endIndex > startIndex && source.points[endIndex].date > endKey) endIndex--;
+		if (startIndex === 0 && endIndex === source.points.length - 1) return source;
+		const baselineTotal = startIndex > 0 ? source.points[startIndex - 1].total : 0;
+		const points = source.points.slice(startIndex, endIndex + 1).map((point) => ({
+			date: point.date,
+			delta: point.delta,
+			total: point.total - baselineTotal
+		}));
+		const payers = source.payers
+			.map((payer) => {
+				const baseline = startIndex > 0 ? (payer.cumulative[startIndex - 1] ?? 0) : 0;
+				const cumulative = payer.cumulative
+					.slice(startIndex, endIndex + 1)
+					.map((value) => value - baseline);
+				return {
+					memberId: payer.memberId,
+					total: cumulative.at(-1) ?? 0,
+					cumulative
+				};
+			})
+			.filter((payer) => payer.total > 0);
+		return {
+			points,
+			payers,
+			total: points.at(-1)?.total ?? 0,
+			start: points[0]?.date ?? source.start,
+			end: points.at(-1)?.date ?? source.end
+		};
+	}
 	type ChartTick = { index: number; x: number; label: string };
 	type LayerGeometry = {
 		memberId: string;
@@ -34,14 +88,37 @@
 	let chartWidth = $state(0);
 	let plotAreaHeight = $state(0);
 	let activeIndex = $state<number | null>(null);
+	let zoomRange = $state<{ start: string; end: string } | null>(null);
+	let drag = $state<DragSelectionState | null>(null);
+	let rangeStartInput = $state('');
+	let rangeEndInput = $state('');
 
 	const activeMembers = $derived(members.filter((member) => member.active));
-	const series = $derived(
+	const allSeries = $derived(
 		cumulativePayerPayments(
 			ledger,
 			activeMembers.map((member) => member.id)
 		)
 	);
+	const viewBounds = $derived.by(() => {
+		if (!allSeries.start || !allSeries.end) return null;
+		if (!zoomRange) return { start: allSeries.start, end: allSeries.end };
+		let start = clampDate(zoomRange.start, allSeries.start, allSeries.end);
+		let end = clampDate(zoomRange.end, allSeries.start, allSeries.end);
+		if (start > end) [start, end] = [end, start];
+		return { start, end };
+	});
+	const series = $derived(sliceSeries(allSeries, viewBounds));
+	const isZoomed = $derived(
+		!!allSeries.start &&
+			!!allSeries.end &&
+			!!viewBounds &&
+			(viewBounds.start !== allSeries.start || viewBounds.end !== allSeries.end)
+	);
+	$effect(() => {
+		rangeStartInput = viewBounds?.start ?? '';
+		rangeEndInput = viewBounds?.end ?? '';
+	});
 	const plotHeight = $derived(Math.max(120, plotAreaHeight - AXIS_HEIGHT));
 	const memberById = $derived(new Map(members.map((member) => [member.id, member])));
 	const memberSlot = $derived(new Map(members.map((member, index) => [member.id, index])));
@@ -203,13 +280,18 @@
 		}
 		const endX = geometry.endpointX;
 		const leaderEndX = chartWidth + 22;
+		const legendOrder = new Map(
+			[...items]
+				.sort((a, b) => b.value - a.value || a.member.name.localeCompare(b.member.name, 'vi'))
+				.map((item, index) => [item.memberId, index])
+		);
 		return items.map((item, index) => {
 			const labelY = ys[index];
 			const leaderPath =
 				Math.abs(labelY - item.endY) < 0.5
 					? `M ${formatCoord(endX)} ${formatCoord(item.endY)} L ${formatCoord(leaderEndX)} ${formatCoord(labelY)}`
 					: `M ${formatCoord(endX)} ${formatCoord(item.endY)} C ${formatCoord(endX + 12)} ${formatCoord(item.endY)} ${formatCoord(chartWidth + 2)} ${formatCoord(labelY)} ${formatCoord(leaderEndX)} ${formatCoord(labelY)}`;
-			return { ...item, labelY, leaderPath };
+			return { ...item, labelY, leaderPath, legendOrder: legendOrder.get(item.memberId) ?? index };
 		});
 	});
 	const tooltipAlign = $derived.by(() => {
@@ -227,20 +309,135 @@
 			: ''
 	);
 
-	function handlePointer(event: PointerEvent) {
-		const count = series.points.length;
-		if (!count) return;
-		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-		if (rect.width <= 0) return;
-		if (count === 1) {
-			activeIndex = 0;
+	const dragSelection = $derived.by(() => {
+		const current = drag;
+		if (!current?.moved || !geometry) return null;
+		const lastIndex = Math.max(0, series.points.length - 1);
+		const from = Math.min(lastIndex, Math.max(0, Math.min(current.startIndex, current.currentIndex)));
+		const to = Math.min(lastIndex, Math.max(0, Math.max(current.startIndex, current.currentIndex)));
+		const xFrom = geometry.xs[from] ?? 0;
+		const xTo = geometry.xs[to] ?? 0;
+		const left = Math.min(xFrom, xTo);
+		const right = Math.max(xFrom, xTo);
+		const startDate = series.points[from]?.date ?? '';
+		const endDate = series.points[to]?.date ?? '';
+		if (!startDate || !endDate) return null;
+		const mid = left + (right - left) / 2;
+		const labelX = chartWidth <= 160 ? chartWidth / 2 : Math.max(78, Math.min(chartWidth - 78, mid));
+		const label =
+			startDate === endDate
+				? dateLabel(startDate)
+				: `${dateLabel(startDate)} – ${dateLabel(endDate)}`;
+		return { left, width: Math.max(0, right - left), label, labelX };
+	});
+
+	function applyRange(start: string, end: string) {
+		const fullStart = allSeries.start;
+		const fullEnd = allSeries.end;
+		if (!fullStart || !fullEnd) return;
+		let nextStart = clampDate(start, fullStart, fullEnd);
+		let nextEnd = clampDate(end, fullStart, fullEnd);
+		if (nextStart > nextEnd) [nextStart, nextEnd] = [nextEnd, nextStart];
+		activeIndex = null;
+		drag = null;
+		if (nextStart === fullStart && nextEnd === fullEnd) zoomRange = null;
+		else zoomRange = { start: nextStart, end: nextEnd };
+	}
+	function setRangeStart(value: string) {
+		if (!allSeries.start || !allSeries.end || !value) {
+			rangeStartInput = viewBounds?.start ?? '';
 			return;
 		}
+		const start = clampDate(value, allSeries.start, allSeries.end);
+		let end = viewBounds?.end ?? allSeries.end;
+		if (start > end) end = start;
+		applyRange(start, end);
+	}
+	function setRangeEnd(value: string) {
+		if (!allSeries.start || !allSeries.end || !value) {
+			rangeEndInput = viewBounds?.end ?? '';
+			return;
+		}
+		const end = clampDate(value, allSeries.start, allSeries.end);
+		let start = viewBounds?.start ?? allSeries.start;
+		if (end < start) start = end;
+		applyRange(start, end);
+	}
+	function resetRange() {
+		zoomRange = null;
+		activeIndex = null;
+		drag = null;
+	}
+	function viewIndexFromClientX(clientX: number, target: HTMLElement) {
+		const count = series.points.length;
+		if (!count) return 0;
+		const rect = target.getBoundingClientRect();
+		if (rect.width <= 0 || count === 1) return 0;
 		const inner = Math.max(1, rect.width - PAD_X * 2);
-		const offset = Math.max(0, Math.min(inner, event.clientX - rect.left - PAD_X));
-		activeIndex = Math.round((offset / inner) * (count - 1));
+		const offset = Math.max(0, Math.min(inner, clientX - rect.left - PAD_X));
+		return Math.round((offset / inner) * (count - 1));
+	}
+	function handlePointerDown(event: PointerEvent) {
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		const target = event.currentTarget as HTMLElement;
+		const index = viewIndexFromClientX(event.clientX, target);
+		activeIndex = index;
+		drag = {
+			pointerId: event.pointerId,
+			originX: event.clientX,
+			startIndex: index,
+			currentIndex: index,
+			moved: false
+		};
+		try {
+			target.setPointerCapture(event.pointerId);
+		} catch {
+			/* Pointer capture is unavailable in some older environments. */
+		}
+	}
+	function handlePointerMove(event: PointerEvent) {
+		const target = event.currentTarget as HTMLElement;
+		const current = drag;
+		if (current && current.pointerId === event.pointerId) {
+			const index = viewIndexFromClientX(event.clientX, target);
+			const moved = current.moved || Math.abs(event.clientX - current.originX) >= DRAG_THRESHOLD;
+			drag = { ...current, currentIndex: index, moved };
+			activeIndex = moved ? null : index;
+			return;
+		}
+		activeIndex = viewIndexFromClientX(event.clientX, target);
+	}
+	function handlePointerUp(event: PointerEvent) {
+		const current = drag;
+		if (!current || current.pointerId !== event.pointerId) return;
+		drag = null;
+		const target = event.currentTarget as HTMLElement;
+		try {
+			target.releasePointerCapture(event.pointerId);
+		} catch {
+			/* The capture may already be released. */
+		}
+		const index = viewIndexFromClientX(event.clientX, target);
+		if (!current.moved) {
+			activeIndex = index;
+			return;
+		}
+		const from = Math.min(current.startIndex, index);
+		const to = Math.max(current.startIndex, index);
+		if (to <= from) return;
+		const startDate = series.points[from]?.date;
+		const endDate = series.points[to]?.date;
+		if (!startDate || !endDate) return;
+		applyRange(startDate, endDate);
+	}
+	function handlePointerCancel(event: PointerEvent) {
+		if (drag?.pointerId === event.pointerId) {
+			drag = null;
+			activeIndex = null;
+		}
 	}
 	function handlePointerLeave(event: PointerEvent) {
+		if (drag) return;
 		if (event.pointerType !== 'touch') activeIndex = null;
 	}
 	function handleKeydown(event: KeyboardEvent) {
@@ -269,14 +466,47 @@
 		<div>
 			<h2>Tổng đã trả tích lũy</h2>
 		</div>
-		{#if series.points.length}
+		{#if allSeries.points.length}
 			<div class="cumulative-summary">
 				<span>Tổng cộng</span>
 				<strong>{currency(series.total)}</strong>
 			</div>
 		{/if}
 	</div>
-	{#if series.points.length}
+	{#if allSeries.points.length}
+		<div class="cumulative-range">
+			<div class="cumulative-range-fields" role="group" aria-label="Khoảng thời gian biểu đồ">
+				<CalendarRange size={16} aria-hidden="true" />
+				<Input
+					type="date"
+					aria-label="Từ ngày"
+					min={allSeries.start ?? ''}
+					max={allSeries.end ?? ''}
+					bind:value={rangeStartInput}
+					onchange={(event) => setRangeStart(event.currentTarget.value)}
+				/>
+				<span class="cumulative-range-sep" aria-hidden="true">–</span>
+				<Input
+					type="date"
+					aria-label="Đến ngày"
+					min={allSeries.start ?? ''}
+					max={allSeries.end ?? ''}
+					bind:value={rangeEndInput}
+					onchange={(event) => setRangeEnd(event.currentTarget.value)}
+				/>
+			</div>
+			{#if isZoomed}
+				<button
+					type="button"
+					class="cumulative-reset"
+					onclick={resetRange}
+					title="Đặt lại toàn bộ khoảng thời gian"
+				>
+					<RotateCcw size={14} aria-hidden="true" /> Đặt lại
+				</button>
+			{/if}
+		</div>
+		{#if series.points.length && series.total > 0}
 		<div class="cumulative-body">
 			<div class="cumulative-chart" role="group" aria-label={chartLabel}>
 				<div class="cumulative-y-axis" aria-hidden="true">
@@ -290,16 +520,19 @@
 					{#if geometry}
 						<div
 							class="cumulative-plot"
+							class:selecting={drag?.moved}
 							role="slider"
 							tabindex="0"
-							aria-label="Biểu đồ tổng đã trả tích lũy xếp chồng theo từng người. Dùng phím mũi tên trái và phải để xem từng ngày."
+							aria-label="Biểu đồ tổng đã trả tích lũy xếp chồng theo từng người. Kéo ngang để phóng to một khoảng, dùng phím mũi tên trái và phải để xem từng ngày."
 							aria-orientation="horizontal"
 							aria-valuemin={0}
 							aria-valuemax={Math.max(0, series.points.length - 1)}
 							aria-valuenow={keyboardIndex}
 							aria-valuetext={keyboardValueText}
-							onpointermove={handlePointer}
-							onpointerdown={handlePointer}
+							onpointermove={handlePointerMove}
+							onpointerdown={handlePointerDown}
+							onpointerup={handlePointerUp}
+							onpointercancel={handlePointerCancel}
 							onpointerleave={handlePointerLeave}
 							onfocus={() => {
 								if (activeIndex === null) activeIndex = series.points.length - 1;
@@ -405,6 +638,22 @@
 									>
 								{/each}
 							</div>
+							{#if dragSelection}
+								<div
+									class="cumulative-selection"
+									style:left={`${dragSelection.left}px`}
+									style:width={`${dragSelection.width}px`}
+									style:height={`${plotHeight}px`}
+									aria-hidden="true"
+								></div>
+								<div
+									class="cumulative-selection-label"
+									style:left={`${dragSelection.labelX}px`}
+									aria-hidden="true"
+								>
+									{dragSelection.label}
+								</div>
+							{/if}
 							{#if activeCoord}
 								<div
 									class="cumulative-tooltip"
@@ -433,6 +682,7 @@
 						class="cumulative-legend-row"
 						style:--payer-color={label.color}
 						style:--label-y={`${label.labelY}px`}
+						style:order={label.legendOrder}
 						title={`${label.member.name}: ${currency(label.value)}`}
 					>
 						<Avatar member={{ ...label.member, color: label.color }} size="small" />
@@ -442,6 +692,9 @@
 				{/each}
 			</ul>
 		</div>
+		{:else}
+			<p class="cumulative-empty">Không có thanh toán trong khoảng này.</p>
+		{/if}
 	{:else}
 		<p class="cumulative-empty">Chưa có thanh toán.</p>
 	{/if}
