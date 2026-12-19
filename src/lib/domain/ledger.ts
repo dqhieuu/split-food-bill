@@ -47,6 +47,11 @@ export const createBillInput = z.object({
 		.min(1)
 		.max(100)
 });
+export const updateBillInput = z.object({
+	id: identifier,
+	description: text,
+	date: z.iso.datetime()
+});
 export const currency = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' ₫';
 // Vietnamese currency has no decimals: compact labels are whole thousands of đồng.
 export const shortCurrency = (value: number) =>
@@ -381,6 +386,42 @@ export function applyCommand(
 				error: '',
 				createdAt: now
 			});
+		reference = bill.id;
+	} else if (command === 'updateBill') {
+		const data = updateBillInput.parse(input);
+		const bill = state.bills.find((b) => b.id === data.id);
+		if (!bill) throw new DomainError('Không tìm thấy hóa đơn.', 404);
+		const member = requireMember(state, actor, true);
+		if (bill.organizer !== actor && member.role !== 'admin')
+			throw new DomainError('Chỉ người trả hóa đơn hoặc quản trị viên được chỉnh sửa.', 403);
+		if (bill.undoneAt)
+			throw new DomainError('Hóa đơn đã được hoàn tác và không thể chỉnh sửa.', 409);
+		if (bill.description === data.description && bill.date === data.date)
+			return { reference: bill.id };
+		const previousDescription = bill.description;
+		bill.description = data.description;
+		bill.date = data.date;
+		bill.lines = bill.lines.map((line) => ({
+			...line,
+			description:
+				!line.description || line.description === previousDescription
+					? data.description
+					: line.description
+		}));
+		for (const entry of state.ledger) {
+			if (entry.source !== 'bill' || entry.reference !== bill.id) continue;
+			entry.date = data.date;
+			if (entry.type === 'payment') {
+				const prefix = 'Đã thanh toán: ';
+				const original = entry.description.startsWith(prefix)
+					? entry.description.slice(prefix.length)
+					: '';
+				if (!original || original === previousDescription)
+					entry.description = `${prefix}${data.description}`;
+			} else if (!entry.description || entry.description === previousDescription) {
+				entry.description = data.description;
+			}
+		}
 		reference = bill.id;
 	} else if (command === 'undoBill') {
 		const { id } = z.object({ id: identifier }).parse(input);

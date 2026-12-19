@@ -60,6 +60,7 @@
 	const auditHistory = $derived(appState.audit.filter((event) => event.action !== 'markReleaseSeen'));
 	const actionLabels: Record<string, string> = {
 		createBill: 'Thêm hóa đơn',
+		updateBill: 'Chỉnh sửa hóa đơn',
 		confirmQrPayment: 'Thêm thanh toán QR',
 		settleDebts: 'Tối giản nợ',
 		undoSettlement: 'Hoàn tác tối giản nợ',

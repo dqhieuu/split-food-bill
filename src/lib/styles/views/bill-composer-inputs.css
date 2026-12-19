@@ -233,6 +233,21 @@
 	padding-right: 0;
 }
 
+.bill-edit-form {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 4);
+}
+
+.bill-edit-form .field {
+	margin-bottom: 0;
+}
+
+.bill-edit-form .modal-actions {
+	margin-top: calc(var(--spacing) * 2);
+	flex-wrap: wrap;
+}
+
 .ai-scan-notice {
 	font-size: var(--md-sys-typescale-label-large-size);
 	color: var(--md-sys-color-primary);
