@@ -176,7 +176,6 @@
 				</button>{:else}<p class="overview-empty">Chưa có hóa đơn.</p>{/each}
 		</div>
 	</section>
-	<CumulativePaymentChart ledger={appState.ledger} members={appState.members} bills={appState.bills} />
 	<SpendingCalendar
 		bind:monthKey={calendarMonth}
 		bills={liveBills}
@@ -186,5 +185,6 @@
 			detailOpen = true;
 		}}
 	/>
+	<CumulativePaymentChart ledger={appState.ledger} members={appState.members} bills={appState.bills} />
 </div>
 <BillDetail bind:open={detailOpen} bill={selectedBill} {appState} {actor} {run} {busy} {groupId} />

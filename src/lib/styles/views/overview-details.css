@@ -8,12 +8,12 @@
 	align-self: stretch;
 }
 
-.overview-grid > .cumulative-panel {
+.overview-grid > .calendar-panel {
 	flex: 1 0 100%;
 	order: 3;
 }
 
-.overview-grid > .calendar-panel {
+.overview-grid > .cumulative-panel {
 	flex: 1 0 100%;
 	order: 4;
 }
