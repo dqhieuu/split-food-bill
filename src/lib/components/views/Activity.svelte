@@ -6,6 +6,7 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import BillDetail from '../BillDetail.svelte';
 	import Avatar from '../Avatar.svelte';
+	import DateRangeSelector from '../DateRangeSelector.svelte';
 	import EmptyState from '../EmptyState.svelte';
 	import type { AppState, Bill } from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
@@ -176,13 +177,7 @@
 					>Trả</option
 				></select
 			>{/if}
-		<div class="date-filter">
-			<Input type="date" aria-label="Từ ngày" bind:value={fromDate} /><span>—</span><Input
-				type="date"
-				aria-label="Đến ngày"
-				bind:value={toDate}
-			/>
-		</div>
+		<DateRangeSelector bind:start={fromDate} bind:end={toDate} label="Lọc theo khoảng ngày" />
 	</div>
 	{#if tab === 'bills'}<div class="table-scroll">
 			<table class="data-table bills-table">

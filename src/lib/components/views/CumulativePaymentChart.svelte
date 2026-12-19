@@ -1,19 +1,21 @@
 <script lang="ts">
-	import { CalendarRange, RotateCcw } from '@lucide/svelte';
-	import type { LedgerEntry, Member } from '$lib/domain/types';
+	import { RotateCcw } from '@lucide/svelte';
+	import type { Bill, LedgerEntry, Member } from '$lib/domain/types';
 	import { currency, shortCurrency, dateLabel } from '$lib/domain/ledger';
 	import {
 		cumulativePayerPayments,
+		dailyPayerPaymentEvents,
 		type CumulativePayerSeries,
 		type CumulativePayments
 	} from '$lib/domain/spending';
-	import { Input } from '$lib/components/ui/input';
 	import Avatar from '../Avatar.svelte';
+	import DateRangeSelector from '../DateRangeSelector.svelte';
 
 	const AXIS_HEIGHT = 28;
 	const PAD_X = 10;
 	const CHART_TONES = 16;
 	const DRAG_THRESHOLD = 6;
+	const MAX_TOOLTIP_EVENTS = 4;
 
 	type ChartMember = Pick<Member, 'id' | 'name' | 'color' | 'active' | 'avatarUrl'>;
 	type PayerLayer = CumulativePayerSeries & { member: ChartMember; color: string };
@@ -84,12 +86,21 @@
 		endpointY: number;
 	};
 
-	let { ledger, members }: { ledger: LedgerEntry[]; members: ChartMember[] } = $props();
+	let {
+		ledger,
+		members,
+		bills
+	}: {
+		ledger: LedgerEntry[];
+		members: ChartMember[];
+		bills: Pick<Bill, 'id' | 'description'>[];
+	} = $props();
 	let chartWidth = $state(0);
 	let plotAreaHeight = $state(0);
 	let activeIndex = $state<number | null>(null);
 	let zoomRange = $state<{ start: string; end: string } | null>(null);
 	let drag = $state<DragSelectionState | null>(null);
+	let hoveredMemberId = $state<string | null>(null);
 	let rangeStartInput = $state('');
 	let rangeEndInput = $state('');
 
@@ -121,7 +132,14 @@
 	});
 	const plotHeight = $derived(Math.max(120, plotAreaHeight - AXIS_HEIGHT));
 	const memberById = $derived(new Map(members.map((member) => [member.id, member])));
+	const billById = $derived(new Map(bills.map((bill) => [bill.id, bill])));
 	const memberSlot = $derived(new Map(members.map((member, index) => [member.id, index])));
+	const eventsByDate = $derived(
+		dailyPayerPaymentEvents(
+			ledger,
+			activeMembers.map((member) => member.id)
+		)
+	);
 	const payerLayers = $derived(
 		series.payers.map((payer): PayerLayer => {
 			const slot = (memberSlot.get(payer.memberId) ?? 0) % CHART_TONES;
@@ -139,9 +157,14 @@
 	);
 	const axisMax = $derived(niceCeiling(series.total * 1.08));
 	const yAxisLabels = $derived([shortCurrency(axisMax), shortCurrency(axisMax / 2), '0 ₫']);
+	const highlightedMemberId = $derived(
+		hoveredMemberId && payerLayers.some((layer) => layer.memberId === hoveredMemberId)
+			? hoveredMemberId
+			: null
+	);
 	const chartLabel = $derived(
 		series.start && series.end
-			? `Tổng đã trả tích lũy xếp chồng của ${payerLayers.length} người từ ${dateLabel(series.start)} đến ${dateLabel(series.end)}: ${currency(series.total)}`
+			? `Tổng đã trả xếp chồng của ${payerLayers.length} người từ ${dateLabel(series.start)} đến ${dateLabel(series.end)}: ${currency(series.total)}`
 			: ''
 	);
 
@@ -235,6 +258,46 @@
 		const point = series.points[activeIndex];
 		if (!point) return null;
 		return { ...point, x: geometry.xs[activeIndex], y: geometry.totalYs[activeIndex] };
+	});
+	function eventLabel(source: LedgerEntry['source'], reference: string, description: string) {
+		const text = (
+			source === 'bill' ? (billById.get(reference)?.description ?? description) : description
+		).trim();
+		if (text) return text;
+		if (source === 'qr') return 'Thanh toán QR';
+		if (source === 'manual') return 'Thanh toán thủ công';
+		if (source === 'import') return 'Giao dịch nhập';
+		return 'Hóa đơn';
+	}
+	const activeEvents = $derived.by(() => {
+		const coord = activeCoord;
+		if (!coord) return [];
+		return (eventsByDate.get(coord.date) ?? [])
+			.map((event) => ({
+				key: `${event.source}:${event.reference}:${event.payerId}`,
+				label: eventLabel(event.source, event.reference, event.description),
+				payerName: memberById.get(event.payerId)?.name ?? event.payerId,
+				amount: event.amount
+			}))
+			.sort(
+				(a, b) =>
+					b.amount - a.amount ||
+					a.label.localeCompare(b.label, 'vi') ||
+					a.payerName.localeCompare(b.payerName, 'vi')
+			);
+	});
+	const visibleTooltipEvents = $derived(activeEvents.slice(0, MAX_TOOLTIP_EVENTS));
+	const hiddenTooltipEvents = $derived(activeEvents.slice(MAX_TOOLTIP_EVENTS));
+	const hiddenTooltipAmount = $derived(
+		hiddenTooltipEvents.reduce((sum, event) => sum + event.amount, 0)
+	);
+	const tooltipWidth = $derived(Math.min(320, Math.max(0, chartWidth - 16)));
+	const tooltipLeft = $derived.by(() => {
+		const coord = activeCoord;
+		if (!coord) return 0;
+		if (!activeEvents.length) return coord.x;
+		const half = tooltipWidth / 2;
+		return Math.min(Math.max(half, coord.x), Math.max(half, chartWidth - half));
 	});
 	const activeDots = $derived.by(() => {
 		const index = activeIndex;
@@ -340,33 +403,19 @@
 		if (nextStart > nextEnd) [nextStart, nextEnd] = [nextEnd, nextStart];
 		activeIndex = null;
 		drag = null;
+		hoveredMemberId = null;
 		if (nextStart === fullStart && nextEnd === fullEnd) zoomRange = null;
 		else zoomRange = { start: nextStart, end: nextEnd };
-	}
-	function setRangeStart(value: string) {
-		if (!allSeries.start || !allSeries.end || !value) {
-			rangeStartInput = viewBounds?.start ?? '';
-			return;
-		}
-		const start = clampDate(value, allSeries.start, allSeries.end);
-		let end = viewBounds?.end ?? allSeries.end;
-		if (start > end) end = start;
-		applyRange(start, end);
-	}
-	function setRangeEnd(value: string) {
-		if (!allSeries.start || !allSeries.end || !value) {
-			rangeEndInput = viewBounds?.end ?? '';
-			return;
-		}
-		const end = clampDate(value, allSeries.start, allSeries.end);
-		let start = viewBounds?.start ?? allSeries.start;
-		if (end < start) start = end;
-		applyRange(start, end);
 	}
 	function resetRange() {
 		zoomRange = null;
 		activeIndex = null;
 		drag = null;
+		hoveredMemberId = null;
+	}
+	function setHoveredPayer(memberId: string | null) {
+		if (drag) return;
+		hoveredMemberId = memberId;
 	}
 	function viewIndexFromClientX(clientX: number, target: HTMLElement) {
 		const count = series.points.length;
@@ -403,6 +452,7 @@
 			const moved = current.moved || Math.abs(event.clientX - current.originX) >= DRAG_THRESHOLD;
 			drag = { ...current, currentIndex: index, moved };
 			activeIndex = moved ? null : index;
+			if (moved) hoveredMemberId = null;
 			return;
 		}
 		activeIndex = viewIndexFromClientX(event.clientX, target);
@@ -440,6 +490,19 @@
 		if (drag) return;
 		if (event.pointerType !== 'touch') activeIndex = null;
 	}
+	function payerIdFromTarget(target: EventTarget | null) {
+		return (target as Element | null)?.closest?.('[data-payer-id]')?.getAttribute('data-payer-id') ?? null;
+	}
+	function handlePlotPointerOver(event: PointerEvent) {
+		const payerId = payerIdFromTarget(event.target);
+		if (payerId) setHoveredPayer(payerId);
+	}
+	function handlePlotPointerOut(event: PointerEvent) {
+		const payerId = payerIdFromTarget(event.target);
+		if (!payerId || hoveredMemberId !== payerId) return;
+		if (payerIdFromTarget(event.relatedTarget) === payerId) return;
+		hoveredMemberId = null;
+	}
 	function handleKeydown(event: KeyboardEvent) {
 		const count = series.points.length;
 		if (!count) return;
@@ -463,10 +526,28 @@
 
 <section class="panel cumulative-panel">
 	<div class="panel-heading cumulative-heading">
-		<div>
-			<h2>Tổng đã trả tích lũy</h2>
-		</div>
+		<h2>Tổng đã trả</h2>
 		{#if allSeries.points.length}
+			<div class="cumulative-range-controls">
+				<DateRangeSelector
+					bind:start={rangeStartInput}
+					bind:end={rangeEndInput}
+					min={allSeries.start ?? ''}
+					max={allSeries.end ?? ''}
+					label="Khoảng thời gian biểu đồ"
+					onchange={({ start, end }) => applyRange(start, end)}
+				/>
+				{#if isZoomed}
+					<button
+						type="button"
+						class="cumulative-reset"
+						onclick={resetRange}
+						title="Đặt lại toàn bộ khoảng thời gian"
+					>
+						<RotateCcw size={14} aria-hidden="true" /> Đặt lại
+					</button>
+				{/if}
+			</div>
 			<div class="cumulative-summary">
 				<span>Tổng cộng</span>
 				<strong>{currency(series.total)}</strong>
@@ -474,38 +555,6 @@
 		{/if}
 	</div>
 	{#if allSeries.points.length}
-		<div class="cumulative-range">
-			<div class="cumulative-range-fields" role="group" aria-label="Khoảng thời gian biểu đồ">
-				<CalendarRange size={16} aria-hidden="true" />
-				<Input
-					type="date"
-					aria-label="Từ ngày"
-					min={allSeries.start ?? ''}
-					max={allSeries.end ?? ''}
-					bind:value={rangeStartInput}
-					onchange={(event) => setRangeStart(event.currentTarget.value)}
-				/>
-				<span class="cumulative-range-sep" aria-hidden="true">–</span>
-				<Input
-					type="date"
-					aria-label="Đến ngày"
-					min={allSeries.start ?? ''}
-					max={allSeries.end ?? ''}
-					bind:value={rangeEndInput}
-					onchange={(event) => setRangeEnd(event.currentTarget.value)}
-				/>
-			</div>
-			{#if isZoomed}
-				<button
-					type="button"
-					class="cumulative-reset"
-					onclick={resetRange}
-					title="Đặt lại toàn bộ khoảng thời gian"
-				>
-					<RotateCcw size={14} aria-hidden="true" /> Đặt lại
-				</button>
-			{/if}
-		</div>
 		{#if series.points.length && series.total > 0}
 		<div class="cumulative-body">
 			<div class="cumulative-chart" role="group" aria-label={chartLabel}>
@@ -523,7 +572,7 @@
 							class:selecting={drag?.moved}
 							role="slider"
 							tabindex="0"
-							aria-label="Biểu đồ tổng đã trả tích lũy xếp chồng theo từng người. Kéo ngang để phóng to một khoảng, dùng phím mũi tên trái và phải để xem từng ngày."
+							aria-label="Biểu đồ tổng đã trả xếp chồng theo từng người. Kéo ngang để phóng to một khoảng, dùng phím mũi tên trái và phải để xem từng ngày."
 							aria-orientation="horizontal"
 							aria-valuemin={0}
 							aria-valuemax={Math.max(0, series.points.length - 1)}
@@ -534,6 +583,8 @@
 							onpointerup={handlePointerUp}
 							onpointercancel={handlePointerCancel}
 							onpointerleave={handlePointerLeave}
+							onpointerover={handlePlotPointerOver}
+							onpointerout={handlePlotPointerOut}
 							onfocus={() => {
 								if (activeIndex === null) activeIndex = series.points.length - 1;
 							}}
@@ -565,7 +616,11 @@
 								{#each geometry.layers as layer (layer.memberId)}
 									<path
 										class="cumulative-layer"
+										class:dimmed={highlightedMemberId !== null &&
+											highlightedMemberId !== layer.memberId}
+										class:highlighted={highlightedMemberId === layer.memberId}
 										style:--payer-color={layer.color}
+										data-payer-id={layer.memberId}
 										d={layer.areaPath}
 									/>
 								{/each}
@@ -573,12 +628,18 @@
 								{#each endLabels as label (label.memberId)}
 									<path
 										class="cumulative-leader"
+										class:dimmed={highlightedMemberId !== null &&
+											highlightedMemberId !== label.memberId}
+										class:highlighted={highlightedMemberId === label.memberId}
 										style:--payer-color={label.color}
 										d={label.leaderPath}
 									/>
 									{#if activeIndex !== series.points.length - 1}
 										<circle
 											class="cumulative-end-dot"
+											class:dimmed={highlightedMemberId !== null &&
+												highlightedMemberId !== label.memberId}
+											class:highlighted={highlightedMemberId === label.memberId}
 											style:--payer-color={label.color}
 											cx={geometry.endpointX}
 											cy={label.endY}
@@ -619,9 +680,13 @@
 								{#each endLabels as label (label.memberId)}
 									<span
 										class="cumulative-mobile-label"
+										class:dimmed={highlightedMemberId !== null &&
+											highlightedMemberId !== label.memberId}
+										class:highlighted={highlightedMemberId === label.memberId}
 										style:left={`${geometry.endpointX}px`}
 										style:top={`${label.labelY}px`}
 										style:--payer-color={label.color}
+										data-payer-id={label.memberId}
 									>
 										<Avatar member={{ ...label.member, color: label.color }} size="small" />
 									</span>
@@ -657,11 +722,15 @@
 							{#if activeCoord}
 								<div
 									class="cumulative-tooltip"
-									class:below={tooltipBelow}
-									class:align-start={tooltipAlign === 'start'}
-									class:align-end={tooltipAlign === 'end'}
-									style:left={`${activeCoord.x}px`}
-									style:top={`${activeCoord.y + (tooltipBelow ? 14 : -12)}px`}
+									class:has-events={activeEvents.length > 0}
+									class:below={!activeEvents.length && tooltipBelow}
+									class:align-start={!activeEvents.length && tooltipAlign === 'start'}
+									class:align-end={!activeEvents.length && tooltipAlign === 'end'}
+									style:left={`${tooltipLeft}px`}
+									style:top={activeEvents.length
+										? `${Math.min(10, Math.max(0, plotHeight))}px`
+										: `${activeCoord.y + (tooltipBelow ? 14 : -12)}px`}
+									style:width={activeEvents.length ? `${tooltipWidth}px` : undefined}
 									role="status"
 									aria-live="polite"
 								>
@@ -669,6 +738,30 @@
 									<strong>{currency(activeCoord.total)}</strong>
 									{#if activeCoord.delta > 0}
 										<small>+{currency(activeCoord.delta)}</small>
+									{/if}
+									{#if activeEvents.length}
+										<ul class="cumulative-tooltip-events">
+											{#each visibleTooltipEvents as event (event.key)}
+												<li class="cumulative-tooltip-event">
+													<span class="cumulative-tooltip-event-main">
+														<span class="cumulative-tooltip-bill" title={event.label}
+															>{event.label}</span
+														>
+														<span class="cumulative-tooltip-payer" title={`${event.payerName} trả`}
+															>{event.payerName} trả</span
+														>
+													</span>
+													<strong class="cumulative-tooltip-amount"
+														>+{currency(event.amount)}</strong
+													>
+												</li>
+											{/each}
+											{#if hiddenTooltipEvents.length}
+												<li class="cumulative-tooltip-more">
+													+{hiddenTooltipEvents.length} khoản khác · +{currency(hiddenTooltipAmount)}
+												</li>
+											{/if}
+										</ul>
 									{/if}
 								</div>
 							{/if}
@@ -680,10 +773,17 @@
 				{#each endLabels as label (label.memberId)}
 					<li
 						class="cumulative-legend-row"
+						class:dimmed={highlightedMemberId !== null &&
+							highlightedMemberId !== label.memberId}
+						class:highlighted={highlightedMemberId === label.memberId}
 						style:--payer-color={label.color}
 						style:--label-y={`${label.labelY}px`}
 						style:order={label.legendOrder}
 						title={`${label.member.name}: ${currency(label.value)}`}
+						onpointerenter={() => setHoveredPayer(label.memberId)}
+						onpointerleave={() => {
+							if (hoveredMemberId === label.memberId) hoveredMemberId = null;
+						}}
 					>
 						<Avatar member={{ ...label.member, color: label.color }} size="small" />
 						<span class="cumulative-legend-name">{label.member.name}</span>

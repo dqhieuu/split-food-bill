@@ -24,6 +24,14 @@ export type CumulativePayerSeries = {
 	/** Cumulative paid total for this payer on each day in `points`. */
 	cumulative: number[];
 };
+export type PayerPaymentEvent = {
+	date: string;
+	source: LedgerEntry['source'];
+	reference: string;
+	payerId: string;
+	amount: number;
+	description: string;
+};
 export type CumulativePayments = {
 	points: CumulativePaymentPoint[];
 	payers: CumulativePayerSeries[];
@@ -141,6 +149,47 @@ export function cumulativePayerPayments(
 		day.setUTCDate(day.getUTCDate() + 1);
 	}
 	return { points, payers, total, start, end };
+}
+
+/**
+ * Daily payer additions grouped by payment/bill reference and payer. The events for a day
+ * sum to that day's `delta` in `cumulativePayerPayments`.
+ */
+export function dailyPayerPaymentEvents(
+	ledger: LedgerEntry[],
+	memberIds: Iterable<string>
+): Map<string, PayerPaymentEvent[]> {
+	const ids = new Set(memberIds);
+	const cancelled = cancelledEntryIds(ledger);
+	const grouped = new Map<string, PayerPaymentEvent>();
+	for (const entry of ledger) {
+		const payerId = cashflowEntryPayer(entry, ids, cancelled);
+		if (!payerId) continue;
+		const date = localDate(entry.date);
+		const key = `${date}\0${entry.source}\0${entry.reference}\0${payerId}`;
+		const existing = grouped.get(key);
+		if (existing) {
+			existing.amount += entry.amount;
+			if (!existing.description) existing.description = entry.description;
+		} else {
+			grouped.set(key, {
+				date,
+				source: entry.source,
+				reference: entry.reference,
+				payerId,
+				amount: entry.amount,
+				description: entry.description
+			});
+		}
+	}
+	const byDate = new Map<string, PayerPaymentEvent[]>();
+	for (const event of grouped.values()) {
+		const day = byDate.get(event.date);
+		if (day) day.push(event);
+		else byDate.set(event.date, [event]);
+	}
+	for (const day of byDate.values()) day.sort((a, b) => b.amount - a.amount);
+	return byDate;
 }
 
 export function isPaymentNotificationUnread(

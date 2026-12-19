@@ -112,8 +112,27 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 /* ---- Overview: cumulative payments by all payers ---- */
 
 .cumulative-heading {
+	display: grid;
+	grid-template-areas:
+		'title summary'
+		'controls controls';
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+}
+
+.cumulative-heading h2 {
+	grid-area: title;
+}
+
+.cumulative-range-controls {
+	grid-area: controls;
+	display: flex;
 	flex-wrap: wrap;
-	gap: calc(var(--spacing) * 3);
+	align-items: center;
+	justify-content: flex-start;
+	gap: calc(var(--spacing) * 2);
+	min-width: 0;
 }
 
 .cumulative-summary {
@@ -122,6 +141,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	align-items: flex-end;
 	gap: 2px;
 	min-width: 0;
+	grid-area: summary;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -142,69 +162,6 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 6) calc(var(--spacing) * 5);
 	color: var(--md-sys-color-on-surface-variant);
 	font-size: var(--md-sys-typescale-label-large-size);
-}
-
-.cumulative-range {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: calc(var(--spacing) * 2.5);
-	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 6) 0 calc(var(--spacing) * 5);
-}
-
-.cumulative-range-fields {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: calc(var(--spacing) * 1.5);
-	min-width: 0;
-	color: var(--md-sys-color-on-surface-variant);
-}
-
-.cumulative-range-fields > svg {
-	flex-shrink: 0;
-}
-
-.cumulative-range-fields input {
-	width: 132px;
-	height: 34px;
-	padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2);
-	font-size: var(--md-sys-typescale-label-medium-size);
-	font-variant-numeric: tabular-nums;
-}
-
-.cumulative-range-sep {
-	color: var(--md-sys-color-on-surface-variant);
-}
-
-.cumulative-reset {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--spacing);
-	height: 34px;
-	padding: 0 calc(var(--spacing) * 2.5);
-	border: 1px solid var(--md-sys-color-primary);
-	border-radius: 8px;
-	background: var(--md-sys-color-primary-container);
-	color: var(--md-sys-color-primary);
-	font-size: var(--md-sys-typescale-label-medium-size);
-	font-weight: 600;
-	white-space: nowrap;
-	transition:
-		background-color 150ms,
-		border-color 150ms,
-		color 150ms;
-}
-
-.cumulative-reset:hover {
-	border-color: var(--app-primary-hover);
-	background: var(--md-sys-color-surface-container-high);
-	color: var(--app-primary-hover);
-}
-
-.cumulative-reset:active {
-	transform: translateY(1px);
 }
 
 .cumulative-body {
@@ -299,10 +256,30 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	stroke: var(--md-sys-color-surface-bright);
 	stroke-width: 1.25;
 	stroke-linejoin: round;
+	transition:
+		opacity 150ms,
+		fill-opacity 150ms,
+		stroke 150ms,
+		stroke-width 150ms;
 }
 
 :root[data-theme='dark'] .cumulative-layer {
 	fill-opacity: 0.74;
+}
+
+.cumulative-layer.dimmed {
+	opacity: 0.2;
+}
+
+.cumulative-layer.highlighted {
+	fill-opacity: 0.98;
+	stroke: var(--md-sys-color-on-surface);
+	stroke-opacity: 0.55;
+	stroke-width: 1.5;
+}
+
+:root[data-theme='dark'] .cumulative-layer.highlighted {
+	fill-opacity: 0.94;
 }
 
 .cumulative-total-line {
@@ -322,12 +299,30 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	stroke-opacity: 0.65;
 	stroke-linecap: round;
 	pointer-events: none;
+	transition:
+		stroke-opacity 150ms,
+		stroke-width 150ms;
+}
+
+.cumulative-leader.dimmed {
+	stroke-opacity: 0.12;
+}
+
+.cumulative-leader.highlighted {
+	stroke-opacity: 1;
+	stroke-width: 1.7;
 }
 
 .cumulative-end-dot {
 	fill: var(--payer-color);
 	stroke: var(--md-sys-color-surface-bright);
 	stroke-width: 1.5;
+	pointer-events: none;
+	transition: opacity 150ms;
+}
+
+.cumulative-end-dot.dimmed {
+	opacity: 0.15;
 }
 
 .cumulative-mobile-labels {
@@ -366,17 +361,20 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	stroke: var(--md-sys-color-outline);
 	stroke-width: 1;
 	stroke-dasharray: 3 3;
+	pointer-events: none;
 }
 
 .cumulative-layer-dot {
 	fill: var(--payer-color);
 	stroke: var(--md-sys-color-surface-bright);
 	stroke-width: 1.5;
+	pointer-events: none;
 }
 
 .cumulative-dot-halo {
 	fill: var(--md-sys-color-primary);
 	opacity: 0.14;
+	pointer-events: none;
 }
 
 .cumulative-dot,
@@ -384,6 +382,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	fill: var(--md-sys-color-primary);
 	stroke: var(--md-sys-color-surface-bright);
 	stroke-width: 2;
+	pointer-events: none;
 }
 
 .cumulative-x-axis {
@@ -429,22 +428,89 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	transform: translate(-50%, -100%);
 }
 
-.cumulative-tooltip span {
+.cumulative-tooltip > span {
 	font-size: var(--md-sys-typescale-label-small-size);
 	line-height: var(--md-sys-typescale-label-small-line-height);
 	color: var(--md-sys-color-on-surface-variant);
 }
 
-.cumulative-tooltip strong {
+.cumulative-tooltip > strong {
 	font-size: var(--md-sys-typescale-label-large-size);
 	line-height: var(--md-sys-typescale-label-large-line-height);
 }
 
-.cumulative-tooltip small {
+.cumulative-tooltip > small {
 	font-size: var(--md-sys-typescale-label-small-size);
 	line-height: 1.2;
 	color: var(--md-sys-color-primary);
 	font-weight: 600;
+}
+
+.cumulative-tooltip.has-events {
+	transform: translateX(-50%);
+	white-space: normal;
+}
+
+.cumulative-tooltip-events {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing);
+	width: 100%;
+	margin: calc(var(--spacing) * 1.5) 0 0;
+	padding: calc(var(--spacing) * 1.5) 0 0;
+	border-top: 1px solid var(--md-sys-color-outline-variant);
+	list-style: none;
+}
+
+.cumulative-tooltip-event {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: calc(var(--spacing) * 2);
+	min-width: 0;
+}
+
+.cumulative-tooltip-event-main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.cumulative-tooltip-bill {
+	overflow: hidden;
+	color: var(--md-sys-color-on-surface);
+	font-size: var(--md-sys-typescale-label-medium-size);
+	font-weight: 600;
+	line-height: 1.25;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cumulative-tooltip-payer {
+	overflow: hidden;
+	color: var(--md-sys-color-on-surface-variant);
+	font-size: var(--md-sys-typescale-label-small-size);
+	line-height: 1.25;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cumulative-tooltip-amount {
+	flex-shrink: 0;
+	color: var(--md-sys-color-on-surface);
+	font-size: var(--md-sys-typescale-label-medium-size);
+	font-weight: 600;
+	line-height: 1.25;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.cumulative-tooltip-more {
+	color: var(--md-sys-color-on-surface-variant);
+	font-size: var(--md-sys-typescale-label-small-size);
+	line-height: 1.25;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .cumulative-tooltip.below {
@@ -489,10 +555,18 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	height: 32px;
 	padding: 0 calc(var(--spacing) * 1.5);
 	border-radius: 7px;
+	transition:
+		background-color 150ms,
+		opacity 150ms;
 }
 
-.cumulative-legend-row:hover {
+.cumulative-legend-row:hover,
+.cumulative-legend-row.highlighted {
 	background: var(--md-sys-color-surface-container-high);
+}
+
+.cumulative-legend-row.dimmed {
+	opacity: 0.35;
 }
 
 .cumulative-legend-row > .avatar {
@@ -528,22 +602,13 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 }
 
 @container overview (max-width: 640px) {
-	.cumulative-range {
-		gap: calc(var(--spacing) * 2);
-		padding: calc(var(--spacing) * 3) calc(var(--spacing) * 6) 0 calc(var(--spacing) * 5);
-	}
-	.cumulative-range-fields {
-		flex-wrap: nowrap;
+	.cumulative-range-controls {
 		width: 100%;
 	}
-	.cumulative-range-fields input {
-		flex: 1;
-		width: 0;
-		min-width: 0;
-		padding-inline: calc(var(--spacing) * 1.5);
+	.cumulative-range-controls .date-range {
+		flex: 1 1 240px;
 	}
 	.cumulative-reset {
-		height: 32px;
 		margin-left: auto;
 	}
 	.cumulative-body {
@@ -570,6 +635,17 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 		height: 18px;
 		line-height: 0;
 		transform: translateY(-50%);
+		pointer-events: auto;
+		transition:
+			opacity 150ms,
+			transform 150ms;
+	}
+	.cumulative-mobile-label.dimmed {
+		opacity: 0.2;
+	}
+	.cumulative-mobile-label.highlighted {
+		z-index: 2;
+		transform: translateY(-50%) scale(1.18);
 	}
 	.cumulative-mobile-label > .avatar {
 		width: 18px;
@@ -613,9 +689,5 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 @container overview (max-width: 420px) {
 	.cumulative-body {
 		--cumulative-plot-height: 320px;
-	}
-	.cumulative-range-fields > svg,
-	.cumulative-range-sep {
-		display: none;
 	}
 }

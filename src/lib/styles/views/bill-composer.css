@@ -47,7 +47,7 @@
 }
 
 .section-step h2 {
-	font-size: var(--md-sys-typescale-body-medium-size);
+	font-size: var(--md-sys-typescale-title-medium-size);
 }
 
 .section-step > .text-link {

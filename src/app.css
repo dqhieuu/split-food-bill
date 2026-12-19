@@ -17,6 +17,7 @@
 @import './lib/styles/views/bill-composer.css';
 @import './lib/styles/views/balances.css';
 @import './lib/styles/components/tables.css';
+@import './lib/styles/components/date-range.css';
 @import './lib/styles/views/matrix.css';
 @import './lib/styles/views/settlement.css';
 @import './lib/styles/components/discord.css';

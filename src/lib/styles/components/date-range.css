@@ -1,0 +1,25 @@
+.date-range {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 1.5);
+	min-width: 0;
+	max-width: 100%;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.date-range input {
+	flex: 0 1 140px;
+	width: 140px;
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.date-range-sep {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 420px) {
+	.date-range-sep {
+		display: none;
+	}
+}

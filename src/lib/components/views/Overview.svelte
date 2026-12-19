@@ -82,23 +82,23 @@
 						>{/each}
 				</div>
 			</div>
-		</div>
-		<div class="spending-window-controls" role="group" aria-label="Khoảng thời gian chi tiêu">
-			<button class="icon-button" aria-label="Khoảng trước" onclick={() => windowOffset++}
-				><ChevronLeft size={16} /></button
-			>
-			<span class="spending-window-label" aria-live="polite"
-				>{dateLabel(window.start)} – {dateLabel(window.end)}</span
-			>
-			<button
-				class="icon-button"
-				aria-label="Khoảng sau"
-				disabled={windowOffset === 0}
-				onclick={() => windowOffset--}><ChevronRight size={16} /></button
-			>
-			{#if windowOffset > 0}<button class="spending-current" onclick={() => (windowOffset = 0)}
-					><RotateCcw size={13} aria-hidden="true" />Hiện tại</button
-				>{/if}
+			<div class="spending-window-controls" role="group" aria-label="Khoảng thời gian chi tiêu">
+				<button class="icon-button" aria-label="Khoảng trước" onclick={() => windowOffset++}
+					><ChevronLeft size={16} /></button
+				>
+				<span class="spending-window-label" aria-live="polite"
+					>{dateLabel(window.start)} – {dateLabel(window.end)}</span
+				>
+				<button
+					class="icon-button"
+					aria-label="Khoảng sau"
+					disabled={windowOffset === 0}
+					onclick={() => windowOffset--}><ChevronRight size={16} /></button
+				>
+				{#if windowOffset > 0}<button class="spending-current" onclick={() => (windowOffset = 0)}
+						><RotateCcw size={13} aria-hidden="true" />Hiện tại</button
+					>{/if}
+			</div>
 		</div>
 		<div
 			class="bar-chart"
@@ -176,7 +176,7 @@
 				</button>{:else}<p class="overview-empty">Chưa có hóa đơn.</p>{/each}
 		</div>
 	</section>
-	<CumulativePaymentChart ledger={appState.ledger} members={appState.members} />
+	<CumulativePaymentChart ledger={appState.ledger} members={appState.members} bills={appState.bills} />
 	<SpendingCalendar
 		bind:monthKey={calendarMonth}
 		bills={liveBills}

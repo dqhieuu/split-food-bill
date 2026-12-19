@@ -2,7 +2,7 @@
 
 .calendar-panel,
 .cal-popover {
-	--cal-cell: var(--md-sys-color-surface-bright);
+	--cal-cell: var(--md-sys-color-surface-container-low);
 	--cal-cell-hover: var(--md-sys-color-surface-container);
 	--cal-line: var(--md-sys-color-outline-variant);
 	--cal-line-strong: var(--md-sys-color-outline);
