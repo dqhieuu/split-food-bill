@@ -152,6 +152,10 @@
 		margin-left: 0;
 		padding: var(--spacing) calc(var(--spacing) * 1.5);
 	}
+	.account-button:hover {
+		background: none;
+		color: var(--md-sys-color-on-surface-variant);
+	}
 	.demo-badge {
 		font-size: var(--md-sys-typescale-label-medium-size);
 	}
@@ -246,7 +250,7 @@
 		gap: calc(var(--spacing) * 5);
 	}
 	.bill-row {
-		padding: calc(var(--spacing) * 4) 0;
+		padding: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
 		gap: calc(var(--spacing) * 3);
 	}
 	.bill-info strong {
@@ -271,12 +275,18 @@
 		display: none;
 	}
 	.form-panel {
-		padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4);
+		--form-panel-pad-inline: calc(var(--spacing) * 4);
+		padding: calc(var(--spacing) * 5) var(--form-panel-pad-inline);
+	}
+	.groups-layout .form-panel > h2 {
+		padding-inline: calc(var(--spacing) * 4);
+		margin-inline: calc(var(--spacing) * -4);
 	}
 	.section-step h2 {
 		font-size: var(--md-sys-typescale-body-medium-size);
 	}
-	.section-step > .text-link {
+	.section-step > .text-link,
+	.participant-picker-heading > .text-link {
 		font-size: var(--md-sys-typescale-label-medium-size);
 	}
 	.form-two-columns {
@@ -296,7 +306,7 @@
 		padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
 	}
 	.bill-summary {
-		padding: calc(var(--spacing) * 6);
+		padding: calc(var(--spacing) * 6) var(--bill-summary-pad-inline);
 	}
 	.filter-toolbar {
 		padding: calc(var(--spacing) * 4);
@@ -429,6 +439,8 @@
 		flex: 1;
 		width: 0;
 		min-width: 0;
+		font-size: var(--md-sys-typescale-label-medium-size);
+		padding: calc(var(--spacing) * 1.5) var(--spacing);
 	}
 	.app-modal {
 		padding: calc(var(--spacing) * 6) !important;

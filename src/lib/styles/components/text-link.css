@@ -1,15 +1,33 @@
 .text-link {
+	position: relative;
+	isolation: isolate;
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	background: none;
 	border: 0;
+	border-radius: 8px;
 	font-size: var(--md-sys-typescale-label-large-size);
 	font-weight: 600;
 	color: var(--md-sys-color-primary);
 	cursor: pointer;
+	transition: color 150ms;
+}
+
+.text-link::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: calc(var(--spacing) * -1) calc(var(--spacing) * -2);
+	border-radius: inherit;
+	transition: background-color 150ms;
 }
 
 .text-link:hover {
-	color: var(--md-sys-color-primary);
+	color: var(--app-primary-hover);
+}
+
+.text-link:hover::before,
+.text-link:focus-visible::before {
+	background: var(--md-sys-color-surface-container-high);
 }

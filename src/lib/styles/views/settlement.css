@@ -6,6 +6,10 @@
 	border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
+.panel-heading + .settlement-history {
+	border-top: 0;
+}
+
 .settlement-history-details {
 	flex: 1;
 	min-width: 0;

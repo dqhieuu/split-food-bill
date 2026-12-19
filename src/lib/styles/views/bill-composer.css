@@ -16,7 +16,8 @@
 }
 
 .form-panel {
-	padding: calc(var(--spacing) * 6);
+	--form-panel-pad-inline: calc(var(--spacing) * 6);
+	padding: calc(var(--spacing) * 6) var(--form-panel-pad-inline);
 }
 
 .section-step {
@@ -24,6 +25,14 @@
 	align-items: center;
 	gap: calc(var(--spacing) * 2.5);
 	margin-bottom: calc(var(--spacing) * 6);
+}
+
+.form-panel > .section-step {
+	margin-bottom: calc(var(--spacing) * 4);
+	padding-bottom: calc(var(--spacing) * 3);
+	padding-inline: var(--form-panel-pad-inline);
+	margin-inline: calc(-1 * var(--form-panel-pad-inline));
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .section-step > span {
@@ -68,6 +77,28 @@
 
 .form-panel > .field {
 	margin-bottom: calc(var(--spacing) * 5);
+}
+
+.bill-details-panel {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 3);
+}
+
+.bill-details-panel > .form-two-columns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--spacing) * 5);
+	margin-bottom: 0;
+}
+
+.bill-details-panel > .form-two-columns > * {
+	flex: 1 1 180px;
+	min-width: 0;
+}
+
+.bill-details-panel > .field {
+	margin-bottom: 0;
 }
 
 .form-two-columns {
@@ -171,12 +202,22 @@
 	padding-bottom: 0;
 }
 
-.bill-details-panel > .form-two-columns {
-	margin-bottom: calc(var(--spacing) * 5);
+.participant-picker-heading {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 2.5);
 }
 
-.participant-picker-heading {
-	margin-bottom: calc(var(--spacing) * 3.5);
+.participant-picker-heading h2 {
+	font-size: inherit;
+	font-weight: inherit;
+	line-height: inherit;
+	letter-spacing: 0;
+	color: inherit;
+}
+
+.participant-picker-heading > .text-link {
+	margin-left: auto;
 }
 
 .participant-split-row {
@@ -272,13 +313,18 @@
 }
 
 .bill-summary {
-	padding: calc(var(--spacing) * 6);
+	--bill-summary-pad-inline: calc(var(--spacing) * 6);
+	padding: calc(var(--spacing) * 6) var(--bill-summary-pad-inline);
 }
 
 .bill-summary-heading {
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2.5);
+	padding-bottom: calc(var(--spacing) * 4);
+	padding-inline: var(--bill-summary-pad-inline);
+	margin-inline: calc(-1 * var(--bill-summary-pad-inline));
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .summary-icon {

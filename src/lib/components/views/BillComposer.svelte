@@ -81,6 +81,8 @@
 	let previewRecipient = $state('');
 	let attempted = $state(false);
 	let validation = $state('');
+	let composer: HTMLElement | undefined = $state();
+	let validationMessage: HTMLElement | undefined = $state();
 	let uploadingImage = $state(false);
 	let scanning = $state(false);
 	let imageError = $state('');
@@ -241,6 +243,43 @@
 		}
 	}
 
+	function revealInvalidField(target: HTMLElement | null | undefined) {
+		if (!target) return;
+		const scrollTarget = target.closest<HTMLElement>('.field') ?? target;
+		const focusTarget = target.matches('input, select, textarea, button')
+			? target
+			: target.querySelector<HTMLElement>('input, select, textarea, button');
+		focusTarget?.focus({ preventScroll: true });
+		scrollTarget.scrollIntoView({
+			block: 'center',
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+		});
+	}
+
+	async function scrollToInvalidField() {
+		await tick();
+		if (!composer) return;
+		if (attempted && !draft.description.trim())
+			return revealInvalidField(composer.querySelector<HTMLElement>('#bill-name'));
+		if (dateInvalid)
+			return revealInvalidField(composer.querySelector<HTMLElement>('input[aria-label="Ngày thanh toán"]'));
+		if (!selected.length) return revealInvalidField(composer.querySelector<HTMLElement>('.member-picker.invalid-group'));
+		if (mode === 'equal')
+			return revealInvalidField(
+				composer.querySelector<HTMLElement>('input[aria-label="Tổng tiền cần chia"]')
+			);
+		const invalidAmount = amountInvalid.findIndex(Boolean);
+		if (invalidAmount >= 0)
+			return revealInvalidField(
+				composer.querySelectorAll<HTMLElement>('input[aria-label^="Số tiền của"]')[invalidAmount]
+			);
+		if (discountInvalid)
+			return revealInvalidField(
+				composer.querySelector<HTMLElement>('input[aria-label="Tổng tiền cần chia"]')
+			);
+		revealInvalidField(validationMessage);
+	}
+
 	function review() {
 		if (busy || imageBusy || savingNotificationPreference) return;
 		submitError = '';
@@ -248,7 +287,10 @@
 			attempted = true;
 			const result = reviewBillDraft(draft, details, discordNotification);
 			validation = 'error' in result ? result.error : '';
-			if ('error' in result) return;
+			if ('error' in result) {
+				void scrollToInvalidField();
+				return;
+			}
 			reviewSubmission = result.submission;
 		}
 		confirmOpen = true;
@@ -330,7 +372,7 @@
 		<h1>Tạo hoá đơn</h1>
 	</div>
 </div>
-<div class="composer-layout">
+<div class="composer-layout" bind:this={composer}>
 	<fieldset class="composer-main min-w-0" disabled={!!pending} aria-label="Nội dung hóa đơn">
 		<section class="panel form-panel bill-details-panel" aria-label="Thông tin hóa đơn và thành viên">
 			<div class="form-two-columns">
@@ -358,6 +400,7 @@
 			</div>
 			<label class="field" class:ai-updated={aiChanges.name}
 				>Tên hóa đơn<Input
+					id="bill-name"
 					placeholder="Ví dụ: Cơm trưa thứ hai, cà phê chiều…"
 					bind:value={draft.description}
 					aria-invalid={nameInvalid}
@@ -414,23 +457,25 @@
 				{#if imageError}<small class="validation-error" role="alert">{imageError}</small>{/if}
 				{#if scanNotice}<small class="ai-scan-notice" role="status">{scanNotice}</small>{/if}
 			</div>
-			<div class="section-step participant-picker-heading">
-				<h2>Thành viên tham gia</h2>
-				<button
-					class="text-link"
-					onclick={() => (draft.selected = selected.length === people.length ? [] : people.map((m) => m.id))}
-					>{selected.length === people.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</button
-				>
-			</div>
-			<div class="member-picker" class:invalid-group={attempted && !selected.length}>
-				{#each people as member}<button
-						class:selected={selected.includes(member.id)}
-						aria-pressed={selected.includes(member.id)}
-						onclick={() => toggleMember(member.id)}
-						><Avatar {member} size="small" />{member.name}<span class="pick-check"
-							>{#if selected.includes(member.id)}<Check size={12} />{:else}<Plus size={12} />{/if}</span
-						></button
-					>{/each}
+			<div class="field participant-field">
+				<div class="participant-picker-heading">
+					<h2>Thành viên tham gia</h2>
+					<button
+						class="text-link"
+						onclick={() => (draft.selected = selected.length === people.length ? [] : people.map((m) => m.id))}
+						>{selected.length === people.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</button
+					>
+				</div>
+				<div class="member-picker" class:invalid-group={attempted && !selected.length}>
+					{#each people as member}<button
+							class:selected={selected.includes(member.id)}
+							aria-pressed={selected.includes(member.id)}
+							onclick={() => toggleMember(member.id)}
+							><Avatar {member} size="small" />{member.name}<span class="pick-check"
+								>{#if selected.includes(member.id)}<Check size={12} />{:else}<Plus size={12} />{/if}</span
+							></button
+						>{/each}
+				</div>
 			</div>
 		</section>
 		<section class="panel form-panel">
@@ -593,7 +638,8 @@
 			{#if pending && !confirmOpen && !submitting}<p class="fine-print" role="status">
 					Chưa xác nhận được lần lưu trước. Xem lại để gửi lại đúng nội dung đã xác nhận.
 				</p>{/if}
-			{#if validation}<p class="validation-error" role="alert">{validation}</p>{/if}<Button
+			{#if validation}<p class="validation-error" role="alert" bind:this={validationMessage}>{validation}</p
+				>{/if}<Button
 				class="full-width"
 				onclick={review}
 				disabled={busy || imageBusy || savingNotificationPreference}

@@ -1,6 +1,7 @@
 /* ---- Overview: spending calendar (fixed-height cells, green → red severity) ---- */
 
-.calendar-panel {
+.calendar-panel,
+.cal-popover {
 	--cal-cell: var(--md-sys-color-surface-bright);
 	--cal-cell-hover: var(--md-sys-color-surface-container);
 	--cal-line: var(--md-sys-color-outline-variant);
@@ -10,8 +11,12 @@
 	--cal-muted: var(--md-sys-color-on-surface-variant);
 	--cal-faint: var(--md-sys-color-on-surface-variant);
 	--cal-accent: var(--md-sys-color-primary);
+}
+
+.calendar-panel {
+	--cal-pad-inline: calc(var(--spacing) * 6);
 	grid-column: 1 / -1;
-	padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6) calc(var(--spacing) * 6);
+	padding: calc(var(--spacing) * 5) var(--cal-pad-inline) calc(var(--spacing) * 6);
 }
 
 .cal-header {
@@ -20,7 +25,9 @@
 	align-items: stretch;
 	gap: calc(var(--spacing) * 3.5);
 	padding-bottom: calc(var(--spacing) * 3.5);
+	padding-inline: var(--cal-pad-inline);
 	margin-bottom: calc(var(--spacing) * 3.5);
+	margin-inline: calc(-1 * var(--cal-pad-inline));
 	border-bottom: 1px solid var(--cal-line);
 }
 
@@ -447,7 +454,7 @@
 .cal-popover-list {
 	display: flex;
 	flex-direction: column;
-	gap: calc(var(--spacing) * 1.5);
+	gap: 0;
 	max-height: 256px;
 	overflow-y: auto;
 	padding-right: var(--spacing);
@@ -459,15 +466,20 @@
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-	border-radius: 10px;
-	border: 1px solid var(--cal-line);
-	background: var(--cal-sunken);
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 	min-width: 0;
-	transition: border-color 120ms ease;
+	transition: background-color 120ms ease;
 }
 
-.cal-row:hover {
-	border-color: var(--cal-line-strong);
+.cal-row + .cal-row {
+	border-top: 1px solid var(--cal-line);
+}
+
+.cal-row:hover,
+.cal-row:focus-visible {
+	background: var(--md-sys-color-surface-container-high);
 }
 
 .cal-row .cal-dot {
@@ -537,7 +549,7 @@
 .cal-inspector-list {
 	display: flex;
 	flex-direction: column;
-	gap: calc(var(--spacing) * 1.5);
+	gap: 0;
 }
 
 .cal-add-inline {

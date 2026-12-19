@@ -22,22 +22,18 @@
 	}
 }
 
-.spending-panel > .panel-heading {
-	position: relative;
-}
-
-.spending-panel > .panel-heading::after {
-	content: '';
-	position: absolute;
-	bottom: 0;
-	inset-inline: 20px;
-	border-bottom: 1px solid var(--md-sys-color-outline-variant);
-}
-
 .recent-panel .bill-list,
 .payment-history-list {
 	padding: 0 calc(var(--spacing) * 5);
 	flex: 1;
+}
+
+.recent-panel .bill-list {
+	padding-inline: 0;
+}
+
+.recent-panel .bill-list > .overview-empty {
+	padding-inline: calc(var(--spacing) * 6);
 }
 
 .payment-history-row {
@@ -226,7 +222,16 @@
 	border-bottom: 0;
 	border-radius: 0;
 	min-height: 0;
-	padding: calc(var(--spacing) * 2.5) 0;
+	padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 6);
+	transition: background-color 150ms;
+}
+
+.recent-panel .bill-row:first-child {
+	border-top: 0;
+}
+
+.recent-panel .bill-row:is(:hover, :focus-visible) {
+	background: var(--md-sys-color-surface-container-high);
 }
 
 .recent-panel .bill-info > span {

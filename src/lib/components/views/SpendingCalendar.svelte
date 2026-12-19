@@ -105,7 +105,6 @@
 		}
 	}
 	function openBill(id: string) {
-		openPopover = null;
 		onBillClick(id);
 	}
 </script>

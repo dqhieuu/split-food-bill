@@ -26,6 +26,7 @@
 
 .date-filter {
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	font-size: var(--md-sys-typescale-label-large-size);
@@ -33,7 +34,7 @@
 }
 
 .date-filter input {
-	width: 131px;
+	width: 140px;
 	height: 38px;
 	font-size: var(--md-sys-typescale-label-large-size);
 	padding: calc(var(--spacing) * 1.5);

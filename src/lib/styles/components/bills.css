@@ -10,7 +10,6 @@
 	border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.bill-row:is(:hover, :focus-visible) .bill-info strong,
 .flow-bill:is(:hover, :focus-visible),
 .counterpart-bill-toggle:is(:hover, :focus-visible) + .counterpart-history-info strong {
 	color: var(--app-primary-hover);
@@ -142,10 +141,32 @@ footer {
 }
 
 .back-link {
+	position: relative;
+	isolation: isolate;
 	display: inline-flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 1.5);
 	font-size: var(--md-sys-typescale-label-large-size);
 	color: var(--md-sys-color-on-surface-variant);
 	margin-bottom: calc(var(--spacing) * 5);
+	border-radius: 8px;
+	transition: color 150ms;
+}
+
+.back-link::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: calc(var(--spacing) * -1) calc(var(--spacing) * -2);
+	border-radius: inherit;
+	transition: background-color 150ms;
+}
+
+.back-link:hover {
+	color: var(--md-sys-color-primary);
+}
+
+.back-link:hover::before,
+.back-link:focus-visible::before {
+	background: var(--md-sys-color-surface-container-high);
 }

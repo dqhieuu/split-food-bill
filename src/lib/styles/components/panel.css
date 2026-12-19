@@ -7,11 +7,21 @@
 }
 
 .panel-heading {
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: calc(var(--spacing) * 4);
 	padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6) calc(var(--spacing) * 4);
+}
+
+.panel-heading::after {
+	content: '';
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .panel-heading h2 {
