@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Discord, avatarUrl, mockProfiles } from '../../worker/src/discord';
 import type { DataStore as Store } from '../../worker/src/store';
-import { assertEnvironment, type Env } from '../../worker/src/env';
+import { assertEnvironment, isAllowedFrontendOrigin, type Env } from '../../worker/src/env';
 import { profileUser, groupMember, requireGroup } from '../../worker/src/groups';
 import { authenticatedUser } from '../../worker/src/identity';
 
@@ -76,6 +76,16 @@ describe('production isolation', () => {
 		expect(() =>
 			assertEnvironment({ ...local, APP_ENV: 'production' }, new Request('https://worker.example'))
 		).toThrow();
+	});
+	it('allows both localhost and 127.0.0.1 frontend origins only in local mode', () => {
+		const env = { ...local, FRONTEND_ORIGIN: 'http://127.0.0.1:5173' };
+		expect(isAllowedFrontendOrigin('http://127.0.0.1:5173', env)).toBe(true);
+		expect(isAllowedFrontendOrigin('http://localhost:5173', env)).toBe(true);
+		expect(isAllowedFrontendOrigin('http://localhost:5174', env)).toBe(false);
+		expect(isAllowedFrontendOrigin('https://localhost:5173', env)).toBe(false);
+		expect(
+			isAllowedFrontendOrigin('http://localhost:5173', { ...env, APP_ENV: 'production' })
+		).toBe(false);
 	});
 	it('rejects unsigned emulator-shaped tokens in production before reading user data', async () => {
 		const header = btoa(JSON.stringify({ alg: 'none' }));

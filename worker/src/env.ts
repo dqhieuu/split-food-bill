@@ -26,6 +26,27 @@ export interface Env {
 export function isLocal(env: Env) {
 	return env.APP_ENV === 'local';
 }
+/** Local dev may be opened through either loopback hostname, e.g. localhost or 127.0.0.1. */
+export function isAllowedFrontendOrigin(
+	origin: string,
+	env: Pick<Env, 'APP_ENV' | 'FRONTEND_ORIGIN'>
+) {
+	if (origin === env.FRONTEND_ORIGIN) return true;
+	if (env.APP_ENV !== 'local') return false;
+	try {
+		const candidate = new URL(origin);
+		const frontend = new URL(env.FRONTEND_ORIGIN);
+		const loopback = (hostname: string) => hostname === '127.0.0.1' || hostname === 'localhost';
+		return (
+			candidate.protocol === frontend.protocol &&
+			candidate.port === frontend.port &&
+			loopback(candidate.hostname) &&
+			loopback(frontend.hostname)
+		);
+	} catch {
+		return false;
+	}
+}
 export function assertEnvironment(env: Env, request: Request) {
 	if (!env.SUPABASE_DATABASE_URL && !env.SUPABASE_DB)
 		throw new Error('Supabase database connection is not configured.');

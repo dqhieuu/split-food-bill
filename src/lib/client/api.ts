@@ -76,6 +76,8 @@ export async function requestJson(path: string, options: RequestInit = {}, authe
 }
 export async function initializeAuth() {
 	const base = apiBase();
+	const authCode = new URLSearchParams(location.hash.slice(1)).get('auth_code');
+	if (authCode) history.replaceState(history.state, '', location.pathname + location.search);
 	const cached = readCachedConfig(base);
 	const fetchAndStoreConfig = async () => {
 		const fresh = (await requestJson('/config', {}, false)) as AuthConfig;
@@ -99,14 +101,12 @@ export async function initializeAuth() {
 			});
 		});
 	}
-	const code = new URLSearchParams(location.hash.slice(1)).get('auth_code');
-	if (code) {
-		await goto(location.pathname + location.search, { shallow: true, replace: true });
+	if (authCode) {
 		const verifier = sessionStorage.getItem('discord-login-verifier');
 		if (!verifier) throw new Error('Không tìm thấy phiên đăng nhập trên trình duyệt này.');
 		const response = await requestJson(
 			'/auth/exchange',
-			{ method: 'POST', body: JSON.stringify({ code, verifier }) },
+			{ method: 'POST', body: JSON.stringify({ code: authCode, verifier }) },
 			false
 		);
 		sessionStorage.removeItem('discord-login-verifier');
@@ -132,7 +132,9 @@ export async function beginDiscordLogin() {
 	const challenge = encode(
 		new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
 	);
-	location.assign(`${apiBase()}/auth/discord?challenge=${challenge}`);
+	location.assign(
+		`${apiBase()}/auth/discord?challenge=${challenge}&origin=${encodeURIComponent(location.origin)}`
+	);
 }
 export async function logout() {
 	if (auth) await signOut(auth);

@@ -1,5 +1,5 @@
 import type { Env } from './env';
-import { isLocal } from './env';
+import { isAllowedFrontendOrigin, isLocal } from './env';
 import type { DataStore as Store } from './store';
 import { challenge, customToken, randomCode, sessionOperation } from './identity';
 import { mockProfiles, type DiscordProfile } from './discord';
@@ -7,7 +7,7 @@ import { profileUser, userId } from './groups';
 import type { GlobalUser, Member } from '../../src/lib/domain/types';
 import { DomainError } from '../../src/lib/domain/ledger';
 
-type Flow = { challenge: string };
+type Flow = { challenge: string; origin?: string };
 const cookieName = (env: Env) => (isLocal(env) ? 'discord_oauth_state' : '__Host-discord_oauth_state');
 const cookie = (env: Env, state: string, age = 600) =>
 	`${cookieName(env)}=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${age}${isLocal(env) ? '' : '; Secure'}`;
@@ -48,7 +48,7 @@ async function finish(profile: DiscordProfile, flow: Flow, env: Env, store: Stor
 	return new Response(null, {
 		status: 302,
 		headers: {
-			location: `${env.FRONTEND_ORIGIN}/#auth_code=${code}`,
+			location: `${flow.origin ?? env.FRONTEND_ORIGIN}/#auth_code=${code}`,
 			'set-cookie': cookie(env, '', 0),
 			'cache-control': 'no-store',
 			'referrer-policy': 'no-referrer'
@@ -60,8 +60,16 @@ export async function oauth(request: Request, env: Env, store: Store): Promise<R
 	if (url.pathname === '/auth/discord' && request.method === 'GET') {
 		const proof = url.searchParams.get('challenge') ?? '';
 		if (!/^[A-Za-z0-9_-]{43}$/.test(proof)) throw new DomainError('Thiếu mã bảo vệ đăng nhập.', 400);
+		const requestedOrigin = url.searchParams.get('origin') ?? '';
+		const origin =
+			requestedOrigin && isAllowedFrontendOrigin(requestedOrigin, env)
+				? requestedOrigin
+				: env.FRONTEND_ORIGIN;
 		const state = randomCode();
-		await sessionOperation(env, 'put', `oauth:${state}`, { ttl: 600000, value: { challenge: proof } });
+		await sessionOperation(env, 'put', `oauth:${state}`, {
+			ttl: 600000,
+			value: { challenge: proof, origin }
+		});
 		const target = isLocal(env)
 			? new URL('/auth/mock', url.origin)
 			: new URL('https://discord.com/oauth2/authorize');
@@ -82,6 +90,8 @@ export async function oauth(request: Request, env: Env, store: Store): Promise<R
 		validState(request, env, state);
 		const profiles = await localProfiles(store);
 		if (request.method === 'GET') {
+			const flow = await sessionOperation<Flow | null>(env, 'get', `oauth:${state}`);
+			const frontendOrigin = flow?.origin ?? env.FRONTEND_ORIGIN;
 			const buttons = profiles.map((profile) => {
 				const name = (profile.global_name || profile.username)
 					.replaceAll('&', '&amp;')
@@ -94,7 +104,7 @@ export async function oauth(request: Request, env: Env, store: Store): Promise<R
 				headers: {
 					'content-type': 'text/html;charset=utf-8',
 					'cache-control': 'no-store',
-					'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${env.FRONTEND_ORIGIN}; frame-ancestors 'none'`
+					'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${frontendOrigin}; frame-ancestors 'none'`
 				}
 			});
 		}
@@ -136,10 +146,14 @@ export async function oauth(request: Request, env: Env, store: Store): Promise<R
 		const { code, verifier } = (await request.json()) as { code: string; verifier: string };
 		if (!/^[A-Za-z0-9_-]{43}$/.test(code ?? '') || !/^[A-Za-z0-9_-]{43,128}$/.test(verifier ?? ''))
 			throw new DomainError('Mã đăng nhập không hợp lệ.', 400);
-		const handoff = await sessionOperation<{ uid: string } | null>(env, 'take', `handoff:${code}`, {
-			challenge: await challenge(verifier)
-		});
-		if (!handoff) throw new DomainError('Mã đăng nhập đã được sử dụng hoặc hết hạn.', 401);
+		const proof = await challenge(verifier);
+		const handoff = await sessionOperation<{ uid: string; challenge: string } | null>(
+			env,
+			'get',
+			`handoff:${code}`
+		);
+		if (!handoff || handoff.challenge !== proof)
+			throw new DomainError('Mã đăng nhập đã được sử dụng hoặc hết hạn.', 401);
 		return Response.json({ token: await customToken(env, handoff.uid) });
 	}
 	return null;

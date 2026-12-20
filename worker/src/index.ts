@@ -1,6 +1,6 @@
 import { z, ZodError } from 'zod';
 import type { Env } from './env';
-import { assertEnvironment, isLocal } from './env';
+import { assertEnvironment, isAllowedFrontendOrigin, isLocal } from './env';
 import type { DataStore } from './store';
 import { createStore } from './database';
 import { authenticatedUser, verifiedUserId } from './identity';
@@ -191,9 +191,11 @@ export default {
 		let response: Response;
 		let store: DataStore | undefined;
 		const origin = request.headers.get('origin');
+		const frontendOrigin =
+			origin && isAllowedFrontendOrigin(origin, env) ? origin : null;
 		try {
 			assertEnvironment(env, request);
-			if (origin && origin !== env.FRONTEND_ORIGIN && origin !== new URL(request.url).origin)
+			if (origin && !frontendOrigin && origin !== new URL(request.url).origin)
 				throw new DomainError('Nguồn yêu cầu không được phép.', 403);
 			const isImageUpload =
 				request.method === 'POST' && /^\/api\/groups\/[\w-]+\/images$/.test(new URL(request.url).pathname);
@@ -239,8 +241,8 @@ export default {
 			'referrer-policy',
 			new URL(request.url).pathname === '/auth/mock' ? 'same-origin' : 'no-referrer'
 		);
-		if (origin === env.FRONTEND_ORIGIN) {
-			headers.set('access-control-allow-origin', origin);
+		if (frontendOrigin) {
+			headers.set('access-control-allow-origin', frontendOrigin);
 			headers.set('vary', 'Origin');
 			headers.set('access-control-allow-headers', 'Authorization, Content-Type');
 			headers.set('access-control-allow-methods', 'GET, POST, OPTIONS');
