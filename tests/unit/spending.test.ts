@@ -6,7 +6,6 @@ import {
 	spendingWindow
 } from '../../src/lib/domain/spending';
 import { calendarMonth, spendingPercentageColor } from '../../src/lib/domain/calendar';
-import { memberCashflowTotals } from '../../src/lib/domain/ledger';
 import type { Bill, LedgerEntry } from '../../src/lib/domain/types';
 
 const bill = (id: string, date: string, total: number): Bill => ({
@@ -108,63 +107,44 @@ describe('spending windows', () => {
 });
 
 describe('cumulative payer payments', () => {
-	const entry = (
-		input: Partial<LedgerEntry> &
-			Pick<LedgerEntry, 'id' | 'from' | 'to' | 'type' | 'amount' | 'date'>
-	): LedgerEntry => ({
-		description: input.id,
-		note: '',
-		creator: 'an',
-		source: 'bill',
-		reference: input.id,
-		...input
-	});
-
-	it('accumulates by payment date instead of creation date, stays flat on missing days, and matches the debt matrix paid total', () => {
-		const ledger = [
-			entry({
-				id: 'bill-1',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 60000,
-				date: '2026-10-25T16:30:00.000Z',
-				createdAt: '2026-10-29T00:00:00.000Z'
-			}),
-			// 17:30 UTC is already 26 Oct in Vietnam, even though it was created earlier.
-			entry({
-				id: 'bill-2',
-				from: 'huy',
-				to: 'an',
-				type: 'debt',
-				amount: 40000,
-				date: '2026-10-25T17:30:00.000Z',
-				createdAt: '2026-10-20T00:00:00.000Z'
-			}),
-			entry({
-				id: 'manual-1',
-				from: 'linh',
-				to: 'huy',
-				type: 'payment',
-				amount: 25000,
-				date: '2026-10-28T03:00:00.000Z',
-				source: 'manual'
-			})
+	it('accumulates each active member share by Vietnam-local bill date and stays flat on missing days', () => {
+		const bills: Bill[] = [
+			{
+				...bill('bill-1', '2026-10-25T16:30:00.000Z', 70000),
+				lines: [
+					{ memberId: 'an', amount: 50000, description: 'Cơm', note: '' },
+					{ memberId: 'linh', amount: 20000, description: 'Phở', note: '' }
+				]
+			},
+			// 17:30 UTC is already 26 Oct in Vietnam.
+			{
+				...bill('bill-2', '2026-10-25T17:30:00.000Z', 60000),
+				lines: [
+					{ memberId: 'linh', amount: 15000, description: 'Trà', note: '' },
+					{ memberId: 'huy', amount: 45000, description: 'Bún', note: '' }
+				]
+			},
+			{
+				...bill('bill-3', '2026-10-28T03:00:00.000Z', 25000),
+				organizer: 'linh',
+				lines: [
+					{ memberId: 'an', amount: 15000, description: 'Bánh', note: '' },
+					{ memberId: 'linh', amount: 10000, description: 'Sữa', note: '' }
+				]
+			}
 		];
-		const series = cumulativePayerPayments(ledger, ['an', 'linh', 'huy'], '2026-10-28');
-		expect(series).toMatchObject({ start: '2026-10-25', end: '2026-10-28', total: 125000 });
+		const series = cumulativePayerPayments(bills, ['an', 'linh', 'huy'], '2026-10-28');
+		expect(series).toMatchObject({ start: '2026-10-25', end: '2026-10-28', total: 155000 });
 		expect(series.points.map(({ date, delta, total }) => [date, delta, total])).toEqual([
-			['2026-10-25', 60000, 60000],
-			['2026-10-26', 40000, 100000],
-			['2026-10-27', 0, 100000],
-			['2026-10-28', 25000, 125000]
+			['2026-10-25', 70000, 70000],
+			['2026-10-26', 60000, 130000],
+			['2026-10-27', 0, 130000],
+			['2026-10-28', 25000, 155000]
 		]);
-		const totals = memberCashflowTotals(ledger, ['an', 'linh', 'huy']);
-		const matrixPaidTotal = [...totals.values()].reduce((sum, member) => sum + member.paid, 0);
-		expect(series.total).toBe(matrixPaidTotal);
 		expect(series.payers).toEqual([
-			{ memberId: 'an', total: 100000, cumulative: [60000, 100000, 100000, 100000] },
-			{ memberId: 'linh', total: 25000, cumulative: [0, 0, 0, 25000] }
+			{ memberId: 'an', total: 65000, cumulative: [50000, 50000, 50000, 65000] },
+			{ memberId: 'linh', total: 45000, cumulative: [20000, 35000, 35000, 45000] },
+			{ memberId: 'huy', total: 45000, cumulative: [0, 45000, 45000, 45000] }
 		]);
 		expect(
 			series.points.map(
@@ -175,117 +155,64 @@ describe('cumulative payer payments', () => {
 		).toEqual([0, 0, 0, 0]);
 	});
 
-	it('excludes QR repayments from the chart while the debt matrix still counts them', () => {
-		const ledger = [
-			entry({
-				id: 'bill-1',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 60000,
-				date: '2026-10-26T05:00:00.000Z'
-			}),
-			entry({
-				id: 'qr-1',
-				from: 'linh',
-				to: 'an',
-				type: 'payment',
-				amount: 25000,
-				date: '2026-10-27T05:00:00.000Z',
-				source: 'qr'
-			})
-		];
-		const series = cumulativePayerPayments(ledger, ['an', 'linh'], '2026-10-27');
-		expect(series).toMatchObject({ start: '2026-10-26', end: '2026-10-27', total: 60000 });
-		expect(series.points).toEqual([
-			{ date: '2026-10-26', delta: 60000, total: 60000 },
-			{ date: '2026-10-27', delta: 0, total: 60000 }
-		]);
+	it('uses each member assigned share instead of the bill total or organizer', () => {
+		const shared: Bill = {
+			...bill('shared', '2026-10-26T05:00:00.000Z', 100000),
+			organizer: 'an',
+			lines: [
+				{ memberId: 'an', amount: 30000, description: 'Cơm', note: '' },
+				{ memberId: 'linh', amount: 70000, description: 'Phở', note: '' }
+			]
+		};
+		const series = cumulativePayerPayments([shared], ['an', 'linh'], '2026-10-26');
+		expect(series).toMatchObject({ start: '2026-10-26', end: '2026-10-26', total: 100000 });
 		expect(series.payers).toEqual([
-			{ memberId: 'an', total: 60000, cumulative: [60000, 60000] }
-		]);
-		const totals = memberCashflowTotals(ledger, ['an', 'linh']);
-		const matrixPaidTotal = [...totals.values()].reduce((sum, member) => sum + member.paid, 0);
-		expect(matrixPaidTotal).toBe(85000);
-	});
-
-	it('excludes settlements, self entries, inactive members, and undone bills while counting both sides of already-paid bills', () => {
-		const ledger = [
-			entry({
-				id: 'settled',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 50000,
-				date: '2026-10-01T05:00:00.000Z',
-				source: 'settlement'
-			}),
-			entry({
-				id: 'old-bill',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 70000,
-				date: '2026-10-02T05:00:00.000Z'
-			}),
-			entry({
-				id: 'old-bill-undo',
-				from: 'an',
-				to: 'linh',
-				type: 'debt',
-				amount: 70000,
-				date: '2026-10-10T05:00:00.000Z',
-				source: 'reversal'
-			}),
-			entry({
-				id: 'former',
-				from: 'former',
-				to: 'an',
-				type: 'debt',
-				amount: 30000,
-				date: '2026-10-03T05:00:00.000Z',
-				source: 'import'
-			}),
-			entry({
-				id: 'self',
-				from: 'an',
-				to: 'an',
-				type: 'debt',
-				amount: 10000,
-				date: '2026-10-04T05:00:00.000Z',
-				source: 'manual'
-			}),
-			entry({
-				id: 'paid-share-debt',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 20000,
-				date: '2026-10-05T05:00:00.000Z'
-			}),
-			entry({
-				id: 'paid-share-payment',
-				from: 'linh',
-				to: 'an',
-				type: 'payment',
-				amount: 20000,
-				date: '2026-10-05T05:00:00.000Z'
-			})
-		];
-		const series = cumulativePayerPayments(ledger, ['an', 'linh'], '2026-10-07');
-		expect(series).toMatchObject({ start: '2026-10-05', end: '2026-10-07', total: 40000 });
-		expect(series.points.map(({ date, delta, total }) => [date, delta, total])).toEqual([
-			['2026-10-05', 40000, 40000],
-			['2026-10-06', 0, 40000],
-			['2026-10-07', 0, 40000]
-		]);
-		expect(series.payers).toEqual([
-			{ memberId: 'an', total: 20000, cumulative: [20000, 20000, 20000] },
-			{ memberId: 'linh', total: 20000, cumulative: [20000, 20000, 20000] }
+			{ memberId: 'linh', total: 70000, cumulative: [70000] },
+			{ memberId: 'an', total: 30000, cumulative: [30000] }
 		]);
 	});
 
-	it('returns an empty series without payments and includes future-dated payment days', () => {
+	it('excludes undone bills, inactive members, and non-positive shares', () => {
+		const bills: Bill[] = [
+			{
+				...bill('undone', '2026-10-01T05:00:00.000Z', 70000),
+				undoneAt: '2026-10-02T00:00:00.000Z',
+				undoneBy: 'an',
+				lines: [{ memberId: 'an', amount: 70000, description: 'Cơm', note: '' }]
+			},
+			{
+				...bill('former-only', '2026-10-03T05:00:00.000Z', 30000),
+				lines: [{ memberId: 'former', amount: 30000, description: 'Cơm', note: '' }]
+			},
+			{
+				...bill('keep', '2026-10-07T05:00:00.000Z', 40000),
+				lines: [
+					{ memberId: 'an', amount: 15000, description: 'Cơm', note: '' },
+					{ memberId: 'linh', amount: 25000, description: 'Phở', note: '' }
+				]
+			}
+		];
+		const series = cumulativePayerPayments(bills, ['an', 'linh'], '2026-10-07');
+		expect(series).toMatchObject({ start: '2026-10-07', end: '2026-10-07', total: 40000 });
+		expect(series.points).toEqual([{ date: '2026-10-07', delta: 40000, total: 40000 }]);
+		expect(series.payers).toEqual([
+			{ memberId: 'linh', total: 25000, cumulative: [25000] },
+			{ memberId: 'an', total: 15000, cumulative: [15000] }
+		]);
+		expect(
+			cumulativePayerPayments(
+				[
+					{ ...bill('zero', '2026-10-04T05:00:00.000Z', 0), lines: [] },
+					{ ...bill('negative', '2026-10-05T05:00:00.000Z', -1000), lines: [] },
+					{ ...bill('invalid', '2026-10-06T05:00:00.000Z', Number.NaN), lines: [] }
+				],
+				['an', 'linh'],
+				'2026-10-07'
+			)
+		).toEqual({ points: [], payers: [], total: 0, start: null, end: null });
+	});
+
+	it('returns an empty series without bills and includes future-dated bill days', () => {
 		expect(cumulativePayerPayments([], ['an'], '2026-10-28')).toEqual({
 			points: [],
 			payers: [],
@@ -293,163 +220,114 @@ describe('cumulative payer payments', () => {
 			start: null,
 			end: null
 		});
-		const future = cumulativePayerPayments(
-			[
-				entry({
-					id: 'future',
-					from: 'linh',
-					to: 'an',
-					type: 'debt',
-					amount: 30000,
-					date: '2026-10-30T05:00:00.000Z'
-				})
-			],
-			['an', 'linh'],
-			'2026-10-28'
-		);
+		const futureBills: Bill[] = [
+			{
+				...bill('future', '2026-10-30T05:00:00.000Z', 30000),
+				organizer: 'linh',
+				lines: [
+					{ memberId: 'an', amount: 10000, description: 'Cơm', note: '' },
+					{ memberId: 'linh', amount: 20000, description: 'Phở', note: '' }
+				]
+			}
+		];
+		const future = cumulativePayerPayments(futureBills, ['an', 'linh'], '2026-10-28');
 		expect(future).toMatchObject({ start: '2026-10-30', end: '2026-10-30', total: 30000 });
 		expect(future.points).toEqual([{ date: '2026-10-30', delta: 30000, total: 30000 }]);
+		expect(future.payers).toEqual([
+			{ memberId: 'linh', total: 20000, cumulative: [20000] },
+			{ memberId: 'an', total: 10000, cumulative: [10000] }
+		]);
 	});
 });
 
 describe('daily payer payment events', () => {
-	const entry = (
-		input: Partial<LedgerEntry> &
-			Pick<LedgerEntry, 'id' | 'from' | 'to' | 'type' | 'amount' | 'date'>
-	): LedgerEntry => ({
-		description: input.id,
-		note: '',
-		creator: 'an',
-		source: 'bill',
-		reference: input.id,
-		...input
-	});
-
-	it('groups a bill per payer, splits already-paid entries by payer, and sums to the daily delta', () => {
-		const ledger = [
-			entry({
-				id: 'bill-1-a',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 60000,
-				date: '2026-10-26T05:00:00.000Z',
-				reference: 'bill-1'
-			}),
-			entry({
-				id: 'bill-1-b',
-				from: 'huy',
-				to: 'an',
-				type: 'debt',
-				amount: 40000,
-				date: '2026-10-26T05:00:00.000Z',
-				reference: 'bill-1'
-			}),
-			entry({
-				id: 'paid-1',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 20000,
-				date: '2026-10-26T05:00:00.000Z',
-				reference: 'paid-bill'
-			}),
-			entry({
-				id: 'paid-2',
-				from: 'linh',
-				to: 'an',
-				type: 'payment',
-				amount: 20000,
-				date: '2026-10-26T05:00:00.000Z',
-				reference: 'paid-bill'
-			}),
-			entry({
-				id: 'manual-1',
-				from: 'huy',
-				to: 'an',
-				type: 'payment',
-				amount: 15000,
-				date: '2026-10-26T05:00:00.000Z',
-				source: 'manual',
-				reference: 'manual-ref'
-			}),
-			entry({
-				id: 'qr-1',
-				from: 'huy',
-				to: 'an',
-				type: 'payment',
-				amount: 12000,
-				date: '2026-10-26T05:00:00.000Z',
-				source: 'qr',
-				reference: 'qr-ref'
-			})
+	it('groups each member bill share by date and sums to that day delta', () => {
+		const bills: Bill[] = [
+			{
+				...bill('lunch', '2026-10-26T05:00:00.000Z', 100000),
+				lines: [
+					{ memberId: 'an', amount: 60000, description: 'Cơm', note: '' },
+					{ memberId: 'linh', amount: 40000, description: 'Phở', note: '' }
+				]
+			},
+			{
+				...bill('coffee', '2026-10-26T06:00:00.000Z', 40000),
+				lines: [{ memberId: 'huy', amount: 40000, description: 'Cà phê', note: '' }]
+			},
+			{
+				...bill('dinner', '2026-10-26T11:00:00.000Z', 150000),
+				lines: [
+					{ memberId: 'an', amount: 50000, description: 'Cơm', note: '' },
+					{ memberId: 'linh', amount: 100000, description: 'Lẩu', note: '' }
+				]
+			},
+			{
+				...bill('next-day', '2026-10-27T05:00:00.000Z', 60000),
+				lines: [{ memberId: 'linh', amount: 60000, description: 'Bún', note: '' }]
+			}
 		];
-		const events = dailyPayerPaymentEvents(ledger, ['an', 'linh', 'huy']);
+		const events = dailyPayerPaymentEvents(bills, ['an', 'linh', 'huy']);
 		const day = events.get('2026-10-26')!;
 		expect(
-			day.map(({ source, reference, payerId, amount }) => ({
-				source,
+			day.map(({ date, reference, payerId, amount }) => ({
+				date,
 				reference,
 				payerId,
 				amount
 			}))
 		).toEqual([
-			{ source: 'bill', reference: 'bill-1', payerId: 'an', amount: 100000 },
-			{ source: 'bill', reference: 'paid-bill', payerId: 'an', amount: 20000 },
-			{ source: 'bill', reference: 'paid-bill', payerId: 'linh', amount: 20000 },
-			{ source: 'manual', reference: 'manual-ref', payerId: 'huy', amount: 15000 }
+			{ date: '2026-10-26', reference: 'dinner', payerId: 'linh', amount: 100000 },
+			{ date: '2026-10-26', reference: 'lunch', payerId: 'an', amount: 60000 },
+			{ date: '2026-10-26', reference: 'dinner', payerId: 'an', amount: 50000 },
+			{ date: '2026-10-26', reference: 'coffee', payerId: 'huy', amount: 40000 },
+			{ date: '2026-10-26', reference: 'lunch', payerId: 'linh', amount: 40000 }
 		]);
 		expect(day.reduce((sum, event) => sum + event.amount, 0)).toBe(
-			cumulativePayerPayments(ledger, ['an', 'linh', 'huy'], '2026-10-26').points.at(-1)?.delta
+			cumulativePayerPayments(bills, ['an', 'linh', 'huy'], '2026-10-28').points.find(
+				(point) => point.date === '2026-10-26'
+			)?.delta
 		);
+		expect(
+			events.get('2026-10-27')?.map(({ reference, payerId, amount }) => ({
+				reference,
+				payerId,
+				amount
+			}))
+		).toEqual([{ reference: 'next-day', payerId: 'linh', amount: 60000 }]);
 	});
 
-	it('excludes cancelled, settlement, self, and inactive events', () => {
-		const ledger = [
-			entry({
-				id: 'settled',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 50000,
-				date: '2026-10-26T05:00:00.000Z',
-				source: 'settlement'
-			}),
-			entry({
-				id: 'undone',
-				from: 'linh',
-				to: 'an',
-				type: 'debt',
-				amount: 50000,
-				date: '2026-10-26T05:00:00.000Z'
-			}),
-			entry({
-				id: 'undone-undo',
-				from: 'an',
-				to: 'linh',
-				type: 'debt',
-				amount: 50000,
-				date: '2026-10-27T05:00:00.000Z',
-				source: 'reversal'
-			}),
-			entry({
-				id: 'former',
-				from: 'former',
-				to: 'an',
-				type: 'debt',
-				amount: 50000,
-				date: '2026-10-26T05:00:00.000Z'
-			}),
-			entry({
-				id: 'self',
-				from: 'an',
-				to: 'an',
-				type: 'debt',
-				amount: 50000,
-				date: '2026-10-26T05:00:00.000Z'
-			})
+	it('excludes undone bills, inactive members, and non-positive shares', () => {
+		const bills: Bill[] = [
+			{
+				...bill('undone', '2026-10-26T05:00:00.000Z', 50000),
+				undoneAt: '2026-10-27T00:00:00.000Z',
+				lines: [{ memberId: 'an', amount: 50000, description: 'Cơm', note: '' }]
+			},
+			{
+				...bill('former-only', '2026-10-26T05:00:00.000Z', 50000),
+				lines: [{ memberId: 'former', amount: 50000, description: 'Cơm', note: '' }]
+			},
+			{ ...bill('zero', '2026-10-26T05:00:00.000Z', 0), lines: [] },
+			{ ...bill('negative', '2026-10-26T05:00:00.000Z', -50000), lines: [] }
 		];
-		expect(dailyPayerPaymentEvents(ledger, ['an', 'linh']).size).toBe(0);
+		expect(dailyPayerPaymentEvents(bills, ['an', 'linh']).size).toBe(0);
+		const mixed: Bill = {
+			...bill('mixed', '2026-10-28T05:00:00.000Z', 30000),
+			lines: [
+				{ memberId: 'an', amount: 10000, description: 'Cơm', note: '' },
+				{ memberId: 'former', amount: 20000, description: 'Phở', note: '' }
+			]
+		};
+		const mixedEvents = [...dailyPayerPaymentEvents([mixed], ['an', 'linh']).values()].flat();
+		expect(mixedEvents).toEqual([
+			{
+				date: '2026-10-28',
+				reference: 'mixed',
+				payerId: 'an',
+				amount: 10000,
+				description: 'mixed'
+			}
+		]);
 	});
 });
 

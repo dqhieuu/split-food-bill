@@ -185,6 +185,6 @@
 			detailOpen = true;
 		}}
 	/>
-	<CumulativePaymentChart ledger={appState.ledger} members={appState.members} bills={appState.bills} />
+	<CumulativePaymentChart members={appState.members} bills={appState.bills} />
 </div>
 <BillDetail bind:open={detailOpen} bill={selectedBill} {appState} {actor} {run} {busy} {groupId} />

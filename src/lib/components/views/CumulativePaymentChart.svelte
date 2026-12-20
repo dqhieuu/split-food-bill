@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { RotateCcw } from '@lucide/svelte';
-	import type { Bill, LedgerEntry, Member } from '$lib/domain/types';
+	import type { Member } from '$lib/domain/types';
 	import { currency, shortCurrency, dateLabel } from '$lib/domain/ledger';
 	import {
 		cumulativePayerPayments,
 		dailyPayerPaymentEvents,
 		type CumulativePayerSeries,
-		type CumulativePayments
+		type CumulativePayments,
+		type PaidBill
 	} from '$lib/domain/spending';
 	import Avatar from '../Avatar.svelte';
 	import DateRangeSelector from '../DateRangeSelector.svelte';
@@ -86,15 +87,7 @@
 		endpointY: number;
 	};
 
-	let {
-		ledger,
-		members,
-		bills
-	}: {
-		ledger: LedgerEntry[];
-		members: ChartMember[];
-		bills: Pick<Bill, 'id' | 'description'>[];
-	} = $props();
+	let { members, bills }: { members: ChartMember[]; bills: PaidBill[] } = $props();
 	let chartWidth = $state(0);
 	let plotAreaHeight = $state(0);
 	let activeIndex = $state<number | null>(null);
@@ -107,7 +100,7 @@
 	const activeMembers = $derived(members.filter((member) => member.active));
 	const allSeries = $derived(
 		cumulativePayerPayments(
-			ledger,
+			bills,
 			activeMembers.map((member) => member.id)
 		)
 	);
@@ -132,11 +125,10 @@
 	});
 	const plotHeight = $derived(Math.max(120, plotAreaHeight - AXIS_HEIGHT));
 	const memberById = $derived(new Map(members.map((member) => [member.id, member])));
-	const billById = $derived(new Map(bills.map((bill) => [bill.id, bill])));
 	const memberSlot = $derived(new Map(members.map((member, index) => [member.id, index])));
 	const eventsByDate = $derived(
 		dailyPayerPaymentEvents(
-			ledger,
+			bills,
 			activeMembers.map((member) => member.id)
 		)
 	);
@@ -259,23 +251,13 @@
 		if (!point) return null;
 		return { ...point, x: geometry.xs[activeIndex], y: geometry.totalYs[activeIndex] };
 	});
-	function eventLabel(source: LedgerEntry['source'], reference: string, description: string) {
-		const text = (
-			source === 'bill' ? (billById.get(reference)?.description ?? description) : description
-		).trim();
-		if (text) return text;
-		if (source === 'qr') return 'Thanh toán QR';
-		if (source === 'manual') return 'Thanh toán thủ công';
-		if (source === 'import') return 'Giao dịch nhập';
-		return 'Hóa đơn';
-	}
 	const activeEvents = $derived.by(() => {
 		const coord = activeCoord;
 		if (!coord) return [];
 		return (eventsByDate.get(coord.date) ?? [])
 			.map((event) => ({
-				key: `${event.source}:${event.reference}:${event.payerId}`,
-				label: eventLabel(event.source, event.reference, event.description),
+				key: `${event.reference}:${event.payerId}`,
+				label: event.description.trim() || 'Hóa đơn',
 				payerName: memberById.get(event.payerId)?.name ?? event.payerId,
 				amount: event.amount
 			}))
@@ -747,8 +729,10 @@
 														<span class="cumulative-tooltip-bill" title={event.label}
 															>{event.label}</span
 														>
-														<span class="cumulative-tooltip-payer" title={`${event.payerName} trả`}
-															>{event.payerName} trả</span
+														<span
+															class="cumulative-tooltip-payer"
+															title={`${event.payerName}: phần trong hóa đơn`}
+															>{`Phần của ${event.payerName}`}</span
 														>
 													</span>
 													<strong class="cumulative-tooltip-amount"
@@ -793,9 +777,9 @@
 			</ul>
 		</div>
 		{:else}
-			<p class="cumulative-empty">Không có thanh toán trong khoảng này.</p>
+			<p class="cumulative-empty">Không có hóa đơn trong khoảng này.</p>
 		{/if}
 	{:else}
-		<p class="cumulative-empty">Chưa có thanh toán.</p>
+		<p class="cumulative-empty">Chưa có hóa đơn.</p>
 	{/if}
 </section>

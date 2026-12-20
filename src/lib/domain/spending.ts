@@ -1,11 +1,6 @@
 import type { Bill, LedgerEntry } from './types';
 import { individualAllocations } from './calendar';
-import {
-	cancelledEntryIds,
-	cashflowEntryPayer,
-	compareLedgerEntries,
-	localDate
-} from './ledger';
+import { cancelledEntryIds, compareLedgerEntries, localDate } from './ledger';
 
 export type SpendingGranularity = 'day' | 'week' | 'month';
 export type SpendingScope = 'group' | 'me';
@@ -26,7 +21,6 @@ export type CumulativePayerSeries = {
 };
 export type PayerPaymentEvent = {
 	date: string;
-	source: LedgerEntry['source'];
 	reference: string;
 	payerId: string;
 	amount: number;
@@ -89,39 +83,36 @@ export function spendingWindow(
 	return { buckets, start: buckets[0].key, end: keyFromDate(lastDay) };
 }
 
-/**
- * Cumulative total paid by all active payers, matching the debt matrix's "Tổng đã trả"
- * row. Entries are grouped by their payment/bill date (`entry.date`), never creation time,
- * and missing days between the first payment and the latest/today stay flat.
- */
-function chartPaymentPayer(
-	entry: LedgerEntry,
-	memberIds: ReadonlySet<string>,
-	cancelled: ReadonlySet<string>
-) {
-	// QR repayments are excluded from the Tổng đã trả chart view.
-	if (entry.source === 'qr') return null;
-	return cashflowEntryPayer(entry, memberIds, cancelled);
-}
+export type PaidBill = Pick<Bill, 'id' | 'description' | 'date' | 'total' | 'undoneAt' | 'lines'>;
 
+const payableBill = (bill: PaidBill) =>
+	!bill.undoneAt && Number.isFinite(bill.total) && bill.total > 0;
+
+/**
+ * Cumulative amount each active member owes as their share across bills, grouped by the
+ * Vietnam-local bill date (not creation time). Missing days stay flat.
+ */
 export function cumulativePayerPayments(
-	ledger: LedgerEntry[],
+	bills: PaidBill[],
 	memberIds: Iterable<string>,
 	today = localDate(new Date())
 ): CumulativePayments {
 	const ids = new Set(memberIds);
 	const memberOrder = [...ids];
-	const cancelled = cancelledEntryIds(ledger);
 	const daily = new Map<string, Map<string, number>>();
 	const payerTotals = new Map<string, number>();
-	for (const entry of ledger) {
-		const payer = chartPaymentPayer(entry, ids, cancelled);
-		if (!payer) continue;
-		const key = localDate(entry.date);
+	for (const bill of bills) {
+		if (!payableBill(bill)) continue;
+		const shares = individualAllocations(bill);
+		const key = localDate(bill.date);
 		const day = daily.get(key) ?? new Map<string, number>();
-		day.set(payer, (day.get(payer) ?? 0) + entry.amount);
-		daily.set(key, day);
-		payerTotals.set(payer, (payerTotals.get(payer) ?? 0) + entry.amount);
+		for (const memberId of ids) {
+			const amount = shares.get(memberId) ?? 0;
+			if (!(amount > 0)) continue;
+			day.set(memberId, (day.get(memberId) ?? 0) + amount);
+			payerTotals.set(memberId, (payerTotals.get(memberId) ?? 0) + amount);
+		}
+		if (day.size) daily.set(key, day);
 	}
 	if (!daily.size) return { points: [], payers: [], total: 0, start: null, end: null };
 	const dates = [...daily.keys()].sort();
@@ -162,43 +153,41 @@ export function cumulativePayerPayments(
 }
 
 /**
- * Daily payer additions grouped by payment/bill reference and payer. The events for a day
- * sum to that day's `delta` in `cumulativePayerPayments`.
+ * Bill share events grouped by bill date and member. The events for a day sum to that day's
+ * `delta` in `cumulativePayerPayments`.
  */
 export function dailyPayerPaymentEvents(
-	ledger: LedgerEntry[],
+	bills: PaidBill[],
 	memberIds: Iterable<string>
 ): Map<string, PayerPaymentEvent[]> {
 	const ids = new Set(memberIds);
-	const cancelled = cancelledEntryIds(ledger);
-	const grouped = new Map<string, PayerPaymentEvent>();
-	for (const entry of ledger) {
-		const payerId = chartPaymentPayer(entry, ids, cancelled);
-		if (!payerId) continue;
-		const date = localDate(entry.date);
-		const key = `${date}\0${entry.source}\0${entry.reference}\0${payerId}`;
-		const existing = grouped.get(key);
-		if (existing) {
-			existing.amount += entry.amount;
-			if (!existing.description) existing.description = entry.description;
-		} else {
-			grouped.set(key, {
+	const byDate = new Map<string, PayerPaymentEvent[]>();
+	for (const bill of bills) {
+		if (!payableBill(bill)) continue;
+		const shares = individualAllocations(bill);
+		const date = localDate(bill.date);
+		for (const memberId of ids) {
+			const amount = shares.get(memberId) ?? 0;
+			if (!(amount > 0)) continue;
+			const event: PayerPaymentEvent = {
 				date,
-				source: entry.source,
-				reference: entry.reference,
-				payerId,
-				amount: entry.amount,
-				description: entry.description
-			});
+				reference: bill.id,
+				payerId: memberId,
+				amount,
+				description: bill.description
+			};
+			const day = byDate.get(date);
+			if (day) day.push(event);
+			else byDate.set(date, [event]);
 		}
 	}
-	const byDate = new Map<string, PayerPaymentEvent[]>();
-	for (const event of grouped.values()) {
-		const day = byDate.get(event.date);
-		if (day) day.push(event);
-		else byDate.set(event.date, [event]);
-	}
-	for (const day of byDate.values()) day.sort((a, b) => b.amount - a.amount);
+	for (const day of byDate.values())
+		day.sort(
+			(a, b) =>
+				b.amount - a.amount ||
+				a.description.localeCompare(b.description, 'vi') ||
+				a.payerId.localeCompare(b.payerId, 'vi')
+		);
 	return byDate;
 }
 
