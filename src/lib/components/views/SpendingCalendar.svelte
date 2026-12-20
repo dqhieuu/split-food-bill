@@ -29,7 +29,7 @@
 		onBillClick: (id: string) => void;
 	} = $props();
 	const today = localDate(new Date());
-	const mobile = new MediaQuery('(max-width: 760px)');
+	const mobile = new MediaQuery('(max-width: 48rem)');
 	const cursor = $derived({ year: Number(monthKey.slice(0, 4)), month: Number(monthKey.slice(5, 7)) });
 	let selectedKey = $state<string | null>(today);
 	let payerFilter = $state('all');

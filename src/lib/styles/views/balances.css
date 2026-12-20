@@ -15,8 +15,8 @@
 }
 
 .counterpart {
-	--counterpart-inset: 25px;
-	--counterpart-avatar-size: 36px;
+	--counterpart-inset: 1.5625rem;
+	--counterpart-avatar-size: 2.25rem;
 	--counterpart-history-start: calc(var(--counterpart-inset) + var(--counterpart-avatar-size) / 2 - 1px);
 	--counterpart-history-line: var(--md-sys-color-outline-variant);
 	display: flow-root;
@@ -33,7 +33,7 @@
 }
 
 .balances-heading > div {
-	flex: 1 1 260px;
+	flex: 1 1 16.25rem;
 }
 
 .balance-account-picker {
@@ -46,7 +46,7 @@
 }
 
 .balance-account-picker select {
-	min-width: min(240px, 100%);
+	min-width: min(15rem, 100%);
 	max-width: 100%;
 }
 
@@ -73,7 +73,7 @@
 	position: absolute;
 	inset-block: calc(50% + var(--counterpart-avatar-size) / 2) 0;
 	inset-inline-start: var(--counterpart-history-start);
-	width: 2px;
+	width: 0.125rem;
 	background: var(--counterpart-history-line);
 	pointer-events: none;
 }
@@ -102,10 +102,10 @@
 .qr-disabled-tooltip {
 	position: absolute;
 	z-index: 20;
-	bottom: calc(100% + 8px);
+	bottom: calc(100% + 0.5rem);
 	right: 0;
 	width: max-content;
-	max-width: min(260px, 75vw);
+	max-width: min(16.25rem, 75vw);
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
 	border-radius: var(--radius-sm);
 	background: var(--md-sys-color-on-surface);
@@ -179,7 +179,7 @@
 	margin-block: 0 calc(var(--spacing) * 4);
 	margin-inline: var(--counterpart-history-start) var(--counterpart-inset);
 	padding-block: var(--spacing);
-	padding-inline-start: 30px;
+	padding-inline-start: 1.875rem;
 	border-inline-start: 2px solid var(--counterpart-history-line);
 }
 
@@ -260,7 +260,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
+	width: 1.5rem;
 	color: var(--md-sys-color-on-surface-variant);
 	transition: transform 150ms ease;
 }
@@ -281,7 +281,7 @@
 	color: var(--md-sys-color-on-surface-variant);
 	background: var(--md-sys-color-primary-container);
 	border: 1px solid var(--md-sys-color-primary);
-	border-radius: 9px;
+	border-radius: 0.5625rem;
 }
 
 .notice > svg {
@@ -312,7 +312,7 @@
 }
 
 .bank-account-notice > div {
-	flex: 1 1 200px;
+	flex: 1 1 12.5rem;
 }
 
 .bank-account-notice p {
@@ -328,13 +328,13 @@
 }
 
 .qr-content img {
-	border-radius: 12px;
+	border-radius: 0.75rem;
 	border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .qr-bank-link {
 	display: inline-flex;
-	border-radius: 12px;
+	border-radius: 0.75rem;
 }
 
 .qr-bank-app-picker {
@@ -347,7 +347,7 @@
 
 .qr-content h2 {
 	font-size: var(--md-sys-typescale-headline-medium-size);
-	letter-spacing: -1px;
+	letter-spacing: -0.0625rem;
 }
 
 .qr-content > strong {

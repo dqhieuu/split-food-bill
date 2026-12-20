@@ -1,31 +1,31 @@
 .activity-filters select {
-	height: 38px;
-	max-width: 180px;
+	height: 2.375rem;
+	max-width: 11.25rem;
 	font-size: var(--md-sys-typescale-label-large-size);
 }
 
 .search-field {
 	position: relative;
-	min-width: 210px;
+	min-width: 13.125rem;
 	flex: 1;
-	max-width: 390px;
+	max-width: 24.375rem;
 }
 
 .search-field > svg {
 	position: absolute;
-	left: 12px;
-	top: 10px;
+	left: 0.75rem;
+	top: 0.625rem;
 	color: var(--md-sys-color-on-surface-variant);
 }
 
 .search-field input {
 	padding-left: calc(var(--spacing) * 9) !important;
-	height: 38px !important;
+	height: 2.375rem !important;
 	font-size: var(--md-sys-typescale-label-large-size) !important;
 }
 
 .activity-filters .date-range input {
-	height: 38px;
+	height: 2.375rem;
 }
 
 .table-scroll {
@@ -65,7 +65,7 @@
 .data-table td > strong {
 	display: block;
 	font-size: var(--md-sys-typescale-label-large-size);
-	max-width: 330px;
+	max-width: 20.625rem;
 	white-space: normal;
 	color: var(--md-sys-color-on-surface);
 }
@@ -75,7 +75,7 @@
 	font-size: var(--md-sys-typescale-label-medium-size);
 	color: var(--md-sys-color-on-surface-variant);
 	margin-top: var(--spacing);
-	max-width: 290px;
+	max-width: 18.125rem;
 	white-space: normal;
 }
 
@@ -109,10 +109,10 @@
 }
 
 .table-title-button .bill-symbol {
-	width: 33px;
-	height: 33px;
+	width: 2.0625rem;
+	height: 2.0625rem;
 	flex-shrink: 0;
-	border-radius: 9px;
+	border-radius: 0.5625rem;
 }
 
 .table-person {
@@ -136,7 +136,7 @@
 	background: var(--md-sys-color-surface-container);
 	color: var(--md-sys-color-on-surface-variant);
 	font-size: var(--md-sys-typescale-label-medium-size);
-	border-radius: 5px;
+	border-radius: 0.3125rem;
 	white-space: nowrap;
 }
 
@@ -147,7 +147,7 @@
 
 .undone-label,
 .paid-bill-label {
-	margin-inline-start: 8px;
+	margin-inline-start: 0.5rem;
 }
 
 .status-pill.danger {
@@ -193,9 +193,9 @@
 }
 
 .feature-icon {
-	width: 44px;
-	height: 44px;
-	border-radius: 12px;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 0.75rem;
 	background: var(--md-sys-color-primary-container);
 	display: inline-grid;
 	place-items: center;
@@ -241,7 +241,7 @@
 }
 
 .ledger-table small {
-	margin-top: 0px;
+	margin-top: 0;
 	line-height: 1.3;
 }
 

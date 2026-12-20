@@ -1,5 +1,5 @@
 .matrix-panel .table-scroll {
-	max-height: max(260px, calc(100dvh - 180px));
+	max-height: max(16.25rem, calc(100dvh - 11.25rem));
 	overflow: auto;
 }
 
@@ -45,7 +45,7 @@
 	background: var(--md-sys-color-surface-container-low);
 	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 2.5);
 	text-align: center;
-	min-width: 75px;
+	min-width: 4.6875rem;
 }
 
 .matrix-member-heading {
@@ -62,8 +62,8 @@
 
 .matrix-member-avatar .matrix-member-crown {
 	position: absolute;
-	top: -4px;
-	right: -6px;
+	top: -0.25rem;
+	right: -0.375rem;
 	color: var(--app-data-gold);
 	fill: var(--app-data-gold);
 	transform: rotate(48deg);
@@ -72,14 +72,14 @@
 
 .matrix-member-name {
 	font-size: var(--md-sys-typescale-label-medium-size);
-	max-width: 88px;
+	max-width: 5.5rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
 .matrix-table tbody th > span {
 	display: block;
-	max-width: 128px;
+	max-width: 8rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -119,7 +119,7 @@
 	background-position: 0% 50%;
 	background-clip: text;
 	color: transparent;
-	filter: drop-shadow(0 0.5px 0 var(--app-shadow-soft)) drop-shadow(0 0 6px var(--app-state-gold));
+	filter: drop-shadow(0 0.5px 0 var(--app-shadow-soft)) drop-shadow(0 0 0.375rem var(--app-state-gold));
 	animation: matrix-gold-sheen 4.5s ease-in-out infinite;
 }
 
@@ -166,9 +166,9 @@
 .matrix-table th:first-child {
 	text-align: left;
 	padding-left: calc(var(--spacing) * 3);
-	min-width: 150px;
-	width: 150px;
-	max-width: 150px;
+	min-width: 9.375rem;
+	width: 9.375rem;
+	max-width: 9.375rem;
 	position: sticky;
 	left: 0;
 	background: var(--md-sys-color-surface-bright);
@@ -195,13 +195,13 @@
 
 .matrix-column-label {
 	position: absolute;
-	top: 18px;
-	right: 14px;
+	top: 1.125rem;
+	right: 0.875rem;
 }
 
 .matrix-row-label {
 	position: absolute;
-	bottom: 18px;
+	bottom: 1.125rem;
 	left: calc(var(--spacing) * 3);
 }
 
@@ -240,14 +240,14 @@
 .matrix-cell-trigger:focus-visible {
 	outline: 2px solid var(--md-sys-color-primary);
 	outline-offset: 3px;
-	border-radius: 2px;
+	border-radius: 0.125rem;
 }
 
 .matrix-cell-tooltip {
 	z-index: 100;
-	max-width: min(320px, calc(100vw - 24px));
+	max-width: min(20rem, calc(100vw - 1.5rem));
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-	border-radius: 6px;
+	border-radius: 0.375rem;
 	background: var(--md-sys-color-on-surface);
 	color: var(--md-sys-color-surface);
 	font-size: var(--md-sys-typescale-label-large-size);
@@ -292,11 +292,11 @@
 
 .simplify-button {
 	width: 100%;
-	height: 56px !important;
+	height: 3.5rem !important;
 	margin: calc(var(--spacing) * 4) 0 calc(var(--spacing) * 6);
 	font-size: var(--md-sys-typescale-body-medium-size) !important;
 	font-weight: 600;
-	border-radius: 12px !important;
+	border-radius: 0.75rem !important;
 }
 
 .simplification-steps {
@@ -313,6 +313,6 @@
 }
 
 .simplify-button svg {
-	width: 28px !important;
-	height: 28px !important;
+	width: 1.75rem !important;
+	height: 1.75rem !important;
 }

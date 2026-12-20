@@ -10,7 +10,7 @@
 
 .groups-layout {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 	gap: calc(var(--spacing) * 6);
 }
 
@@ -39,7 +39,7 @@
 	background: none;
 	border: 0;
 	border-bottom: 1px solid var(--border);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	transition: background-color 0.15s;
 }
 
@@ -68,7 +68,7 @@
 
 .group-selector {
 	position: relative;
-	min-height: 64px;
+	min-height: 4rem;
 	transition:
 		border-color 0.15s,
 		background-color 0.15s;
@@ -116,12 +116,6 @@
 	height: 100%;
 	border-radius: inherit;
 	object-fit: cover;
-}
-
-@media (max-width: 760px) {
-	.groups-layout {
-		grid-template-columns: minmax(0, 1fr);
-	}
 }
 
 .system-reset-action {

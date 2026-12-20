@@ -2,7 +2,7 @@ import { DragGesture } from '@use-gesture/vanilla';
 
 /** Recognize edge drags without imposing a speed limit or a strict vertical cutoff. */
 export function sidebarSwipe(node: HTMLElement, open: () => void) {
-	const mobile = matchMedia('(max-width: 760px)');
+	const mobile = matchMedia('(max-width: 48rem)');
 	let eligible = false;
 	function touchStart(event: TouchEvent) {
 		eligible = false;

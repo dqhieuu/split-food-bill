@@ -1,6 +1,6 @@
 .overview-grid {
 	--overview-gap: calc(var(--spacing) * 5);
-	--overview-gap-half: 11px;
+	--overview-gap-half: 0.6875rem;
 	container-type: inline-size;
 	container-name: overview;
 	display: flex;
@@ -21,13 +21,14 @@
 .bar-chart {
 	position: relative;
 	container-type: inline-size;
+	container-name: bar-chart;
 	margin: calc(var(--spacing) * 5) calc(var(--spacing) * 6) calc(var(--spacing) * 4) calc(var(--spacing) * 5);
-	height: 185px;
+	height: 11.5625rem;
 	display: flex;
 }
 
 .chart-grid-lines {
-	width: 55px;
+	width: 3.4375rem;
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
@@ -44,9 +45,9 @@
 .chart-grid-lines span:after {
 	content: '';
 	position: absolute;
-	left: 56px;
-	top: 6px;
-	width: calc(100cqw - 56px);
+	left: 3.5rem;
+	top: 0.375rem;
+	width: calc(100cqw - 3.5rem);
 	border-top: 1px dashed var(--md-sys-color-outline-variant);
 }
 
@@ -67,7 +68,7 @@
 }
 
 .bar-track {
-	height: 157px;
+	height: 9.8125rem;
 	display: flex;
 	align-items: flex-end;
 	justify-content: center;
@@ -76,10 +77,10 @@
 
 .bar {
 	background: var(--md-sys-color-surface-container-highest);
-	min-width: 12px;
-	max-width: 44px;
+	min-width: 0.75rem;
+	max-width: 2.75rem;
 	width: 80%;
-	border-radius: 5px 5px 2px 2px;
+	border-radius: 0.3125rem 0.3125rem 0.125rem 0.125rem;
 	position: relative;
 	transition: height 0.3s;
 }
@@ -97,7 +98,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 }
 
 .chart-column > span {
-	height: 28px;
+	height: 1.75rem;
 	padding-top: calc(var(--spacing) * 2.5);
 	font-size: var(--md-sys-typescale-label-medium-size);
 	color: var(--md-sys-color-on-surface-variant);
@@ -139,7 +140,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-end;
-	gap: 2px;
+	gap: 0.125rem;
 	min-width: 0;
 	grid-area: summary;
 	font-variant-numeric: tabular-nums;
@@ -165,8 +166,8 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 }
 
 .cumulative-body {
-	--cumulative-plot-height: 560px;
-	--cumulative-axis-height: 28px;
+	--cumulative-plot-height: 35rem;
+	--cumulative-axis-height: 1.75rem;
 	display: flex;
 	align-items: flex-start;
 	gap: calc(var(--spacing) * 5);
@@ -182,7 +183,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 
 .cumulative-y-axis {
 	position: relative;
-	flex: 0 0 55px;
+	flex: 0 0 3.4375rem;
 	height: var(--cumulative-plot-height);
 	font-size: var(--md-sys-typescale-label-medium-size);
 	line-height: 1;
@@ -219,7 +220,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 .cumulative-plot {
 	position: relative;
 	height: 100%;
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	outline: none;
 	touch-action: pan-y;
 	cursor: crosshair;
@@ -329,6 +330,10 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	display: none;
 }
 
+.cumulative-mobile-label {
+	position: absolute;
+}
+
 .cumulative-selection {
 	position: absolute;
 	top: 0;
@@ -345,7 +350,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	z-index: 2;
 	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--md-sys-color-primary);
-	border-radius: 7px;
+	border-radius: 0.4375rem;
 	background: var(--md-sys-color-surface-container-high);
 	box-shadow: 0 4px 12px var(--app-shadow-soft);
 	color: var(--md-sys-color-on-surface);
@@ -415,10 +420,10 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: 2px;
+	gap: 0.125rem;
 	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--md-sys-color-outline-variant);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	background: var(--md-sys-color-surface-container-high);
 	box-shadow: 0 6px 16px var(--app-shadow-soft);
 	color: var(--md-sys-color-on-surface);
@@ -518,26 +523,26 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 }
 
 .cumulative-tooltip.align-start {
-	transform: translate(-8px, -100%);
+	transform: translate(-0.5rem, -100%);
 }
 
 .cumulative-tooltip.align-end {
-	transform: translate(calc(-100% + 8px), -100%);
+	transform: translate(calc(-100% + 0.5rem), -100%);
 }
 
 .cumulative-tooltip.below.align-start {
-	transform: translate(-8px, 0);
+	transform: translate(-0.5rem, 0);
 }
 
 .cumulative-tooltip.below.align-end {
-	transform: translate(calc(-100% + 8px), 0);
+	transform: translate(calc(-100% + 0.5rem), 0);
 }
 
 .cumulative-legend {
 	position: relative;
 	display: block;
-	flex: 0 0 230px;
-	width: 230px;
+	flex: 0 0 14.375rem;
+	width: 14.375rem;
 	height: var(--cumulative-plot-height);
 	margin: 0;
 	padding: 0;
@@ -546,15 +551,15 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 
 .cumulative-legend-row {
 	position: absolute;
-	top: calc(var(--label-y, 0px) - 16px);
+	top: calc(var(--label-y, 0px) - 1rem);
 	right: 0;
 	left: 0;
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
-	height: 32px;
+	height: 2rem;
 	padding: 0 calc(var(--spacing) * 1.5);
-	border-radius: 7px;
+	border-radius: 0.4375rem;
 	transition:
 		background-color 150ms,
 		opacity 150ms;
@@ -570,8 +575,8 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 }
 
 .cumulative-legend-row > .avatar {
-	width: 28px;
-	height: 28px;
+	width: 1.75rem;
+	height: 1.75rem;
 	font-size: var(--md-sys-typescale-label-small-size);
 	box-shadow: 0 0 0 2px color-mix(in srgb, var(--payer-color) 36%, transparent);
 }
@@ -595,24 +600,24 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	white-space: nowrap;
 }
 
-@container overview (max-width: 820px) {
+@container overview (max-width: 50rem) {
 	.cumulative-body {
-		--cumulative-plot-height: 440px;
+		--cumulative-plot-height: 27.5rem;
 	}
 }
 
-@container overview (max-width: 640px) {
+@container overview (max-width: 40rem) {
 	.cumulative-range-controls {
 		width: 100%;
 	}
 	.cumulative-range-controls .date-range {
-		flex: 1 1 240px;
+		flex: 1 1 15rem;
 	}
 	.cumulative-reset {
 		margin-left: auto;
 	}
 	.cumulative-body {
-		--cumulative-plot-height: 360px;
+		--cumulative-plot-height: clamp(20rem, 15.25rem + 18cqi, 22.5rem);
 		flex-direction: column;
 		align-items: stretch;
 		gap: calc(var(--spacing) * 3);
@@ -629,10 +634,9 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 		pointer-events: none;
 	}
 	.cumulative-mobile-label {
-		position: absolute;
 		display: block;
-		width: 18px;
-		height: 18px;
+		width: 1.125rem;
+		height: 1.125rem;
 		line-height: 0;
 		transform: translateY(-50%);
 		pointer-events: auto;
@@ -648,9 +652,9 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 		transform: translateY(-50%) scale(1.18);
 	}
 	.cumulative-mobile-label > .avatar {
-		width: 18px;
-		height: 18px;
-		font-size: 9px;
+		width: 1.125rem;
+		height: 1.125rem;
+		font-size: 0.5625rem;
 		box-shadow:
 			0 0 0 1.5px var(--md-sys-color-surface-bright),
 			0 0 0 2.5px color-mix(in srgb, var(--payer-color) 55%, transparent);
@@ -658,7 +662,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	.cumulative-legend {
 		display: grid;
 		flex: none;
-		grid-auto-columns: 164px;
+		grid-auto-columns: 10.25rem;
 		grid-auto-flow: column;
 		gap: calc(var(--spacing) * 2);
 		width: 100%;
@@ -669,6 +673,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	}
 	.cumulative-legend-row {
 		position: static;
+		top: auto;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -678,7 +683,7 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 		padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
 		border: 1px solid var(--md-sys-color-outline-variant);
 		border-left: 3px solid var(--payer-color);
-		border-radius: 10px;
+		border-radius: 0.625rem;
 		background: var(--md-sys-color-surface-container-low);
 	}
 	.cumulative-legend-row > .avatar {
@@ -686,8 +691,3 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 	}
 }
 
-@container overview (max-width: 420px) {
-	.cumulative-body {
-		--cumulative-plot-height: 320px;
-	}
-}

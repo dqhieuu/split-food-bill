@@ -240,7 +240,7 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Portal>
 							<DropdownMenu.Content
-								class="z-100 max-h-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-lg border bg-background p-1.5 text-foreground shadow-lg"
+								class="z-100 max-h-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border bg-background p-1.5 text-foreground shadow-lg"
 								sideOffset={8}
 								collisionPadding={12}
 								strategy="fixed"
@@ -358,7 +358,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--spacing);
-		border-radius: 6px;
+		border-radius: 0.375rem;
 		padding: calc(var(--spacing) * 0.5) var(--spacing);
 		line-height: 1.25;
 	}
@@ -389,12 +389,10 @@
 	.flow-totals > span {
 		white-space: nowrap;
 	}
-	@media (width > 760px) {
-		.flow-comparison {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			column-gap: calc(var(--spacing) * 6);
-		}
+	.flow-comparison {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		column-gap: calc(var(--spacing) * 6);
 	}
 	.cash-flow h3 {
 		margin-top: calc(var(--spacing) * 3);

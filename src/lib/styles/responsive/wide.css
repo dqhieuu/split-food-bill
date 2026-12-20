@@ -1,12 +1,12 @@
-@media (min-width: 1600px) {
+@media (min-width: 100rem) {
 	aside {
 		--sidebar-padding-inline: calc(var(--spacing) * 5);
-		width: 255px;
+		width: 15.9375rem;
 		padding-inline: calc(var(--spacing) * 5);
 	}
 	.main-shell {
-		margin-left: 255px;
-		width: calc(100% - 255px);
+		margin-left: 15.9375rem;
+		width: calc(100% - 15.9375rem);
 	}
 	main {
 		padding: calc(var(--spacing) * 10) calc(var(--spacing) * 14) calc(var(--spacing) * 12);
@@ -22,17 +22,17 @@
 	}
 	.overview-grid {
 		--overview-gap: calc(var(--spacing) * 6);
-		--overview-gap-half: 12.5px;
+		--overview-gap-half: 0.78125rem;
 		gap: calc(var(--spacing) * 6);
 	}
 	.bar-chart {
-		height: 205px;
+		height: 12.8125rem;
 	}
 	.bar-track {
-		height: 177px;
+		height: 11.0625rem;
 	}
 	.cumulative-body {
-		--cumulative-plot-height: 640px;
+		--cumulative-plot-height: 40rem;
 	}
 	.bill-row {
 		padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6);

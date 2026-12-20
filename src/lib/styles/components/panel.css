@@ -1,7 +1,7 @@
 .panel {
 	background: var(--md-sys-color-surface-bright);
 	border: 1px solid var(--md-sys-color-outline-variant);
-	border-radius: 12px;
+	border-radius: 0.75rem;
 	min-width: 0;
 	overflow: hidden;
 }

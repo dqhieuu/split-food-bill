@@ -147,7 +147,7 @@
 	.theme-panel {
 		padding: calc(var(--spacing) * 5);
 		border: 1px solid var(--md-sys-color-outline-variant);
-		border-radius: 14px;
+		border-radius: 0.875rem;
 		background: var(--md-sys-color-surface);
 		color: var(--md-sys-color-on-surface);
 	}
@@ -189,7 +189,7 @@
 	}
 	.token-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(11.875rem, 1fr));
 		gap: calc(var(--spacing) * 2);
 	}
 	.token-card {
@@ -199,15 +199,15 @@
 		min-width: 0;
 		padding: calc(var(--spacing) * 1.5);
 		border: 1px solid var(--md-sys-color-outline-variant);
-		border-radius: 8px;
+		border-radius: 0.5rem;
 		background: var(--md-sys-color-surface-container-low);
 	}
 	.token-swatch {
 		flex-shrink: 0;
-		width: 24px;
-		height: 24px;
+		width: 1.5rem;
+		height: 1.5rem;
 		border: 1px solid var(--md-sys-color-outline-variant);
-		border-radius: 6px;
+		border-radius: 0.375rem;
 	}
 	.token-card code {
 		overflow: hidden;

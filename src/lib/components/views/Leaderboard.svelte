@@ -420,7 +420,7 @@
 		color: #f6ead9;
 		background: #17131e;
 		border: 1px solid #c99d5638;
-		border-radius: 22px;
+		border-radius: 1.375rem;
 		overflow: clip;
 		box-shadow: 0 18px 65px #24132614;
 		isolation: isolate;
@@ -445,7 +445,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: calc(var(--spacing) * 3);
-		padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4) 0;
+		padding: calc(var(--spacing) * 4) clamp(0.75rem, 3.4vw, 1rem) 0;
 	}
 	.court-group {
 		display: flex;
@@ -482,7 +482,7 @@
 	}
 	.court-heading .court-eyebrow span {
 		display: block;
-		width: 22px;
+		width: 1.375rem;
 		height: 1px;
 		background: linear-gradient(90deg, transparent, #bd914f);
 	}
@@ -507,13 +507,13 @@
 	.palace-stage {
 		--third-pillar-drop: 0px;
 		position: relative;
-		height: calc(690px + var(--third-pillar-drop));
-		max-width: 820px;
+		height: calc(43.125rem + var(--third-pillar-drop));
+		max-width: 50rem;
 		margin: var(--spacing) auto 0;
-		perspective: 800px;
+		perspective: 50rem;
 	}
 	.palace-stage.has-third {
-		--third-pillar-drop: 56px;
+		--third-pillar-drop: 3.5rem;
 	}
 	.palace-world {
 		position: absolute;
@@ -566,17 +566,17 @@
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
-		transform: translateZ(-15px);
+		transform: translateZ(-0.9375rem);
 	}
 	.palace-floor {
 		position: absolute;
 		left: -30%;
 		right: -30%;
-		bottom: -35px;
-		height: 180px;
+		bottom: -2.1875rem;
+		height: 11.25rem;
 		background:
-			repeating-linear-gradient(0deg, transparent 0 35px, #b8905024 36px 37px),
-			repeating-linear-gradient(90deg, #2b233044 0 57px, #b8905024 58px 59px);
+			repeating-linear-gradient(0deg, transparent 0 2.1875rem, #b8905024 2.25rem 2.3125rem),
+			repeating-linear-gradient(90deg, #2b233044 0 3.5625rem, #b8905024 3.625rem 3.6875rem);
 		transform: rotateX(58deg);
 		transform-origin: center;
 		mask-image: linear-gradient(transparent, #000 35%, transparent);
@@ -586,8 +586,8 @@
 		position: absolute;
 		left: 25%;
 		right: 25%;
-		top: 314px;
-		bottom: -4px;
+		top: 19.625rem;
+		bottom: -0.25rem;
 		clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
 		background: linear-gradient(90deg, #b3854659, #681f3644 6% 94%, #b3854659);
 		opacity: 0.7;
@@ -596,27 +596,27 @@
 	.royal-throne {
 		position: absolute;
 		left: 50%;
-		top: 90px;
-		width: 138px;
-		height: 190px;
+		top: 5.625rem;
+		width: 8.625rem;
+		height: 11.875rem;
 		transform: translateX(-50%);
-		filter: drop-shadow(0 12px 9px #0005);
+		filter: drop-shadow(0 0.75rem 0.5625rem #0005);
 		pointer-events: none;
 	}
 	.throne-dais {
 		position: absolute;
 		left: 50%;
-		top: 278px;
-		width: min(64%, 240px);
-		height: 280px;
+		top: 17.375rem;
+		width: min(64%, 15rem);
+		height: 17.5rem;
 		transform: translateX(-50%);
-		filter: drop-shadow(0 9px 8px #08050b88);
+		filter: drop-shadow(0 0.5625rem 0.5rem #08050b88);
 		pointer-events: none;
 	}
 	.throne-occupant {
 		position: absolute;
 		z-index: 3;
-		top: 125px;
+		top: 7.8125rem;
 		left: 30%;
 		width: 40%;
 	}
@@ -624,7 +624,7 @@
 		--pillar-offset: 0px;
 		position: absolute;
 		z-index: 3;
-		top: calc(230px + var(--pillar-offset));
+		top: calc(14.375rem + var(--pillar-offset));
 		left: 4%;
 		width: 28%;
 	}
@@ -638,15 +638,15 @@
 	.courtier::before {
 		content: '';
 		position: absolute;
-		top: 162px;
+		top: 10.125rem;
 		left: 50%;
-		width: 90px;
-		height: calc(181px - var(--pillar-offset));
+		width: 5.625rem;
+		height: calc(11.3125rem - var(--pillar-offset));
 		transform: translateX(-50%);
-		border-radius: 0 0 8px 8px;
+		border-radius: 0 0 0.5rem 0.5rem;
 		border-inline: 1px solid #9b774844;
 		background:
-			repeating-linear-gradient(90deg, #ffffff04 0 9px, #00000014 10px 12px),
+			repeating-linear-gradient(90deg, #ffffff04 0 0.5625rem, #00000014 0.625rem 0.75rem),
 			linear-gradient(90deg, #241e27, #4a3733 45%, #231d27);
 		box-shadow: 0 9px 10px #08050b88;
 		pointer-events: none;
@@ -654,10 +654,10 @@
 	.courtier::after {
 		content: '';
 		position: absolute;
-		top: 154px;
+		top: 9.625rem;
 		left: 50%;
-		width: 108px;
-		height: 19px;
+		width: 6.75rem;
+		height: 1.1875rem;
 		transform: translateX(-50%);
 		border-radius: 50% / 30%;
 		border-top: 3px solid #bb915b;
@@ -678,7 +678,7 @@
 	.court-gathering {
 		position: absolute;
 		z-index: 4;
-		top: calc(500px + var(--third-pillar-drop));
+		top: calc(31.25rem + var(--third-pillar-drop));
 		left: 9%;
 		right: 9%;
 		display: flex;
@@ -688,12 +688,12 @@
 	.court-gathering > div {
 		width: 29%;
 		min-width: 0;
-		max-width: 120px;
+		max-width: 7.5rem;
 	}
 	.vacant-throne {
 		position: absolute;
 		z-index: 2;
-		top: 172px;
+		top: 10.75rem;
 		left: 25%;
 		width: 50%;
 		display: flex;
@@ -722,8 +722,8 @@
 	.palace-dust i {
 		position: absolute;
 		top: 70%;
-		width: 3px;
-		height: 3px;
+		width: 0.1875rem;
+		height: 0.1875rem;
 		border-radius: 50%;
 		background: #ffdda2;
 		box-shadow: 0 0 10px 2px #ffd48255;
@@ -767,12 +767,12 @@
 		display: flex;
 		align-items: center;
 		gap: calc(var(--spacing) * 3);
-		width: calc(100% - 32px);
+		width: calc(100% - 2rem);
 		margin: calc(var(--spacing) * 5) calc(var(--spacing) * 4) 0;
 		padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 3);
 		color: var(--gold);
 		border: 1px solid #aa7b483f;
-		border-radius: 12px;
+		border-radius: 0.75rem;
 		background: linear-gradient(110deg, #54332266, #2c2333);
 		text-align: left;
 		cursor: pointer;
@@ -780,8 +780,8 @@
 	.proclamation-seal {
 		display: grid;
 		place-items: center;
-		width: 38px;
-		height: 38px;
+		width: 2.375rem;
+		height: 2.375rem;
 		flex-shrink: 0;
 		border: 1px solid #c49c5466;
 		border-radius: 50%;
@@ -809,7 +809,7 @@
 		font-size: var(--md-sys-typescale-label-small-size);
 	}
 	.court-register {
-		padding: calc(var(--spacing) * 6) calc(var(--spacing) * 4) 0;
+		padding: calc(var(--spacing) * 6) clamp(0.625rem, 2.8vw, 1rem) 0;
 	}
 	.register-heading {
 		display: flex;
@@ -838,12 +838,12 @@
 		color: var(--gold);
 		background: none;
 		border: 1px solid var(--royal-line);
-		border-radius: 20px;
+		border-radius: 1.25rem;
 		padding: calc(var(--spacing) * 2.5);
 		font-size: var(--md-sys-typescale-label-small-size);
 		white-space: nowrap;
 		cursor: pointer;
-		min-height: 40px;
+		min-height: 2.5rem;
 	}
 	.court-filters {
 		display: flex;
@@ -858,9 +858,9 @@
 		gap: var(--spacing);
 		flex-shrink: 0;
 		padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
-		min-height: 40px;
+		min-height: 2.5rem;
 		border: 1px solid transparent;
-		border-radius: 7px;
+		border-radius: 0.4375rem;
 		color: #ad9eaf;
 		background: #231e2a;
 		font-size: var(--md-sys-typescale-label-small-size);
@@ -891,7 +891,7 @@
 	.rank-row {
 		display: flex;
 		align-items: center;
-		gap: calc(var(--spacing) * 2);
+		gap: clamp(0.375rem, 0.2rem + 0.8vw, 0.5rem);
 		width: 100%;
 		text-align: left;
 		padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 0.5);
@@ -901,7 +901,7 @@
 		color: #efdfcb;
 		cursor: pointer;
 		transition: background 0.18s;
-		min-height: 78px;
+		min-height: 4.875rem;
 	}
 	.rank-row:hover,
 	.rank-row:focus-visible {
@@ -911,7 +911,7 @@
 		background: linear-gradient(90deg, #b8904912, transparent);
 	}
 	.rank-number {
-		width: 20px;
+		width: 1.25rem;
 		flex-shrink: 0;
 		font-family: var(--font-serif);
 		font-size: var(--md-sys-typescale-body-medium-size);
@@ -927,14 +927,14 @@
 		flex-shrink: 0;
 	}
 	.rank-avatar :global(.avatar) {
-		width: 32px;
-		height: 32px;
+		width: clamp(1.6875rem, 1.22rem + 2.1vw, 2rem);
+		height: clamp(1.6875rem, 1.22rem + 2.1vw, 2rem);
 		font-size: var(--md-sys-typescale-label-small-size);
 	}
 	.rank-avatar :global(> svg) {
 		position: absolute;
-		top: -10px;
-		left: 10px;
+		top: -0.625rem;
+		left: 0.625rem;
 		color: #f2ce7b;
 		fill: #a97e32;
 		transform: rotate(-10deg);
@@ -1025,14 +1025,14 @@
 		color: #7f6340;
 	}
 	.court-endmark span {
-		width: 42px;
+		width: 2.625rem;
 		height: 1px;
 		background: var(--royal-line);
 	}
 	.royal-profile {
 		background: radial-gradient(ellipse at 50% 0, #68472666, transparent 65%), #211824;
 		color: #f3e1c9;
-		border-radius: 12px;
+		border-radius: 0.75rem;
 		padding: calc(var(--spacing) * 6) calc(var(--spacing) * 5) calc(var(--spacing) * 5);
 		text-align: center;
 	}
@@ -1047,8 +1047,8 @@
 		margin: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 4);
 	}
 	.profile-avatar {
-		width: 68px;
-		height: 68px;
+		width: 4.25rem;
+		height: 4.25rem;
 		border: 2px solid #c29c5f;
 		border-radius: 50%;
 		padding: calc(var(--spacing) * 0.5);
@@ -1102,7 +1102,7 @@
 		gap: calc(var(--spacing) * 2);
 		padding: calc(var(--spacing) * 3);
 		background: linear-gradient(110deg, #ebca8b, #bd8e50);
-		border-radius: 7px;
+		border-radius: 0.4375rem;
 		color: #30221d;
 		font-size: var(--md-sys-typescale-label-large-size);
 		font-weight: 600;
@@ -1119,7 +1119,7 @@
 			opacity: 0.4;
 		}
 		100% {
-			transform: translate(16px, -210px);
+			transform: translate(1rem, -13.125rem);
 			opacity: 0;
 		}
 	}
@@ -1134,7 +1134,7 @@
 			transform: scaleY(1.08);
 		}
 	}
-	@media (min-width: 600px) {
+	@media (min-width: 38rem) {
 		.royal-topline {
 			padding: calc(var(--spacing) * 5) calc(var(--spacing) * 8) 0;
 		}
@@ -1151,21 +1151,21 @@
 			font-size: var(--md-sys-typescale-label-small-size);
 		}
 		.palace-stage {
-			height: calc(660px + var(--third-pillar-drop));
+			height: calc(41.25rem + var(--third-pillar-drop));
 		}
 		.throne-occupant {
-			top: 125px;
+			top: 7.8125rem;
 		}
 		.royal-throne {
-			top: 70px;
-			width: 154px;
-			height: 212px;
+			top: 4.375rem;
+			width: 9.625rem;
+			height: 13.25rem;
 		}
 		.throne-dais {
-			height: 256px;
+			height: 16rem;
 		}
 		.courtier {
-			top: calc(215px + var(--pillar-offset));
+			top: calc(13.4375rem + var(--pillar-offset));
 			left: 10%;
 			width: 25%;
 		}
@@ -1174,15 +1174,15 @@
 			right: 10%;
 		}
 		.courtier::before {
-			height: calc(163px - var(--pillar-offset));
+			height: calc(10.1875rem - var(--pillar-offset));
 		}
 		.court-gathering {
-			top: calc(470px + var(--third-pillar-drop));
+			top: calc(29.375rem + var(--third-pillar-drop));
 			left: 19%;
 			right: 19%;
 		}
 		.royal-carpet {
-			top: 335px;
+			top: 20.9375rem;
 		}
 		.court-census {
 			padding: calc(var(--spacing) * 5);
@@ -1197,7 +1197,7 @@
 			font-size: var(--md-sys-typescale-body-medium-size);
 		}
 		.own-proclamation {
-			width: calc(100% - 60px);
+			width: calc(100% - 3.75rem);
 			margin: calc(var(--spacing) * 6) calc(var(--spacing) * 8) 0;
 			padding: calc(var(--spacing) * 4);
 		}
@@ -1231,12 +1231,12 @@
 			gap: calc(var(--spacing) * 4);
 		}
 		.rank-number {
-			width: 26px;
+			width: 1.625rem;
 			font-size: var(--md-sys-typescale-title-medium-size);
 		}
 		.rank-avatar :global(.avatar) {
-			width: 40px;
-			height: 40px;
+			width: 2.5rem;
+			height: 2.5rem;
 			font-size: var(--md-sys-typescale-label-large-size);
 		}
 		.rank-identity > strong {
@@ -1253,34 +1253,6 @@
 		}
 		.rank-row :global(.rank-chevron) {
 			display: block;
-		}
-	}
-	@media (max-width: 359px) {
-		.royal-topline {
-			padding-inline: calc(var(--spacing) * 3);
-		}
-		.court-register {
-			padding-inline: calc(var(--spacing) * 2.5);
-		}
-		.rank-row {
-			gap: calc(var(--spacing) * 1.5);
-		}
-		.rank-avatar :global(.avatar) {
-			width: 27px;
-			height: 27px;
-			font-size: var(--md-sys-typescale-label-small-size);
-		}
-		.rank-balance strong {
-			font-size: var(--md-sys-typescale-label-small-size);
-		}
-		.rank-identity > strong {
-			font-size: var(--md-sys-typescale-label-small-size);
-		}
-		.court-census > div {
-			gap: var(--spacing);
-		}
-		.court-census span {
-			font-size: var(--md-sys-typescale-label-small-size);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

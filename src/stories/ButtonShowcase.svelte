@@ -45,7 +45,7 @@
 		gap: calc(var(--spacing) * 5);
 		padding: calc(var(--spacing) * 6);
 		border: 1px solid var(--md-sys-color-outline-variant);
-		border-radius: 12px;
+		border-radius: 0.75rem;
 		background: var(--md-sys-color-surface-bright);
 		color: var(--md-sys-color-on-surface);
 	}

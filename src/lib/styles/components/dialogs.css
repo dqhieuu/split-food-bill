@@ -1,7 +1,7 @@
 [data-slot='dialog-overlay'] {
 	z-index: 150 !important;
 	background: var(--app-scrim);
-	backdrop-filter: blur(4px);
+	backdrop-filter: blur(0.25rem);
 }
 
 [data-slot='dialog-content'] {
@@ -9,7 +9,7 @@
 }
 
 .app-modal {
-	max-width: 480px !important;
+	max-width: 30rem !important;
 	max-height: 88dvh;
 	overflow-y: auto;
 	scrollbar-gutter: stable;
@@ -20,14 +20,14 @@
 }
 
 .wide-modal {
-	max-width: 700px !important;
+	max-width: 43.75rem !important;
 }
 
 [data-slot='dialog-title'] {
 	font-size: var(--md-sys-typescale-title-medium-size) !important;
 	font-weight: 650 !important;
 	padding-right: calc(var(--spacing) * 4);
-	letter-spacing: -0.5px;
+	letter-spacing: -0.03125rem;
 }
 
 [data-slot='dialog-description'] {

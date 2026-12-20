@@ -40,13 +40,13 @@
 }
 
 .amount-input .money-input {
-	width: 190px;
+	width: 11.875rem;
 }
 
 .amount-input .money-input input {
 	width: 100%;
 	text-align: left;
-	height: 35px;
+	height: 2.1875rem;
 }
 
 .amount-input > .discounted-share {
@@ -57,7 +57,7 @@
 }
 
 .total-entry .money-input input {
-	height: 42px;
+	height: 2.625rem;
 }
 
 .bill-image-field {
@@ -73,7 +73,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: calc(var(--spacing) * 2);
-	min-height: 39px;
+	min-height: 2.4375rem;
 	padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
 	border: 1px solid var(--color-input);
 	border-radius: var(--radius-md);
@@ -116,22 +116,22 @@
 
 .bill-image-attached {
 	position: relative;
-	width: 96px;
+	width: 6rem;
 }
 
 .bill-image-attached .bill-image img {
-	height: 96px;
+	height: 6rem;
 	object-fit: cover;
 }
 
 .bill-image-remove {
 	position: absolute;
-	top: -8px;
-	right: -8px;
+	top: -0.5rem;
+	right: -0.5rem;
 	display: grid;
 	place-items: center;
-	width: 24px;
-	height: 24px;
+	width: 1.5rem;
+	height: 1.5rem;
 	border-radius: 999px;
 	background: var(--md-sys-color-on-surface);
 	color: var(--md-sys-color-surface);
@@ -152,7 +152,7 @@
 .bill-image img {
 	display: block;
 	width: 100%;
-	max-height: 360px;
+	max-height: 22.5rem;
 	object-fit: contain;
 	transition: transform 200ms ease;
 }
@@ -193,7 +193,7 @@
 .bill-image-zoom img {
 	display: block;
 	max-width: 100%;
-	max-height: calc(100dvh - 64px);
+	max-height: calc(100dvh - 4rem);
 	object-fit: contain;
 }
 
@@ -279,7 +279,7 @@
 }
 
 .split-totals {
-	max-width: 560px;
+	max-width: 35rem;
 	margin-bottom: calc(var(--spacing) * 5);
 }
 
@@ -309,10 +309,10 @@
 	justify-content: space-between;
 	gap: calc(var(--spacing) * 2);
 	min-width: 0;
-	height: 42px;
+	height: 2.625rem;
 	padding: 0 calc(var(--spacing) * 3);
 	border: 1px solid var(--md-sys-color-outline);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	background: var(--md-sys-color-surface-bright);
 	color: var(--md-sys-color-on-surface);
 	font-size: var(--md-sys-typescale-label-large-size);

@@ -51,7 +51,7 @@
 	.type-page {
 		padding: calc(var(--spacing) * 6);
 		border: 1px solid var(--md-sys-color-outline-variant);
-		border-radius: 14px;
+		border-radius: 0.875rem;
 		background: var(--md-sys-color-surface);
 		color: var(--md-sys-color-on-surface);
 		font-family: var(--font-sans);
@@ -78,7 +78,7 @@
 	}
 	.type-row {
 		display: grid;
-		grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+		grid-template-columns: minmax(13.75rem, 18.75rem) minmax(0, 1fr);
 		align-items: baseline;
 		gap: calc(var(--spacing) * 4);
 		padding: calc(var(--spacing) * 2.5) 0;
@@ -91,7 +91,7 @@
 	.sample {
 		overflow-wrap: anywhere;
 	}
-	@media (max-width: 720px) {
+	@media (max-width: 45rem) {
 		.type-row {
 			grid-template-columns: 1fr;
 			gap: var(--spacing);

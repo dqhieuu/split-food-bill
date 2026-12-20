@@ -71,7 +71,7 @@
 	}
 	.cols {
 		display: grid;
-		grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+		grid-template-columns: minmax(13.75rem, 17.5rem) minmax(0, 1fr);
 		gap: calc(var(--spacing) * 6);
 	}
 	.row {
@@ -96,7 +96,7 @@
 		border-radius: calc(var(--spacing) * 0.5);
 		background: var(--md-sys-color-primary);
 	}
-	@media (max-width: 720px) {
+	@media (max-width: 45rem) {
 		.cols {
 			grid-template-columns: 1fr;
 			gap: 0;

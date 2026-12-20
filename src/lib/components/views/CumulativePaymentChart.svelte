@@ -12,7 +12,6 @@
 	import Avatar from '../Avatar.svelte';
 	import DateRangeSelector from '../DateRangeSelector.svelte';
 
-	const AXIS_HEIGHT = 28;
 	const PAD_X = 10;
 	const CHART_TONES = 16;
 	const DRAG_THRESHOLD = 6;
@@ -90,6 +89,7 @@
 	let { members, bills }: { members: ChartMember[]; bills: PaidBill[] } = $props();
 	let chartWidth = $state(0);
 	let plotAreaHeight = $state(0);
+	let axisHeight = $state(28);
 	let activeIndex = $state<number | null>(null);
 	let zoomRange = $state<{ start: string; end: string } | null>(null);
 	let drag = $state<DragSelectionState | null>(null);
@@ -123,7 +123,7 @@
 		rangeStartInput = viewBounds?.start ?? '';
 		rangeEndInput = viewBounds?.end ?? '';
 	});
-	const plotHeight = $derived(Math.max(120, plotAreaHeight - AXIS_HEIGHT));
+	const plotHeight = $derived(Math.max(120, plotAreaHeight - axisHeight));
 	const memberById = $derived(new Map(members.map((member) => [member.id, member])));
 	const memberSlot = $derived(new Map(members.map((member, index) => [member.id, index])));
 	const eventsByDate = $derived(
@@ -674,7 +674,11 @@
 									</span>
 								{/each}
 							</div>
-							<div class="cumulative-x-axis" aria-hidden="true">
+							<div
+								class="cumulative-x-axis"
+								bind:clientHeight={axisHeight}
+								aria-hidden="true"
+							>
 								{#each geometry.ticks as tick (tick.index)}
 									<span
 										class="cumulative-x-tick"

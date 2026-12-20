@@ -9,7 +9,7 @@
 
 .composer-main {
 	display: flex;
-	flex: 1 1 520px;
+	flex: 1 1 32.5rem;
 	flex-direction: column;
 	gap: calc(var(--spacing) * 5);
 	min-width: 0;
@@ -38,10 +38,10 @@
 .section-step > span {
 	display: grid;
 	place-items: center;
-	width: 24px;
-	height: 24px;
+	width: 1.5rem;
+	height: 1.5rem;
 	background: var(--md-sys-color-primary-container);
-	border-radius: 7px;
+	border-radius: 0.4375rem;
 	font-size: var(--md-sys-typescale-label-large-size);
 	color: var(--md-sys-color-on-primary-container);
 }
@@ -71,7 +71,7 @@
 }
 
 .field select {
-	height: 42px;
+	height: 2.625rem;
 	font-size: var(--md-sys-typescale-label-large-size);
 }
 
@@ -93,7 +93,7 @@
 }
 
 .bill-details-panel > .form-two-columns > * {
-	flex: 1 1 180px;
+	flex: 1 1 11.25rem;
 	min-width: 0;
 }
 
@@ -103,7 +103,7 @@
 
 .form-two-columns {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 	gap: calc(var(--spacing) * 5);
 }
 
@@ -111,11 +111,11 @@
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 2);
-	height: 42px;
+	height: 2.625rem;
 	padding: 0 calc(var(--spacing) * 3);
 	background: var(--md-sys-color-surface-container);
 	border: 1px solid var(--md-sys-color-outline-variant);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 }
 
 .payer-field > span:last-child {
@@ -142,7 +142,7 @@
 		calc(var(--spacing) * 1.5);
 	border: 1px solid var(--md-sys-color-outline-variant);
 	background: var(--md-sys-color-surface-bright);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	font-size: var(--md-sys-typescale-label-large-size);
 	color: var(--md-sys-color-on-surface-variant);
 	transition:
@@ -189,7 +189,7 @@
 }
 
 .total-entry {
-	max-width: 340px;
+	max-width: 21.25rem;
 	margin-bottom: calc(var(--spacing) * 5);
 }
 
@@ -222,7 +222,7 @@
 
 .participant-split-row {
 	display: grid;
-	grid-template-columns: minmax(120px, 1fr) minmax(140px, 160px) minmax(150px, 1.1fr);
+	grid-template-columns: minmax(7.5rem, 1fr) minmax(8.75rem, 10rem) minmax(12.25rem, 1.1fr);
 	gap: calc(var(--spacing) * 3);
 	align-items: center;
 }
@@ -237,7 +237,7 @@
 	flex-wrap: wrap;
 	gap: calc(var(--spacing) * 1.5);
 	min-width: 0;
-	min-height: 35px;
+	min-height: 2.1875rem;
 }
 
 .participant-name strong {
@@ -265,17 +265,26 @@
 }
 
 .participant-food input {
-	height: 35px;
+	height: 2.1875rem;
 	font-size: var(--md-sys-typescale-label-large-size);
 }
 
-@media (max-width: 600px) {
+@container composer (max-width: 36rem) {
 	.participant-split-row {
-		grid-template-columns: minmax(120px, 0.9fr) minmax(0, 1.1fr);
+		grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 10rem);
+		grid-template-areas:
+			'name amount'
+			'food food';
 		gap: calc(var(--spacing) * 2.5);
 	}
 	.participant-name {
-		grid-column: 1 / -1;
+		grid-area: name;
+	}
+	.participant-split-row .amount-input {
+		grid-area: amount;
+	}
+	.participant-food {
+		grid-area: food;
 	}
 }
 
@@ -288,27 +297,30 @@
 }
 
 .amount-input input {
-	width: 100px;
+	width: 6.25rem;
 	text-align: right;
-	height: 35px;
+	height: 2.1875rem;
 }
 
 .amount-input > span {
 	color: var(--md-sys-color-on-surface-variant);
-	width: 20px;
+	width: 1.25rem;
 }
 
 .composer-side {
 	position: sticky;
-	top: 101px;
-	flex: 0 1 340px;
-	width: 340px;
+	top: 6.3125rem;
+	flex: 0 1 21.25rem;
+	width: 21.25rem;
 	max-width: 100%;
 }
 
-@container composer (max-width: 883px) {
+@container composer (max-width: 55rem) {
 	.composer-side {
 		position: static;
+		top: auto;
+		flex: 1 1 100%;
+		width: 100%;
 	}
 }
 
@@ -390,7 +402,7 @@
 
 .summary-total > strong {
 	font-size: var(--md-sys-typescale-title-large-size);
-	letter-spacing: -0.7px;
+	letter-spacing: -0.04375rem;
 	color: var(--md-sys-color-on-primary-container);
 }
 
@@ -499,7 +511,7 @@
 }
 
 .review-lines {
-	max-height: 330px;
+	max-height: 20.625rem;
 	overflow-y: auto;
 	overflow-x: hidden;
 	scrollbar-gutter: stable;
@@ -526,7 +538,7 @@
 	font-size: var(--md-sys-typescale-label-medium-size);
 	color: var(--md-sys-color-error);
 	background: var(--md-sys-color-error-container);
-	border-radius: 7px;
+	border-radius: 0.4375rem;
 	padding: calc(var(--spacing) * 3);
 	line-height: 1.7;
 }

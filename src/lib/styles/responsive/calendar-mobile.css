@@ -1,4 +1,4 @@
-@media (max-width: 760px) {
+@media (max-width: 48rem) {
 	/* Phones: cells shrink and each bill becomes a colour chip; details live in the inspector below. */
 	.calendar-panel {
 		--cal-pad-inline: calc(var(--spacing) * 3);
@@ -11,11 +11,11 @@
 		gap: calc(var(--spacing) * 0.5);
 	}
 	.cal-day {
-		height: 72px;
+		height: 4.5rem;
 		padding: var(--spacing);
 	}
 	.cal-date {
-		height: 20px;
+		height: 1.25rem;
 		flex-direction: column;
 		gap: calc(var(--spacing) * 0.5);
 	}
@@ -35,7 +35,7 @@
 		gap: calc(var(--spacing) * 0.5);
 	}
 	.cal-bill {
-		height: 5px;
+		height: 0.3125rem;
 		width: 100%;
 		padding: 0;
 		border: 0;
@@ -44,7 +44,7 @@
 	}
 	.cal-bill::before {
 		content: '';
-		width: clamp(5px, var(--bill-width), 100%);
+		width: clamp(0.3125rem, var(--bill-width), 100%);
 		height: 100%;
 		border-radius: inherit;
 		background: var(--spend-color);
@@ -53,7 +53,7 @@
 		display: none;
 	}
 	.cal-more {
-		height: 13px;
+		height: 0.8125rem;
 		padding: 0;
 		justify-content: center;
 		font-size: var(--md-sys-typescale-label-small-size);
@@ -61,11 +61,11 @@
 	.cal-mobile-count {
 		flex-shrink: 0;
 		font-size: var(--md-sys-typescale-label-small-size);
-		line-height: 12px;
+		line-height: 0.75rem;
 		text-align: center;
 		color: var(--cal-muted);
 	}
 	.amount-input .money-input {
-		width: 150px;
+		width: 9.375rem;
 	}
 }

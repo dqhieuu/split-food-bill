@@ -18,9 +18,9 @@
 .bill-symbol {
 	display: grid;
 	place-items: center;
-	width: 40px;
-	height: 40px;
-	border-radius: 11px;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 0.6875rem;
 	flex-shrink: 0;
 }
 
@@ -71,8 +71,8 @@
 }
 
 .avatar {
-	width: 36px;
-	height: 36px;
+	width: 2.25rem;
+	height: 2.25rem;
 	border-radius: 50%;
 	display: inline-flex;
 	align-items: center;
@@ -94,14 +94,14 @@
 }
 
 .avatar.small {
-	width: 28px;
-	height: 28px;
+	width: 1.75rem;
+	height: 1.75rem;
 	font-size: var(--md-sys-typescale-label-small-size);
 }
 
 .avatar.large {
-	width: 52px;
-	height: 52px;
+	width: 3.25rem;
+	height: 3.25rem;
 	font-size: var(--md-sys-typescale-body-medium-size);
 }
 
@@ -114,8 +114,8 @@
 }
 
 .avatar-stack .avatar {
-	width: 18px;
-	height: 18px;
+	width: 1.125rem;
+	height: 1.125rem;
 	font-size: var(--md-sys-typescale-label-small-size);
 	border: 2px solid var(--md-sys-color-surface-bright);
 	margin-left: calc(-1 * calc(var(--spacing) * 1.5));
@@ -157,7 +157,7 @@ footer {
 	font-size: var(--md-sys-typescale-label-large-size);
 	color: var(--md-sys-color-on-surface-variant);
 	margin-bottom: calc(var(--spacing) * 5);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	transition: color 150ms;
 }
 

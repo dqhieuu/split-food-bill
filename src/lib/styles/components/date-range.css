@@ -8,18 +8,12 @@
 }
 
 .date-range input {
-	flex: 0 1 168px;
-	width: 168px;
+	flex: 0 1 10.5rem;
+	width: 10.5rem;
 	min-width: 0;
 	font-variant-numeric: tabular-nums;
 }
 
 .date-range-sep {
 	color: var(--md-sys-color-on-surface-variant);
-}
-
-@media (max-width: 420px) {
-	.date-range-sep {
-		display: none;
-	}
 }

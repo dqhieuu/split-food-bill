@@ -103,7 +103,7 @@
 		gap: calc(var(--spacing) * 6);
 		padding: calc(var(--spacing) * 6);
 		border: 1px solid var(--md-sys-color-outline-variant);
-		border-radius: 12px;
+		border-radius: 0.75rem;
 		background: var(--md-sys-color-surface-bright);
 		color: var(--md-sys-color-on-surface);
 	}
@@ -121,7 +121,7 @@
 	}
 	.form-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
 		gap: calc(var(--spacing) * 3.5);
 	}
 	.checkbox-label {

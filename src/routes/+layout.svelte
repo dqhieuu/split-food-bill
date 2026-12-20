@@ -46,7 +46,7 @@
 		location.reload();
 	}
 	onMount(() => {
-		const mobile = matchMedia('(max-width: 760px)');
+		const mobile = matchMedia('(max-width: 48rem)');
 		const preventGestureZoom = (event: Event) => {
 			if (mobile.matches) event.preventDefault();
 		};
