@@ -3,7 +3,7 @@
 .overview-grid > .recent-panel {
 	flex: 1 1 calc(40% - var(--overview-gap-half));
 	order: 2;
-	min-width: min(22rem, 100%);
+	min-width: min(24rem, 100%);
 	max-width: 100%;
 	align-self: stretch;
 }
@@ -16,6 +16,16 @@
 .overview-grid > .cumulative-panel {
 	flex: 1 0 100%;
 	order: 4;
+}
+
+/* When the two panels stack, keep recent bills above the spending chart. */
+@container overview (width < 61.4rem) {
+	.overview-grid > .recent-panel {
+		order: 1;
+	}
+	.spending-panel {
+		order: 2;
+	}
 }
 
 .recent-panel .bill-list,
@@ -201,12 +211,6 @@
 		flex: 0 0 auto;
 		width: 100%;
 		min-width: 0;
-	}
-	.overview-grid > .recent-panel {
-		order: 1;
-	}
-	.spending-panel {
-		order: 2;
 	}
 	.cumulative-summary {
 		align-items: flex-start;
