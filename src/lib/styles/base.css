@@ -8,6 +8,7 @@
 	text-rendering: optimizeLegibility;
 	-webkit-font-smoothing: antialiased;
 	color-scheme: light;
+	scrollbar-gutter: stable;
 }
 
 :root[data-theme='dark'] {
@@ -38,6 +39,11 @@ button {
 
 button:disabled {
 	cursor: not-allowed;
+}
+
+a,
+a * {
+	-webkit-touch-callout: none;
 }
 
 a {
