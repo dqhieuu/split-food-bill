@@ -15,7 +15,7 @@
 	const PAD_X = 10;
 	const CHART_TONES = 16;
 	const DRAG_THRESHOLD = 6;
-	const MAX_TOOLTIP_EVENTS = 4;
+	const MAX_TOOLTIP_EVENTS = 10;
 
 	type ChartMember = Pick<Member, 'id' | 'name' | 'color' | 'active' | 'avatarUrl'>;
 	type PayerLayer = CumulativePayerSeries & { member: ChartMember; color: string };
@@ -254,19 +254,21 @@
 	const activeEvents = $derived.by(() => {
 		const coord = activeCoord;
 		if (!coord) return [];
-		return (eventsByDate.get(coord.date) ?? [])
-			.map((event) => ({
-				key: `${event.reference}:${event.payerId}`,
-				label: event.description.trim() || 'Hóa đơn',
-				payerName: memberById.get(event.payerId)?.name ?? event.payerId,
-				amount: event.amount
-			}))
-			.sort(
-				(a, b) =>
-					b.amount - a.amount ||
-					a.label.localeCompare(b.label, 'vi') ||
-					a.payerName.localeCompare(b.payerName, 'vi')
-			);
+		const byBill = new Map<string, { key: string; label: string; amount: number }>();
+		for (const event of eventsByDate.get(coord.date) ?? []) {
+			const existing = byBill.get(event.reference);
+			if (existing) existing.amount += event.amount;
+			else {
+				byBill.set(event.reference, {
+					key: event.reference,
+					label: event.description.trim() || 'Hóa đơn',
+					amount: event.amount
+				});
+			}
+		}
+		return [...byBill.values()].sort(
+			(a, b) => b.amount - a.amount || a.label.localeCompare(b.label, 'vi')
+		);
 	});
 	const visibleTooltipEvents = $derived(activeEvents.slice(0, MAX_TOOLTIP_EVENTS));
 	const hiddenTooltipEvents = $derived(activeEvents.slice(MAX_TOOLTIP_EVENTS));
@@ -729,16 +731,9 @@
 										<ul class="cumulative-tooltip-events">
 											{#each visibleTooltipEvents as event (event.key)}
 												<li class="cumulative-tooltip-event">
-													<span class="cumulative-tooltip-event-main">
-														<span class="cumulative-tooltip-bill" title={event.label}
-															>{event.label}</span
-														>
-														<span
-															class="cumulative-tooltip-payer"
-															title={`${event.payerName}: phần trong hóa đơn`}
-															>{`Phần của ${event.payerName}`}</span
-														>
-													</span>
+													<span class="cumulative-tooltip-bill" title={event.label}
+														>{event.label}</span
+													>
 													<strong class="cumulative-tooltip-amount"
 														>+{currency(event.amount)}</strong
 													>
@@ -746,7 +741,7 @@
 											{/each}
 											{#if hiddenTooltipEvents.length}
 												<li class="cumulative-tooltip-more">
-													+{hiddenTooltipEvents.length} khoản khác · +{currency(hiddenTooltipAmount)}
+													+{hiddenTooltipEvents.length} hóa đơn khác · +{currency(hiddenTooltipAmount)}
 												</li>
 											{/if}
 										</ul>

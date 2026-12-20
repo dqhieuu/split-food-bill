@@ -469,32 +469,19 @@ button.chart-column:is(:hover, :focus-visible) .bar {
 
 .cumulative-tooltip-event {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: space-between;
 	gap: calc(var(--spacing) * 2);
 	min-width: 0;
 }
 
-.cumulative-tooltip-event-main {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
 .cumulative-tooltip-bill {
+	flex: 1;
+	min-width: 0;
 	overflow: hidden;
 	color: var(--md-sys-color-on-surface);
 	font-size: var(--md-sys-typescale-label-medium-size);
 	font-weight: 600;
-	line-height: 1.25;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.cumulative-tooltip-payer {
-	overflow: hidden;
-	color: var(--md-sys-color-on-surface-variant);
-	font-size: var(--md-sys-typescale-label-small-size);
 	line-height: 1.25;
 	text-overflow: ellipsis;
 	white-space: nowrap;
