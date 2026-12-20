@@ -22,6 +22,7 @@
 @import './lib/styles/views/settlement.css';
 @import './lib/styles/components/discord.css';
 @import './lib/styles/components/feedback.css';
+@import './lib/styles/components/loading-skeleton.css';
 @import './lib/styles/responsive/wide.css';
 @import './lib/styles/responsive/mobile.css';
 @import './lib/styles/responsive/small-mobile.css';

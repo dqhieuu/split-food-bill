@@ -27,6 +27,7 @@
 	} from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import { sidebarSwipe } from '$lib/client/sidebar-swipe';
 	import BillDetail from '$lib/components/BillDetail.svelte';
 	import MemberProfileDialog from '$lib/components/MemberProfileDialog.svelte';
@@ -469,10 +470,7 @@
 			</header>
 			<main id="main-content" bind:this={mainContent} use:sidebarSwipe={() => (mobileMenu = true)}>
 				{#if loading}
-					<div class="loading-panel">
-						<h1>Đang tải dữ liệu…</h1>
-						<LoaderCircle class="spin" size={22} />
-					</div>
+					<LoadingSkeleton />
 				{:else if error}
 					<div class="loading-panel">
 						<CircleAlert size={35} />
@@ -492,10 +490,7 @@
 							}}
 						/>
 					{:else}
-						<div class="loading-panel">
-							<h1>Đang tải…</h1>
-							<LoaderCircle class="spin" size={22} />
-						</div>
+						<LoadingSkeleton />
 					{/if}
 				{:else if appState && currentMember}
 					{#key selectedGroupId + actor}
@@ -522,10 +517,7 @@
 										onDiscordNotificationPreferenceChange={groupSession.changeDiscordNotificationPreference}
 									/>{/key}
 							{:else}
-								<div class="loading-panel">
-									<h1>Đang tải…</h1>
-									<LoaderCircle class="spin" size={22} />
-								</div>
+								<LoadingSkeleton />
 							{/if}
 						{:else if section === '/balances'}
 							{@const balanceProps = {
@@ -554,40 +546,28 @@
 							{#if ActivityView}
 								<ActivityView {appState} {actor} {run} {busy} groupId={selectedGroupId} />
 							{:else}
-								<div class="loading-panel">
-									<h1>Đang tải…</h1>
-									<LoaderCircle class="spin" size={22} />
-								</div>
+								<LoadingSkeleton />
 							{/if}
 						{:else if section === '/members'}
 							{@const ManagementView = loadedViews['/members']}
 							{#if ManagementView}
 								<ManagementView {appState} {actor} {run} {busy} groupId={selectedGroupId} />
 							{:else}
-								<div class="loading-panel">
-									<h1>Đang tải…</h1>
-									<LoaderCircle class="spin" size={22} />
-								</div>
+								<LoadingSkeleton />
 							{/if}
 						{:else if section === '/matrix'}
 							{@const DebtMatrixView = loadedViews['/matrix']}
 							{#if DebtMatrixView}
 								<DebtMatrixView {appState} {actor} {run} {busy} />
 							{:else}
-								<div class="loading-panel">
-									<h1>Đang tải…</h1>
-									<LoaderCircle class="spin" size={22} />
-								</div>
+								<LoadingSkeleton />
 							{/if}
 						{:else if section === '/leaderboard'}
 							{@const LeaderboardView = loadedViews['/leaderboard']}
 							{#if LeaderboardView}
 								<LeaderboardView {appState} {actor} groupName={group?.name ?? ''} />
 							{:else}
-								<div class="loading-panel">
-									<h1>Đang tải…</h1>
-									<LoaderCircle class="spin" size={22} />
-								</div>
+								<LoadingSkeleton />
 							{/if}
 						{:else}<div class="empty-state">
 								<h1>Không tìm thấy trang</h1>

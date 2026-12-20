@@ -84,6 +84,8 @@
 	--app-shadow-soft: light-dark(#00000014, #00000040);
 	--app-shadow: light-dark(#13271b22, #00000066);
 	--app-shadow-strong: light-dark(#0000002e, #000000b3);
+	--app-skeleton-base: light-dark(#eceee5, #252a23);
+	--app-skeleton-highlight: light-dark(#f8faf4, #353c31);
 	--app-data-low: light-dark(#007d99, #5ee4ef);
 	--app-data-high: light-dark(#982ac7, #d68aff);
 	--app-data-gold: light-dark(#a97e32, #f2ce7b);
