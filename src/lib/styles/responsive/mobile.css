@@ -91,7 +91,6 @@
 		padding-left: calc(var(--spacing) * 4);
 	}
 	.matrix-panel .table-scroll {
-		-webkit-overflow-scrolling: touch;
 		max-height: max(240px, calc(100dvh - 235px - env(safe-area-inset-bottom, 0px)));
 	}
 	.matrix-table tbody th > span {

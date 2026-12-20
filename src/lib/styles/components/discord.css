@@ -229,7 +229,6 @@
 	color: var(--discord-text-strong);
 	border-color: var(--discord-input-border);
 	appearance: auto;
-	-webkit-appearance: auto;
 }
 
 .discord-sim-selects select:focus-visible {

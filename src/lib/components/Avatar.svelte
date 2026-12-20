@@ -14,6 +14,7 @@
 	>{#if member?.avatarUrl && member.avatarUrl !== failedSource}<img
 			src={member.avatarUrl}
 			alt=""
+			draggable="false"
 			referrerpolicy="no-referrer"
 			onerror={() => (failedSource = member?.avatarUrl ?? null)}
 		/>{:else}{member?.name

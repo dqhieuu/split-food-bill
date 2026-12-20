@@ -61,7 +61,6 @@ aside nav,
 }
 
 .workspace strong {
-	font-size: var(--md-sys-typescale-label-large-size);
 	white-space: nowrap;
 }
 
@@ -84,22 +83,6 @@ aside nav,
 .counterpart-history-amount,
 .review-lines > div > strong {
 	white-space: nowrap;
-}
-
-.data-table {
-	font-size: var(--md-sys-typescale-label-large-size);
-}
-
-.data-table th {
-	font-size: var(--md-sys-typescale-label-medium-size);
-}
-
-.data-table td {
-	font-size: var(--md-sys-typescale-label-large-size);
-}
-
-.data-table td > strong {
-	font-size: var(--md-sys-typescale-label-large-size);
 }
 
 .bill-summary > p {
@@ -133,48 +116,21 @@ aside nav,
 	.page-heading > div:first-child {
 		flex: 1 1 230px;
 	}
-	.page-heading > [data-slot='button'] {
-		font-size: var(--md-sys-typescale-label-large-size);
-	}
 	.bill-info > span {
 		max-width: 180px;
 	}
 	.bill-row {
 		gap: calc(var(--spacing) * 2);
 	}
-	.bill-row-right > strong {
-		font-size: var(--md-sys-typescale-label-large-size);
-	}
 	.bill-row > .bill-symbol {
 		width: 34px;
 		height: 34px;
 	}
-	.bill-info strong {
-		font-size: var(--md-sys-typescale-label-large-size);
-	}
-	.stat-card > strong {
-		font-size: var(--md-sys-typescale-title-medium-size);
-	}
-	.stat-foot {
-		font-size: var(--md-sys-typescale-label-medium-size);
-	}
 	.stat-foot > .mini-pill {
 		font-size: var(--md-sys-typescale-label-small-size);
 	}
-	.stat-label {
-		font-size: var(--md-sys-typescale-label-medium-size);
-	}
 	.stat-card {
 		padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 2.5);
-	}
-	.counterpart-name strong {
-		font-size: var(--md-sys-typescale-label-large-size);
-	}
-	.counterpart-amount strong {
-		font-size: var(--md-sys-typescale-body-medium-size);
-	}
-	.data-table td {
-		font-size: var(--md-sys-typescale-label-large-size);
 	}
 	.summary-total > strong {
 		font-size: var(--md-sys-typescale-title-large-size);
@@ -182,15 +138,8 @@ aside nav,
 }
 
 @media (max-width: 420px) {
-	.stat-card > strong {
-		font-size: var(--md-sys-typescale-body-medium-size);
-	}
 	.bill-info > span {
 		max-width: 152px;
-		font-size: var(--md-sys-typescale-label-medium-size);
-	}
-	.bill-info strong {
-		font-size: var(--md-sys-typescale-label-large-size);
 	}
 	.bill-row-right > strong {
 		font-size: var(--md-sys-typescale-label-medium-size);

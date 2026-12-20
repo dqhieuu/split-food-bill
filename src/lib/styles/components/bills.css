@@ -83,6 +83,14 @@
 	font-weight: 600;
 	flex-shrink: 0;
 	border: 1px solid color-mix(in srgb, var(--avatar-color), var(--md-sys-color-on-primary) 90%);
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.avatar img {
+	-webkit-user-select: none;
+	user-select: none;
+	pointer-events: none;
 }
 
 .avatar.small {
