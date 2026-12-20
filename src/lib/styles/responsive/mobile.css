@@ -384,6 +384,9 @@
 	.counterpart-history-amount {
 		font-size: var(--md-sys-typescale-label-large-size);
 	}
+	.amount-input .money-input {
+		width: 9.375rem;
+	}
 	.notice {
 		font-size: var(--md-sys-typescale-label-large-size);
 		padding: calc(var(--spacing) * 3.5);

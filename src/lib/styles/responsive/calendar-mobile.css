@@ -1,5 +1,5 @@
-@media (max-width: 48rem) {
-	/* Phones: cells shrink and each bill becomes a colour chip; details live in the inspector below. */
+@container overview (max-width: 48rem) {
+	/* Compact containers: cells shrink and each bill becomes a colour chip; details live in the inspector below. */
 	.calendar-panel {
 		--cal-pad-inline: calc(var(--spacing) * 3);
 		padding: calc(var(--spacing) * 4) var(--cal-pad-inline);
@@ -64,8 +64,5 @@
 		line-height: 0.75rem;
 		text-align: center;
 		color: var(--cal-muted);
-	}
-	.amount-input .money-input {
-		width: 9.375rem;
 	}
 }
