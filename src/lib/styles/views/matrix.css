@@ -134,8 +134,8 @@
 }
 
 .matrix-table thead tr.matrix-net-row th {
-	border-top: 1px solid var(--md-sys-color-outline);
-	border-bottom: 1px solid var(--md-sys-color-outline);
+	border-top: 1px solid var(--md-sys-color-outline-variant);
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
 	background: var(--md-sys-color-surface-container-low);
 	padding-top: calc(var(--spacing) * 3);
 	padding-bottom: calc(var(--spacing) * 3);
@@ -186,8 +186,8 @@
 	background: linear-gradient(
 		to top right,
 		transparent calc(50% - 0.5px),
-		var(--md-sys-color-outline) calc(50% - 0.5px),
-		var(--md-sys-color-outline) calc(50% + 0.5px),
+		var(--md-sys-color-outline-variant) calc(50% - 0.5px),
+		var(--md-sys-color-outline-variant) calc(50% + 0.5px),
 		transparent calc(50% + 0.5px)
 	);
 	pointer-events: none;

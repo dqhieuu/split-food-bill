@@ -535,6 +535,24 @@
 	margin-bottom: calc(var(--spacing) * 3);
 }
 
+.cal-inspector-head .icon-button {
+	width: 2.25rem;
+	height: 2.25rem;
+	border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+	border-radius: 0.5rem;
+	background: var(--md-sys-color-primary-container);
+	color: var(--md-sys-color-primary);
+}
+
+.cal-inspector-head .icon-button svg {
+	stroke-width: 2;
+}
+
+.cal-inspector-head .icon-button:hover {
+	border-color: var(--md-sys-color-primary);
+	background: var(--md-sys-color-surface-container-high);
+}
+
 .cal-inspector-head h3 {
 	font-size: var(--md-sys-typescale-label-large-size);
 }
@@ -561,11 +579,16 @@
 	height: 1.5rem;
 	display: grid;
 	place-items: center;
+	border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
 	border-radius: 0.375rem;
-	background: var(--cal-cell);
-	color: var(--cal-accent);
+	background: var(--md-sys-color-primary-container);
+	color: var(--md-sys-color-primary);
 	opacity: 0;
 	transition: opacity 120ms;
+}
+
+.cal-add-inline svg {
+	stroke-width: 2;
 }
 
 .cal-day:hover .cal-add-inline,
@@ -587,7 +610,8 @@
 }
 
 .cal-add-inline:hover {
-	background: var(--cal-sunken);
+	border-color: var(--md-sys-color-primary);
+	background: var(--md-sys-color-surface-container-high);
 }
 
 .cal-created {
