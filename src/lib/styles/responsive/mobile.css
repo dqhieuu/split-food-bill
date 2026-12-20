@@ -463,7 +463,10 @@
 		max-width: calc(100vw - 1.5rem) !important;
 	}
 	.app-modal .form-two-columns {
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, max(8.5rem, calc((100% - var(--spacing) * 3) / 2))), 1fr)
+		);
 		gap: calc(var(--spacing) * 3);
 	}
 	.app-modal .field {
