@@ -24,7 +24,7 @@
 	font-size: var(--md-sys-typescale-label-large-size) !important;
 }
 
-.activity-filters .date-range input {
+.activity-filters .date-range-trigger {
 	height: 2.375rem;
 }
 
