@@ -248,7 +248,7 @@ export function createBillDraftStorage(
 	groupId: string,
 	actor: string
 ) {
-	const key = `lunchroom-draft-${groupId}-${actor}`;
+	const key = `split-food-bill-draft-${groupId}-${actor}`;
 	// Ordinary draft autosaves cannot overwrite an in-flight submission.
 	const attemptKey = `${key}-attempt`;
 	const editedAtKey = `${key}-edited-at`;

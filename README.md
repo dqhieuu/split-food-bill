@@ -9,11 +9,21 @@ Tech used:
 
 Discord OAuth is the only login method.
 
+## Screenshots
+
+![Tổng quan](docs/screenshots/overview.png)
+
+| Tài khoản của bạn | Ledger |
+| :---: | :---: |
+| ![Tài khoản của bạn](docs/screenshots/balances.png) | ![Ledger](docs/screenshots/ledger.png) |
+
+| Ma trận nợ nần | Bảng xếp hạng |
+| :---: | :---: |
+| ![Ma trận nợ nần](docs/screenshots/debt-matrix.png) | ![Bảng xếp hạng](docs/screenshots/leaderboard.png) |
+
 ## Run locally
 
-Expected development environment: Node.js 26+, Java 21+, and Docker Desktop (or a local PostgreSQL server reachable at the default URL).
-
-pnpm 12+ is the package manager for this project. You can install pnpm by running `npx get-pnpm`.
+Expected development environment: Node.js 26+, Java 21+, pnpm 12+, Docker. You can install pnpm by running `npx get-pnpm`.
 
 To run the app locally:
 
@@ -22,7 +32,7 @@ pnpm i
 pnpm dev
 ```
 
-`pnpm dev` starts the Firebase Auth emulator, starts a local PostgreSQL container if no database is reachable, seeds fictional data, runs the Worker locally with Wrangler, and starts Vite. After that, you can open [the app](http://127.0.0.1:5173).
+`pnpm dev` starts the Firebase Auth emulator, starts a local PostgreSQL container if no database is reachable, seeds fictional data, runs Cloudflare Worker locally with Wrangler, and starts Vite. After that, you can open [the app](http://127.0.0.1:5173).
 
 | Service                | Address               |
 | ---------------------- | --------------------- |
@@ -31,7 +41,7 @@ pnpm dev
 | Firebase Auth emulator | 127.0.0.1:9099        |
 | Local PostgreSQL       | 127.0.0.1:54329       |
 
-The local database defaults to `postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_dev` in the `split-food-bill-postgres` Docker container. To use another local PostgreSQL server, set `SUPABASE_DATABASE_URL` in `.dev.vars` (or the process environment).
+The local database defaults to `postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_dev` in the `split-food-bill-postgres` Docker container. To use another local PostgreSQL server, set `SUPABASE_DATABASE_URL` in `.dev.vars` (or the process environment).
 
 ## Setup integrations (for production deployment)
 
@@ -57,7 +67,7 @@ pnpm test          # Vitest unit tests (tests/unit)
 pnpm test:e2e      # Playwright browser E2E tests (tests/e2e)
 ```
 
-Optional static typechecks and production build checks (useful before committing or deploying, not required to run tests):
+Optional static typechecks and production build checks:
 
 ```powershell
 pnpm check         # Typecheck Svelte templates and frontend/test TypeScript
@@ -65,7 +75,3 @@ pnpm check:worker  # Typecheck Cloudflare Worker TypeScript (worker/src)
 pnpm build         # Verify SvelteKit production build
 pnpm build:worker  # Dry-run Wrangler Worker bundle into artifacts/worker-build
 ```
-
-To run the Supabase store integration tests (`tests/integration/supabase-store.test.ts`), set `LOCAL_DATABASE_TEST_URL` to a disposable local PostgreSQL database whose name ends in `_test`, then run `pnpm test:supabase`.
-
-To start the services separately, run `pnpm emulators`, then `pnpm seed:local`, then start `pnpm dev:worker` and `pnpm dev:web`.

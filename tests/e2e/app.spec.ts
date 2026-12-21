@@ -530,7 +530,7 @@ test('AI scans an existing attachment once, highlights changes, and preserves th
 	expect(scans).toBe(2);
 	await page.evaluate(() =>
 		Object.keys(localStorage)
-			.filter((key) => key.startsWith('lunchroom-draft-'))
+			.filter((key) => key.startsWith('split-food-bill-draft-'))
 			.forEach((key) => localStorage.removeItem(key))
 	);
 });

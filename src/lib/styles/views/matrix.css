@@ -1,6 +1,7 @@
 .matrix-panel .table-scroll {
 	max-height: max(16.25rem, calc(100dvh - 11.25rem));
 	overflow: auto;
+	overscroll-behavior: contain;
 }
 
 .matrix-table {

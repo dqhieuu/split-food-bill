@@ -131,8 +131,8 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
 	return {
 		APP_ENV: 'local',
 		FRONTEND_ORIGIN: ORIGIN,
-		SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_test',
-		FIREBASE_PROJECT_ID: 'demo-lunchroom',
+		SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_test',
+		FIREBASE_PROJECT_ID: 'demo-split-food-bill',
 		FIREBASE_API_KEY: 'demo-key',
 		FIREBASE_AUTH_DOMAIN: 'localhost',
 		FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',

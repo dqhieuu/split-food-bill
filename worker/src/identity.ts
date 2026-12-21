@@ -73,7 +73,7 @@ export async function authenticatedUser(request: Request, env: Env, store: Store
 	return user;
 }
 export async function customToken(env: Env, uid: string): Promise<string> {
-	const issuer = env.FIREBASE_CLIENT_EMAIL ?? 'mock@demo-lunchroom.iam.gserviceaccount.com';
+	const issuer = env.FIREBASE_CLIENT_EMAIL ?? 'mock@demo-split-food-bill.iam.gserviceaccount.com';
 	const jwt = new SignJWT({ uid })
 		.setProtectedHeader({ alg: isLocal(env) ? 'HS256' : 'RS256' })
 		.setIssuer(issuer)

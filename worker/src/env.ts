@@ -53,14 +53,14 @@ export function assertEnvironment(env: Env, request: Request) {
 	if (isLocal(env)) {
 		if (
 			!['127.0.0.1', 'localhost'].includes(new URL(request.url).hostname) ||
-			env.FIREBASE_PROJECT_ID !== 'demo-lunchroom' ||
+			env.FIREBASE_PROJECT_ID !== 'demo-split-food-bill' ||
 			env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099'
 		)
 			throw new Error('Local mocks require loopback hosts and the demo Firebase project.');
 	} else if (
 		env.APP_ENV !== 'production' ||
 		env.FIREBASE_AUTH_EMULATOR_HOST ||
-		env.FIREBASE_PROJECT_ID === 'demo-lunchroom' ||
+		env.FIREBASE_PROJECT_ID === 'demo-split-food-bill' ||
 		env.FIREBASE_PROJECT_ID.startsWith('configure-') ||
 		!env.FIREBASE_API_KEY ||
 		env.FIREBASE_API_KEY.startsWith('configure-') ||

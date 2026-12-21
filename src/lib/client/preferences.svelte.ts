@@ -1,6 +1,6 @@
 export type Theme = 'light' | 'dark' | 'system';
 
-const THEME_KEY = 'lunchroom-theme';
+const THEME_KEY = 'split-food-bill-theme';
 const themeOrder: Theme[] = ['light', 'dark', 'system'];
 let systemDarkQuery: MediaQueryList | undefined;
 let systemThemeBound = false;
@@ -39,7 +39,7 @@ export function initPreferences() {
 	const saved = read(THEME_KEY);
 	preferences.theme = isTheme(saved) ? saved : 'system';
 	applyTheme(preferences.theme);
-	preferences.testView = isTestEnv && read('lunchroom-test-view') !== 'prod';
+	preferences.testView = isTestEnv && read('split-food-bill-test-view') !== 'prod';
 	systemDarkQuery ??= matchMedia('(prefers-color-scheme: dark)');
 	if (!systemThemeBound) {
 		systemThemeBound = true;
@@ -55,5 +55,5 @@ export function setTheme(theme: Theme) {
 }
 export function setTestView(testView: boolean) {
 	preferences.testView = isTestEnv && testView;
-	write('lunchroom-test-view', testView ? 'test' : 'prod');
+	write('split-food-bill-test-view', testView ? 'test' : 'prod');
 }

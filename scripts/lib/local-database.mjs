@@ -7,7 +7,7 @@ import pg from 'pg';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const LOCAL_DATABASE_CONTAINER = 'split-food-bill-postgres';
-export const DEFAULT_LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54329/lunchroom_dev';
+export const DEFAULT_LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_dev';
 
 /** @param {string} key */
 function devVarsValue(key) {
@@ -77,7 +77,7 @@ function startDockerDatabase() {
 		'-e',
 		'POSTGRES_PASSWORD=postgres',
 		'-e',
-		'POSTGRES_DB=lunchroom_dev',
+		'POSTGRES_DB=split_food_bill_dev',
 		'-p',
 		'127.0.0.1:54329:5432',
 		'postgres:17-alpine'

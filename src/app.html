@@ -15,7 +15,7 @@
 		<script>
 			let theme = 'system';
 			try {
-				const saved = localStorage.getItem('lunchroom-theme');
+				const saved = localStorage.getItem('split-food-bill-theme');
 				if (saved === 'light' || saved === 'dark' || saved === 'system') theme = saved;
 			} catch {
 				/* Ignore blocked storage and follow the system preference. */

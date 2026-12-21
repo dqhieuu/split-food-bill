@@ -75,7 +75,7 @@ async function openFixture(
 		route.fulfill({
 			json: {
 				mode: 'local',
-				firebase: { apiKey: 'demo-lunchroom-key', projectId: 'demo-lunchroom', authDomain: 'localhost' },
+				firebase: { apiKey: 'demo-split-food-bill-key', projectId: 'demo-split-food-bill', authDomain: 'localhost' },
 				authEmulatorUrl: 'http://127.0.0.1:9099'
 			}
 		})
@@ -1431,7 +1431,7 @@ for (const width of [1280, 390]) {
 					await page.evaluate(
 						(actor) =>
 							localStorage.setItem(
-								`lunchroom-draft-local-${actor}`,
+								`split-food-bill-draft-local-${actor}`,
 								JSON.stringify({
 									description: 'Bản nháp camera',
 									selected: [actor, 'linh'],
@@ -1638,6 +1638,7 @@ for (const width of [1280, 390]) {
 				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 				await page.screenshot({ path: 'artifacts/iphone6-matrix-long-names.png' });
 				const scroll = page.locator('.matrix-panel .table-scroll');
+				await expect(scroll).toHaveCSS('overscroll-behavior', 'contain');
 				await scroll.evaluate((element) => {
 					element.scrollLeft = element.scrollWidth;
 				});
@@ -2421,6 +2422,7 @@ for (const width of [1280, 390]) {
 			await expect(toggle).not.toBeChecked();
 			await expect(page.locator('.clickable-bill-row')).toHaveCount(1);
 			await expect(page.locator('.clickable-bill-row')).toContainText('Hóa đơn đang có hiệu lực');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 			await expect(page.getByRole('button', { name: 'Hóa đơn (1)', exact: true })).toBeVisible();
 			await toggle.click();
 			await expect(page.locator('.clickable-bill-row')).toHaveCount(2);
@@ -2444,7 +2446,7 @@ for (const width of [1280, 390]) {
 			page
 		}) => {
 			const { state } = await openFixture(page, '/new-bill');
-			const draftKey = `lunchroom-draft-local-${ACTOR}`;
+			const draftKey = `split-food-bill-draft-local-${ACTOR}`;
 			const draft = {
 				description: 'Hóa đơn cần xóa sau khi lưu',
 				date: '2026-10-15',
@@ -2539,7 +2541,7 @@ for (const width of [1280, 390]) {
 
 		test('retry after a lost save response replays the reviewed bill across reload', async ({ page }) => {
 			const { state, userPreferences } = await openFixture(page, '/new-bill');
-			const draftKey = `lunchroom-draft-local-${ACTOR}`;
+			const draftKey = `split-food-bill-draft-local-${ACTOR}`;
 			const requests: { id: string; description: string }[] = [];
 			await page.route('**/api/groups/local/commands/createBill', async (route) => {
 				const input = route.request().postDataJSON();
@@ -2594,7 +2596,7 @@ for (const width of [1280, 390]) {
 			await expect(name).toHaveValue('Bản nháp để sửa');
 			await name.fill('Bản nháp đã sửa');
 			await expect
-				.poll(() => page.evaluate((actor) => localStorage.getItem(`lunchroom-draft-local-${actor}`), ACTOR))
+				.poll(() => page.evaluate((actor) => localStorage.getItem(`split-food-bill-draft-local-${actor}`), ACTOR))
 				.toContain('Bản nháp đã sửa');
 		});
 
@@ -2653,7 +2655,7 @@ for (const width of [1280, 390]) {
 			await expect(page.getByRole('combobox', { name: 'Người thanh toán', exact: true })).toHaveCount(0);
 			await expect(page.locator('.payer-field')).toContainText('Minh An');
 			await page.evaluate((actor) => {
-				const key = `lunchroom-draft-local-${actor}`;
+				const key = `split-food-bill-draft-local-${actor}`;
 				const draft = JSON.parse(localStorage.getItem(key) || '{}');
 				draft.payerId = 'linh';
 				localStorage.setItem(key, JSON.stringify(draft));
@@ -2692,7 +2694,7 @@ for (const width of [1280, 390]) {
 			await page.locator('aside nav a[href="/new-bill"]').click();
 			await expect(toggle).not.toBeChecked();
 			await page.evaluate((actor) => {
-				const key = `lunchroom-draft-local-${actor}`;
+				const key = `split-food-bill-draft-local-${actor}`;
 				const draft = JSON.parse(localStorage.getItem(key) || '{}');
 				draft.discordNotification = true;
 				localStorage.setItem(key, JSON.stringify(draft));

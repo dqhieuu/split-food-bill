@@ -14,7 +14,7 @@ artifacts/
 .playwright-mcp/
 *-output.txt
 audit-output.json
-lunchroom-overview.png
+split-food-bill-overview.png
 .DS_Store
 .vitest
 .wrangler/

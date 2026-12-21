@@ -6,7 +6,7 @@ import type { Env } from '../../worker/src/env';
 
 const env = {
 	APP_ENV: 'local',
-	FIREBASE_PROJECT_ID: 'demo-lunchroom',
+	FIREBASE_PROJECT_ID: 'demo-split-food-bill',
 	DISCORD_ADMIN_IDS: '100000000000000001'
 } as Env;
 const profiles: DiscordProfile[] = Array.from({ length: 200 }, (_, index) => ({
