@@ -1,0 +1,15 @@
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	font-family: 'Inter Variable', system-ui, sans-serif;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: geometricPrecision;
+}

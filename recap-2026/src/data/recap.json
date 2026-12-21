@@ -1,0 +1,2074 @@
+{
+	"meta": {
+		"appName": "Chia tiền ăn",
+		"groupName": "Hội ăn trưa",
+		"year": 2026,
+		"cutoffDate": "2026-12-22",
+		"cutoffLabel": "22/12/2026",
+		"windowStart": "2026-01-01",
+		"generatedAt": "2026-12-21T18:03:17.724Z",
+		"source": "db:local",
+		"memberCount": 14,
+		"groupBills": 83,
+		"groupTotal": 53017820,
+		"activeMonths": 5,
+		"firstActiveMonth": {
+			"month": 8,
+			"label": "T8"
+		},
+		"lastActiveMonth": {
+			"month": 12,
+			"label": "T12"
+		}
+	},
+	"user": {
+		"id": "discord_527017804537397258",
+		"name": "Dạ",
+		"initials": "D",
+		"color": "#315e47",
+		"role": "Quản trị viên"
+	},
+	"summary": {
+		"mealsJoined": 66,
+		"mealsRank": 1,
+		"mealsRankTotal": 14,
+		"totalShare": 10744026,
+		"averagePerMeal": 162788,
+		"organizedBills": 32,
+		"organizedTotal": 22450130,
+		"shareRank": 1,
+		"shareRankTotal": 14,
+		"groupBills": 83,
+		"activeDays": 37
+	},
+	"monthly": [
+		{
+			"month": 1,
+			"label": "T1",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 2,
+			"label": "T2",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 3,
+			"label": "T3",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 4,
+			"label": "T4",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 5,
+			"label": "T5",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 6,
+			"label": "T6",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 7,
+			"label": "T7",
+			"share": 0,
+			"meals": 0,
+			"groupTotal": 0,
+			"shareRatio": 0
+		},
+		{
+			"month": 8,
+			"label": "T8",
+			"share": 720800,
+			"meals": 4,
+			"groupTotal": 4698000,
+			"shareRatio": 0.19018028077448335
+		},
+		{
+			"month": 9,
+			"label": "T9",
+			"share": 787000,
+			"meals": 3,
+			"groupTotal": 5090000,
+			"shareRatio": 0.2076468936869012
+		},
+		{
+			"month": 10,
+			"label": "T10",
+			"share": 2913867,
+			"meals": 10,
+			"groupTotal": 14466000,
+			"shareRatio": 0.7688124919526934
+		},
+		{
+			"month": 11,
+			"label": "T11",
+			"share": 3790088,
+			"meals": 29,
+			"groupTotal": 15955026,
+			"shareRatio": 1
+		},
+		{
+			"month": 12,
+			"label": "T12",
+			"share": 2532271,
+			"meals": 20,
+			"groupTotal": 12808794,
+			"shareRatio": 0.66812986928008
+		}
+	],
+	"peakMonth": {
+		"month": 11,
+		"label": "T11",
+		"share": 3790088,
+		"meals": 29
+	},
+	"topDishes": [
+		{
+			"name": "Vịn ở Squid Box",
+			"count": 3,
+			"total": 348000,
+			"percent": 0.045454545454545456
+		},
+		{
+			"name": "Party Box ở Squid Box",
+			"count": 3,
+			"total": 304555,
+			"percent": 0.045454545454545456
+		},
+		{
+			"name": "Đồ nhậu ở Bia Tuấn Sơn",
+			"count": 2,
+			"total": 901600,
+			"percent": 0.030303030303030304
+		}
+	],
+	"topPlaces": [
+		{
+			"name": "Squid Box",
+			"count": 7,
+			"total": 875155
+		},
+		{
+			"name": "Bia Tuấn Sơn",
+			"count": 2,
+			"total": 901600
+		},
+		{
+			"name": "Hoàn Béo",
+			"count": 2,
+			"total": 541800
+		}
+	],
+	"topCompanions": [
+		{
+			"id": "discord_233874104216846346",
+			"name": "Hải",
+			"initials": "H",
+			"color": "#527d62",
+			"sharedBills": 48
+		},
+		{
+			"id": "discord_305568893383082013",
+			"name": "Tùng",
+			"initials": "T",
+			"color": "#ad6e86",
+			"sharedBills": 43
+		},
+		{
+			"id": "discord_433289105015832586",
+			"name": "LAI TRUNG HIEU",
+			"initials": "TH",
+			"color": "#6473a0",
+			"sharedBills": 40
+		}
+	],
+	"totalCompanions": 13,
+	"calendar": {
+		"startDate": "2026-01-01",
+		"cutoffDate": "2026-12-22",
+		"days": [
+			{
+				"date": "2026-01-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-01-31",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-02-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-03-31",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-04-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-05-31",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-06-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-07-31",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-01",
+				"count": 2,
+				"amount": 357000
+			},
+			{
+				"date": "2026-08-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-15",
+				"count": 1,
+				"amount": 253800
+			},
+			{
+				"date": "2026-08-16",
+				"count": 1,
+				"amount": 110000
+			},
+			{
+				"date": "2026-08-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-08-31",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-12",
+				"count": 1,
+				"amount": 288000
+			},
+			{
+				"date": "2026-09-13",
+				"count": 1,
+				"amount": 108000
+			},
+			{
+				"date": "2026-09-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-19",
+				"count": 1,
+				"amount": 391000
+			},
+			{
+				"date": "2026-09-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-29",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-09-30",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-03",
+				"count": 2,
+				"amount": 557000
+			},
+			{
+				"date": "2026-10-04",
+				"count": 2,
+				"amount": 369000
+			},
+			{
+				"date": "2026-10-05",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-13",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-14",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-15",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-17",
+				"count": 1,
+				"amount": 609167
+			},
+			{
+				"date": "2026-10-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-22",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-25",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-26",
+				"count": 1,
+				"amount": 393700
+			},
+			{
+				"date": "2026-10-27",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-28",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-10-29",
+				"count": 1,
+				"amount": 269000
+			},
+			{
+				"date": "2026-10-30",
+				"count": 1,
+				"amount": 525000
+			},
+			{
+				"date": "2026-10-31",
+				"count": 2,
+				"amount": 191000
+			},
+			{
+				"date": "2026-11-01",
+				"count": 5,
+				"amount": 230500
+			},
+			{
+				"date": "2026-11-02",
+				"count": 1,
+				"amount": 84875
+			},
+			{
+				"date": "2026-11-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-05",
+				"count": 1,
+				"amount": 242000
+			},
+			{
+				"date": "2026-11-06",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-07",
+				"count": 2,
+				"amount": 207000
+			},
+			{
+				"date": "2026-11-08",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-12",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-13",
+				"count": 1,
+				"amount": 115000
+			},
+			{
+				"date": "2026-11-14",
+				"count": 2,
+				"amount": 76000
+			},
+			{
+				"date": "2026-11-15",
+				"count": 3,
+				"amount": 939480
+			},
+			{
+				"date": "2026-11-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-17",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-18",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-19",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-21",
+				"count": 1,
+				"amount": 567600
+			},
+			{
+				"date": "2026-11-22",
+				"count": 5,
+				"amount": 160000
+			},
+			{
+				"date": "2026-11-23",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-24",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-25",
+				"count": 1,
+				"amount": 79000
+			},
+			{
+				"date": "2026-11-26",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-11-27",
+				"count": 2,
+				"amount": 468500
+			},
+			{
+				"date": "2026-11-28",
+				"count": 2,
+				"amount": 308778
+			},
+			{
+				"date": "2026-11-29",
+				"count": 1,
+				"amount": 95655
+			},
+			{
+				"date": "2026-11-30",
+				"count": 2,
+				"amount": 215700
+			},
+			{
+				"date": "2026-12-01",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-02",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-03",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-04",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-05",
+				"count": 4,
+				"amount": 935000
+			},
+			{
+				"date": "2026-12-06",
+				"count": 1,
+				"amount": 55000
+			},
+			{
+				"date": "2026-12-07",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-08",
+				"count": 1,
+				"amount": 55000
+			},
+			{
+				"date": "2026-12-09",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-10",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-11",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-12",
+				"count": 4,
+				"amount": 489800
+			},
+			{
+				"date": "2026-12-13",
+				"count": 3,
+				"amount": 260400
+			},
+			{
+				"date": "2026-12-14",
+				"count": 1,
+				"amount": 105000
+			},
+			{
+				"date": "2026-12-15",
+				"count": 1,
+				"amount": 60000
+			},
+			{
+				"date": "2026-12-16",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-17",
+				"count": 3,
+				"amount": 266000
+			},
+			{
+				"date": "2026-12-18",
+				"count": 1,
+				"amount": 305000
+			},
+			{
+				"date": "2026-12-19",
+				"count": 1,
+				"amount": 1071
+			},
+			{
+				"date": "2026-12-20",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-21",
+				"count": 0,
+				"amount": 0
+			},
+			{
+				"date": "2026-12-22",
+				"count": 0,
+				"amount": 0
+			}
+		],
+		"activeDays": 37,
+		"longestStreak": 5,
+		"longestStreakRange": {
+			"start": "2026-10-29",
+			"end": "2026-11-02"
+		},
+		"favoriteWeekday": {
+			"index": 6,
+			"label": "Thứ Bảy"
+		},
+		"weekdayCounts": [
+			22,
+			5,
+			2,
+			1,
+			5,
+			5,
+			26
+		],
+		"peakDay": {
+			"date": "2026-11-15",
+			"label": "15/11/2026",
+			"amount": 939480,
+			"count": 3
+		},
+		"biggestMeal": {
+			"name": "10/10-17/10 hốc và nhiều thứ khác",
+			"amount": 609167,
+			"date": "2026-10-17",
+			"dateLabel": "17/10/2026"
+		}
+	},
+	"payments": {
+		"count": 2,
+		"total": 918700,
+		"rank": 2,
+		"rankTotal": 14,
+		"title": "Công tước",
+		"tier": "noble",
+		"netBalance": 539729,
+		"podium": [
+			{
+				"id": "discord_433289105015832586",
+				"name": "LAI TRUNG HIEU",
+				"initials": "TH",
+				"color": "#6473a0",
+				"rank": 1,
+				"title": "Quân vương",
+				"credit": 555729,
+				"isUser": false
+			},
+			{
+				"id": "discord_527017804537397258",
+				"name": "Dạ",
+				"initials": "D",
+				"color": "#315e47",
+				"rank": 2,
+				"title": "Công tước",
+				"credit": 539729,
+				"isUser": true
+			},
+			{
+				"id": "discord_485069595611234343",
+				"name": "Aura",
+				"initials": "A",
+				"color": "#769163",
+				"rank": 3,
+				"title": "Hầu tước",
+				"credit": 183929,
+				"isUser": false
+			}
+		]
+	},
+	"persona": {
+		"id": "feast-king",
+		"title": "Trùm bao ăn",
+		"subtitle": "Người rút ví trước cả hội",
+		"description": "32 hóa đơn đứng tên · 22.450.130 ₫ ứng trước cho cả nhóm",
+		"accent": "gold"
+	}
+}

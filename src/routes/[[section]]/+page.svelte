@@ -34,6 +34,7 @@
 	import DatabaseReset from '$lib/components/DatabaseReset.svelte';
 	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte';
 	import Overview from '$lib/components/views/Overview.svelte';
+	import Recap2026Launcher from '$lib/recap-2026/Recap2026Launcher.svelte';
 	import Balances from '$lib/components/views/Balances.svelte';
 	import { Switch } from '$lib/components/ui/switch';
 	import {
@@ -574,6 +575,7 @@
 								<Button href="/overview">Về tổng quan</Button>
 							</div>{/if}
 					{/key}
+					<Recap2026Launcher {appState} {actor} groupName={group?.name ?? ''} floating />
 				{/if}
 			</main>
 			<footer>

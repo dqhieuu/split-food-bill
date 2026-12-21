@@ -5,6 +5,7 @@
 	import BillDetail from '../BillDetail.svelte';
 	import CumulativePaymentChart from './CumulativePaymentChart.svelte';
 	import SpendingCalendar from './SpendingCalendar.svelte';
+	import Recap2026Launcher from '$lib/recap-2026/Recap2026Launcher.svelte';
 	import type { AppState } from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
 	import {
@@ -21,8 +22,16 @@
 		actor,
 		run,
 		busy,
-		groupId
-	}: { appState: AppState; actor: string; run: RunCommand; busy: boolean; groupId: string } = $props();
+		groupId,
+		groupName = ''
+	}: {
+		appState: AppState;
+		actor: string;
+		run: RunCommand;
+		busy: boolean;
+		groupId: string;
+		groupName?: string;
+	} = $props();
 	let detailOpen = $state(false);
 	let selectedBillId = $state('');
 	const selectedBill = $derived(appState.bills.find((bill) => bill.id === selectedBillId));
@@ -57,7 +66,10 @@
 
 <div class="page-heading">
 	<div><h1>Tổng quan</h1></div>
-	<Button href="/new-bill" class="primary-action"><Plus size={18} /> Tạo hoá đơn</Button>
+	<div class="button-row">
+		<Recap2026Launcher {appState} {actor} {groupName} />
+		<Button href="/new-bill" class="primary-action"><Plus size={18} /> Tạo hoá đơn</Button>
+	</div>
 </div>
 <div class="overview-grid">
 	<section class="panel spending-panel">

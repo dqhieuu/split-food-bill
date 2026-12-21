@@ -1,0 +1,33 @@
+{
+	"name": "split-food-bill-recap-2026",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Standalone 2026 year-in-review video generator for Chia tiền ăn. Safe to delete after the 2026 season.",
+	"scripts": {
+		"data": "node scripts/build-recap.mjs",
+		"audio": "node scripts/make-soundtrack.mjs",
+		"studio": "node scripts/make-soundtrack.mjs && remotion studio --no-open",
+		"render": "node scripts/make-soundtrack.mjs && remotion render Recap2026 out/recap-2026.mp4",
+		"poster": "node scripts/make-soundtrack.mjs && remotion still Recap2026 out/poster.png --frame=120",
+		"build": "npm run data && npm run render",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@fontsource-variable/inter": "^5.3.2",
+		"@fontsource-variable/playfair-display": "^5.3.1",
+		"@remotion/cli": "4.0.549",
+		"pg": "^8.23.1",
+		"react": "18.2.0",
+		"react-dom": "18.2.0",
+		"remotion": "4.0.549",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"@types/pg": "^8.23.1",
+		"@types/react": "18.2.42",
+		"@types/react-dom": "18.2.17",
+		"typescript": "^5.2.2"
+	}
+}
