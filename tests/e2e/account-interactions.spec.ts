@@ -1638,7 +1638,7 @@ for (const width of [1280, 390]) {
 				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 				await page.screenshot({ path: 'artifacts/iphone6-matrix-long-names.png' });
 				const scroll = page.locator('.matrix-panel .table-scroll');
-				await expect(scroll).toHaveCSS('overscroll-behavior', 'contain');
+				await expect(scroll).toHaveCSS('overscroll-behavior', 'chain');
 				await scroll.evaluate((element) => {
 					element.scrollLeft = element.scrollWidth;
 				});
