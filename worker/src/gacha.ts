@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { checkIn, emptyGachaState, type GachaState } from '../../src/lib/domain/check-in';
+import { FINISH_IDS, checkIn, emptyGachaState, type GachaState } from '../../src/lib/domain/check-in';
 import { pull, secureRandom, toPulledCard, type PulledCard } from '../../src/lib/domain/gacha';
 import { DomainError, localDate } from '../../src/lib/domain/ledger';
+import { SHOWCASE_SIZE, canHang, gachaProfile, type GachaProfile } from '../../src/lib/domain/showcase';
 import { requireGroup } from './groups';
 import type { DataStore } from './store';
 
@@ -14,6 +15,13 @@ type SavedGacha = GachaState & { lastPull?: { id: string; pulled: PulledCard[] }
 export type GachaReply = { state: GachaState; today: string };
 
 const pullRequest = z.object({ count: z.union([z.literal(1), z.literal(10)]), requestId: z.uuid() }).strict();
+const hangRequest = z
+	.object({
+		cards: z
+			.array(z.object({ cardId: z.string().max(100), finish: z.enum(FINISH_IDS) }).strict())
+			.max(SHOWCASE_SIZE)
+	})
+	.strict();
 const visible = ({ lastPull: _, ...state }: SavedGacha): GachaState => state;
 
 /** The server owns the date, the rolls and the draw; `now` and `random` are parameters for tests only. */
@@ -72,16 +80,55 @@ export async function gachaPull(
 	});
 }
 
+/** Hangs the member's own dog cards on their profile; the saved collection decides which ones they may use. */
+export async function gachaHang(
+	store: DataStore,
+	groupId: string,
+	uid: string,
+	input: unknown,
+	now = new Date()
+): Promise<GachaReply> {
+	const { cards } = hangRequest.parse(input);
+	return store.transaction(async (tx, writes) => {
+		await requireGroup(store, groupId, uid, false, tx);
+		const saved: SavedGacha = (await store.get<SavedGacha>(pathOf(groupId, uid), tx)) ?? emptyGachaState();
+		if (!canHang(saved, cards)) throw new DomainError('Chỉ treo được thẻ chó bạn đang có.', 409);
+		const next: SavedGacha = { ...saved, showcase: cards };
+		writes.push(store.write(pathOf(groupId, uid), next));
+		return { state: visible(next), today: localDate(now) };
+	});
+}
+
+/** Another member's board, for anyone active in the same group. */
+export async function readGachaProfile(
+	store: DataStore,
+	groupId: string,
+	uid: string,
+	memberId: string,
+	now = new Date()
+): Promise<GachaProfile> {
+	await requireGroup(store, groupId, uid);
+	const [member, saved] = await Promise.all([
+		store.get(`groups/${groupId}/members/${memberId}`),
+		store.get<SavedGacha>(pathOf(groupId, memberId))
+	]);
+	if (!member) throw new DomainError('Không tìm thấy thành viên.', 404);
+	return gachaProfile(saved ?? emptyGachaState(), localDate(now));
+}
+
 export async function gachaRoute(
 	store: DataStore,
 	groupId: string,
 	uid: string,
 	action: string | undefined,
 	request: Request
-): Promise<GachaReply> {
+): Promise<GachaReply | GachaProfile> {
 	if (!action && request.method === 'GET') return readGacha(store, groupId, uid);
 	if (action === 'check-in' && request.method === 'POST') return gachaCheckIn(store, groupId, uid);
 	if (action === 'pull' && request.method === 'POST')
 		return gachaPull(store, groupId, uid, await request.json());
+	if (action === 'showcase' && request.method === 'POST')
+		return gachaHang(store, groupId, uid, await request.json());
+	if (action && request.method === 'GET') return readGachaProfile(store, groupId, uid, action);
 	throw new DomainError('Không tìm thấy API.', 404);
 }

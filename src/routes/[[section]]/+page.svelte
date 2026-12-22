@@ -24,7 +24,8 @@
 		Crown,
 		Pencil,
 		LogOut,
-		PawPrint
+		PawPrint,
+		IdCard
 	} from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -77,7 +78,8 @@
 		'/matrix': () => import('$lib/components/views/DebtMatrix.svelte'),
 		'/leaderboard': () => import('$lib/components/views/Leaderboard.svelte'),
 		'/groups': () => import('$lib/components/views/Groups.svelte'),
-		'/gacha': () => import('$lib/components/views/Gacha.svelte')
+		'/gacha': () => import('$lib/components/views/Gacha.svelte'),
+		'/profile': () => import('$lib/components/views/Profile.svelte')
 	};
 	let loadedViews = $state<Record<string, any>>({});
 	function ensureView(path: string) {
@@ -145,13 +147,16 @@
 			label: 'Thống kê nhóm',
 			items: [
 				{ path: '/overview', label: 'Tổng quan', icon: LayoutDashboard },
-				{ path: '/matrix', label: 'Ma trận nợ nần', icon: Users },
-				{ path: '/leaderboard', label: 'Bảng xếp hạng', icon: Crown }
+				{ path: '/matrix', label: 'Ma trận nợ nần', icon: Users }
 			]
 		},
 		{
 			label: 'Giải trí',
-			items: [{ path: '/gacha', label: 'Trại chó', icon: PawPrint }]
+			items: [
+				{ path: '/profile', label: 'Trang cá nhân', icon: IdCard },
+				{ path: '/gacha', label: 'Trại chó', icon: PawPrint },
+				{ path: '/leaderboard', label: 'Bảng xếp hạng', icon: Crown }
+			]
 		},
 		{
 			label: 'Quản lý',
@@ -586,6 +591,21 @@
 							{@const GachaView = loadedViews['/gacha']}
 							{#if GachaView}
 								<GachaView store={gacha} />
+							{:else}
+								<LoadingSkeleton />
+							{/if}
+						{:else if section === '/profile' && gacha}
+							{@const ProfileView = loadedViews['/profile']}
+							{#if ProfileView}
+								<ProfileView
+									{appState}
+									{actor}
+									{run}
+									{busy}
+									groupId={selectedGroupId}
+									memberId={page.url.searchParams.get('member') ?? actor}
+									store={gacha}
+								/>
 							{:else}
 								<LoadingSkeleton />
 							{/if}

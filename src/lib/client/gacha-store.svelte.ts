@@ -1,8 +1,9 @@
 import { ApiError } from './api-error';
 import { requestJson } from './api';
-import { canCheckIn, emptyGachaState, type GachaState } from '$lib/domain/check-in';
+import { canCheckIn, emptyGachaState, type GachaState, type HungCard } from '$lib/domain/check-in';
 import type { PulledCard } from '$lib/domain/gacha';
 import { localDate } from '$lib/domain/ledger';
+import type { GachaProfile } from '$lib/domain/showcase';
 
 type Reply = { state: GachaState; today: string };
 
@@ -20,6 +21,10 @@ export type GachaStore = {
 	/** Resolves to the rolls earned, 0 when today was already checked in. */
 	checkIn: () => Promise<number>;
 	pull: (count: number) => Promise<PulledCard[]>;
+	/** Replaces the cards on the member's own profile. */
+	hang: (cards: HungCard[]) => Promise<void>;
+	/** Another member's board. */
+	profileOf: (memberId: string) => Promise<GachaProfile>;
 };
 
 /** A thin view of the member's record on the server, which decides the date, the rolls and the cards. */
@@ -76,6 +81,12 @@ export function createGachaStore(groupId: string): GachaStore {
 		},
 		async checkIn() {
 			return accept((await post('check-in')) as Reply & { reward: number }).reward;
+		},
+		async hang(cards) {
+			accept((await post('showcase', { cards })) as Reply);
+		},
+		async profileOf(memberId) {
+			return (await requestJson(`${path}/${encodeURIComponent(memberId)}`)) as GachaProfile;
 		},
 		async pull(count) {
 			pending = pending?.count === count ? pending : { id: crypto.randomUUID(), count };

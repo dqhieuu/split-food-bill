@@ -1,0 +1,652 @@
+/* Member profile: a lanyard badge beside two pinned boards, rounded, raised and slightly tilted. */
+.profile-stage {
+	--profile-accent: var(--md-sys-color-primary);
+	--profile-on-accent: var(--md-sys-color-on-primary);
+	--profile-label: var(--md-sys-color-inverse-surface);
+	--profile-on-label: var(--md-sys-color-inverse-on-surface);
+	--profile-sheet: var(--md-sys-color-surface-bright);
+	--profile-paper: light-dark(
+		var(--md-sys-color-surface-container),
+		var(--md-sys-color-surface-container-highest)
+	);
+	--profile-edge: light-dark(var(--md-sys-color-inverse-surface), var(--md-sys-color-outline));
+	--profile-stage: light-dark(
+		var(--md-sys-color-surface-container-highest),
+		var(--md-sys-color-surface-container-lowest)
+	);
+	--profile-dots: radial-gradient(
+			color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent) 22%,
+			transparent 24%
+		)
+		0 0 / 0.5rem 0.5rem;
+	--profile-lift: 0 0.125rem 0.25rem var(--app-shadow-soft), 0 0.75rem 1.75rem var(--app-shadow);
+	container-type: inline-size;
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--md-sys-color-outline);
+	border-radius: 1.5rem;
+	box-shadow:
+		0 0.25rem 0.5rem var(--app-shadow-soft),
+		0 1.5rem 3rem -0.5rem var(--app-shadow);
+	color: var(--md-sys-color-on-surface);
+	background: linear-gradient(
+		104deg,
+		var(--profile-stage) 0 11%,
+		var(--profile-accent) 11.1% 27%,
+		var(--profile-stage) 27.1%
+	);
+}
+
+.profile-stage h2 {
+	font-family: var(--font-serif);
+	font-weight: 900;
+	line-height: 1.2;
+}
+
+.profile-picker {
+	display: grid;
+	gap: var(--spacing);
+	font-size: var(--md-sys-typescale-label-large-size);
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.profile-picker select {
+	min-width: 13rem;
+	max-width: 100%;
+	min-height: 2.75rem;
+}
+
+.profile-layout {
+	display: grid;
+	grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+	align-items: start;
+	gap: calc(var(--spacing) * 8);
+	padding: 0 calc(var(--spacing) * 8) calc(var(--spacing) * 9) calc(var(--spacing) * 7);
+}
+
+/* Badge */
+.member-badge {
+	position: relative;
+	padding-top: 4.5rem;
+	transform: rotate(-1.6deg);
+	transform-origin: 50% 0;
+}
+
+.badge-strap {
+	position: absolute;
+	top: -1rem;
+	left: calc(50% - 0.75rem);
+	width: 1.5rem;
+	height: 5.25rem;
+	background: repeating-linear-gradient(-45deg, #0000 0 0.5rem, #0000003d 0.5rem 1rem), var(--profile-accent);
+	outline: 2px solid var(--profile-edge);
+}
+
+/* The metal clip that holds the badge. */
+.badge-strap::after {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	bottom: -0.875rem;
+	left: 50%;
+	width: 3.25rem;
+	height: 1.25rem;
+	translate: -50%;
+	border: 2px solid var(--profile-edge);
+	border-radius: 0.25rem;
+	background: linear-gradient(#f5f5f5, #a9a9a5);
+}
+
+.badge-body {
+	padding: calc(var(--spacing) * 5) calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+	background: var(--profile-sheet);
+	border-radius: 1.125rem;
+	outline: 3px solid var(--profile-edge);
+	box-shadow: var(--profile-lift);
+}
+
+.badge-cover {
+	position: relative;
+	display: grid;
+	place-items: end;
+	height: 11.5rem;
+	overflow: hidden;
+	border-radius: 0.75rem;
+	background:
+		radial-gradient(#00000033 26%, transparent 28%) 0 0 / 0.625rem 0.625rem,
+		linear-gradient(160deg, var(--profile-accent) 58%, var(--md-sys-color-primary-container) 58.4%);
+}
+
+.badge-cover > img {
+	position: absolute;
+	top: -22%;
+	left: -17%;
+	width: 92%;
+	height: auto;
+	max-width: none;
+	rotate: -8deg;
+}
+
+.badge-cover .avatar {
+	position: relative;
+	width: 5.5rem;
+	height: 5.5rem;
+	margin: 0 calc(var(--spacing) * 4) calc(var(--spacing) * 4) 0;
+	font-size: 1.75rem;
+	border-radius: 50%;
+	outline: 4px solid var(--profile-sheet);
+	box-shadow: 0 0 0 7px var(--profile-edge);
+}
+
+.member-badge h2 {
+	margin-top: calc(var(--spacing) * 3);
+	text-align: center;
+	font-size: 1.625rem;
+	overflow-wrap: anywhere;
+}
+
+.badge-role {
+	text-align: center;
+	font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.member-badge dl {
+	display: grid;
+	gap: calc(var(--spacing) * 1.5);
+	margin: calc(var(--spacing) * 3) 0;
+}
+
+.member-badge dl > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(var(--spacing) * 3);
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+	font-weight: 600;
+}
+
+.member-badge dd {
+	font-size: 1.125rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.member-badge dl > div:first-child {
+	padding-bottom: calc(var(--spacing) * 2.5);
+	border-bottom: 3px dashed var(--profile-accent);
+}
+
+.member-badge .badge-streak {
+	margin-top: var(--spacing);
+	border-radius: 0.5rem;
+	color: var(--profile-on-accent);
+	background: var(--profile-accent);
+}
+
+.member-badge .badge-cards {
+	color: var(--profile-on-label);
+	background: var(--profile-label);
+	border-radius: 0.5rem;
+}
+
+.badge-note {
+	padding: calc(var(--spacing) * 3);
+	border-radius: 0.625rem;
+	line-height: 1.6;
+	background: var(--profile-dots), var(--profile-paper);
+}
+
+/* Boards */
+.profile-boards {
+	display: grid;
+	min-width: 0;
+	padding-top: calc(var(--spacing) * 8);
+}
+
+.board-title {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 2.5);
+	font-size: 1.375rem;
+}
+
+.board-title svg {
+	flex: 0 0 auto;
+}
+
+.dog-board {
+	position: relative;
+	padding: calc(var(--spacing) * 5) calc(var(--spacing) * 8) calc(var(--spacing) * 14);
+	background: var(--profile-dots), var(--profile-sheet);
+	border-radius: 1.25rem;
+	box-shadow: var(--profile-lift);
+	rotate: -0.4deg;
+}
+
+.dog-board header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(var(--spacing) * 3);
+	min-height: 2.75rem;
+}
+
+.board-edit {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 2);
+	min-height: 2.75rem;
+	padding: 0 calc(var(--spacing) * 5);
+	border: 0;
+	border-radius: 0.625rem;
+	font-weight: 700;
+	color: var(--profile-on-accent);
+	background: var(--profile-accent);
+	transform: rotate(-3deg);
+	transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+	cursor: pointer;
+}
+
+.board-edit:hover {
+	background: var(--app-primary-hover);
+	transform: rotate(0);
+}
+
+.board-edit:active {
+	transform: scale(0.97);
+}
+
+.board-edit:focus-visible {
+	outline: 3px solid var(--md-sys-color-on-surface);
+	outline-offset: 3px;
+}
+
+/* One line holds every card; each hangs from its own clip. */
+.hung-cards {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 11.5rem));
+	justify-content: space-between;
+	gap: calc(var(--spacing) * 7) calc(var(--spacing) * 5);
+	margin-top: calc(var(--spacing) * 6);
+}
+
+.hung-cards li {
+	position: relative;
+	transform-origin: 50% 0;
+	animation: profile-sway 1.1s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+.hung-cards li::before {
+	content: '';
+	position: absolute;
+	inset: 0.125rem calc(var(--spacing) * -5) auto;
+	height: 3px;
+	background: var(--profile-accent);
+}
+
+.hung-cards li::after {
+	content: '';
+	position: absolute;
+	top: -0.625rem;
+	left: calc(50% - 0.5rem);
+	width: 1rem;
+	height: 1.625rem;
+	border: 2px solid var(--profile-edge);
+	border-radius: 0.1875rem;
+	background: linear-gradient(90deg, var(--app-data-gold-bright), var(--app-data-gold));
+}
+
+.hung-cards li:nth-child(odd) {
+	rotate: -1.6deg;
+}
+
+.hung-cards li:nth-child(even) {
+	rotate: 1.3deg;
+}
+
+.hung-cards .gacha-card {
+	outline: 3px solid var(--profile-edge);
+	box-shadow: 0.375rem 0.5rem 0 var(--app-shadow);
+}
+
+.free-hook {
+	aspect-ratio: 3 / 4;
+	border: 2px dashed color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+	border-radius: 0.375rem;
+}
+
+.finish-sticker {
+	position: absolute;
+	right: -0.625rem;
+	top: 1.375rem;
+	padding: 0.125rem 0.5rem;
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: 700;
+	color: var(--md-sys-color-on-tertiary);
+	background: var(--md-sys-color-tertiary);
+	border-radius: 0.3125rem;
+	outline: 2px solid var(--profile-sheet);
+	rotate: 5deg;
+}
+
+.board-empty {
+	display: grid;
+	justify-items: start;
+	gap: calc(var(--spacing) * 4);
+	max-width: 32rem;
+	padding: calc(var(--spacing) * 5) 0 calc(var(--spacing) * 2);
+	line-height: 1.6;
+}
+
+/* Slides over the bottom of the dog board. */
+.meal-board {
+	position: relative;
+	margin: calc(var(--spacing) * -8) calc(var(--spacing) * -3) 0 calc(var(--spacing) * 5);
+}
+
+.meal-board .board-title {
+	position: relative;
+	z-index: 1;
+	margin: 0 0 calc(var(--spacing) * -3) calc(var(--spacing) * -2);
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 5);
+	color: var(--profile-on-label);
+	background: var(--profile-label);
+	border-radius: 0.625rem;
+	outline: 2px solid var(--profile-sheet);
+	box-shadow: 0 0.25rem 0.625rem var(--app-shadow);
+	rotate: -1.4deg;
+}
+
+.meal-frame {
+	padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6);
+	border: 0.4375rem solid var(--profile-accent);
+	border-radius: 1.25rem;
+	background: var(--profile-sheet);
+	box-shadow: var(--profile-lift);
+	rotate: 0.5deg;
+}
+
+.meal-frame > .board-empty {
+	max-width: none;
+	padding: 0;
+}
+
+.meal-receipts {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: calc(var(--spacing) * 3);
+}
+
+.meal-receipts li:nth-child(odd) {
+	rotate: -1.2deg;
+}
+
+.meal-receipts li:nth-child(even) {
+	rotate: 1deg;
+}
+
+.meal-receipts button {
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	color: inherit;
+	text-align: left;
+	background: none;
+	transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+	cursor: pointer;
+}
+
+.meal-receipts button:focus-visible {
+	outline: 3px solid var(--profile-accent);
+	outline-offset: 2px;
+}
+
+.meal-receipts button:active {
+	transform: scale(0.97);
+}
+
+/* Torn off at the bottom like a till receipt. */
+.receipt-paper {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 2);
+	height: 100%;
+	min-height: 9.5rem;
+	padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3) calc(var(--spacing) * 5);
+	background: var(--profile-dots), var(--profile-paper);
+	mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 0.75rem 100%;
+}
+
+.receipt-paper time strong {
+	display: block;
+	font-family: var(--font-serif);
+	font-size: 1.625rem;
+	font-weight: 900;
+	line-height: 1.1;
+	font-variant-numeric: lining-nums;
+}
+
+.receipt-paper time small {
+	font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.receipt-name {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.receipt-amount {
+	margin-top: auto;
+	padding-top: calc(var(--spacing) * 1.5);
+	border-top: 2px dashed currentColor;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+@media (hover: hover) {
+	.meal-receipts button:hover {
+		transform: translateY(-0.25rem);
+	}
+
+	.meal-receipts button:hover .receipt-amount {
+		color: var(--profile-accent);
+	}
+}
+
+/* Editor */
+.hook-tray {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 6.5rem));
+	gap: calc(var(--spacing) * 3);
+}
+
+.hook-tray button {
+	position: relative;
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	padding: 0;
+	border: 0;
+	border-radius: 0.375rem;
+	background: none;
+	cursor: pointer;
+}
+
+.hook-tray button[aria-disabled='true'] {
+	border: 2px dashed var(--md-sys-color-outline);
+	cursor: default;
+}
+
+.hook-tray button:focus-visible {
+	outline: 2px solid var(--md-sys-color-primary);
+	outline-offset: 3px;
+}
+
+.hook-remove {
+	position: absolute;
+	top: -0.375rem;
+	right: -0.375rem;
+	display: grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 50%;
+	color: var(--md-sys-color-inverse-on-surface);
+	background: var(--md-sys-color-inverse-surface);
+	outline: 2px solid var(--md-sys-color-surface-bright);
+}
+
+.showcase-choices .card-caption small {
+	display: block;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.showcase-choices button[aria-pressed='true'] .gacha-card {
+	outline: 3px solid var(--md-sys-color-primary);
+	outline-offset: 3px;
+}
+
+.showcase-choices button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+/* Stays in reach however long the collection is. */
+.showcase-actions {
+	position: sticky;
+	bottom: calc(var(--spacing) * -6);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: calc(var(--spacing) * 2.5);
+	margin: 0 calc(var(--spacing) * -6) calc(var(--spacing) * -6);
+	padding: calc(var(--spacing) * 3) calc(var(--spacing) * 6);
+	border-top: 1px solid var(--md-sys-color-outline-variant);
+	background: var(--md-sys-color-surface-bright);
+}
+
+.showcase-actions .validation-error {
+	margin: 0 auto 0 0;
+}
+
+.showcase-actions button {
+	min-height: 2.75rem;
+}
+
+@container (max-width: 56rem) {
+	.profile-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: calc(var(--spacing) * 2);
+		padding-inline: calc(var(--spacing) * 4);
+	}
+
+	.member-badge {
+		width: min(100% - 0.75rem, 21rem);
+		margin-inline: auto;
+	}
+}
+
+@container (max-width: 38rem) {
+	.dog-board {
+		padding-inline: calc(var(--spacing) * 5);
+	}
+
+	.board-title {
+		gap: calc(var(--spacing) * 1.5);
+		font-size: 1.1875rem;
+	}
+
+	.board-edit {
+		padding-inline: calc(var(--spacing) * 3.5);
+	}
+
+	.hung-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.meal-board {
+		margin-inline: 0;
+	}
+
+	.meal-frame {
+		padding-inline: calc(var(--spacing) * 3.5);
+	}
+
+	.meal-receipts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.meal-receipts li:nth-child(n) {
+		rotate: none;
+	}
+
+	.receipt-paper {
+		display: grid;
+		grid-template-columns: 4.75rem minmax(0, 1fr);
+		align-items: center;
+		gap: var(--spacing) calc(var(--spacing) * 4);
+		min-height: 4rem;
+		padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+		border-radius: 0.625rem;
+		mask: none;
+	}
+
+	.receipt-paper time {
+		grid-row: 1 / 3;
+	}
+
+	.receipt-amount {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+}
+
+@media (max-width: 40rem) {
+	.profile-heading {
+		flex-wrap: wrap;
+	}
+
+	.profile-picker,
+	.profile-picker select {
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hung-cards li {
+		animation: none;
+	}
+
+	.board-edit,
+	.meal-receipts button {
+		transition: none;
+	}
+}
+
+/* Cards swing once when the board appears, then hang still. */
+@keyframes profile-sway {
+	0% {
+		transform: rotate(5deg);
+	}
+	35% {
+		transform: rotate(-3deg);
+	}
+	65% {
+		transform: rotate(1.5deg);
+	}
+	100% {
+		transform: rotate(0);
+	}
+}

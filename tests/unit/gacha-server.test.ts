@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { gachaCheckIn, gachaPull, gachaRoute, readGacha } from '../../worker/src/gacha';
+import {
+	gachaCheckIn,
+	gachaHang,
+	gachaPull,
+	gachaRoute,
+	readGacha,
+	readGachaProfile
+} from '../../worker/src/gacha';
 import type { DataStore, Write } from '../../worker/src/store';
-import { FIRST_CHECK_IN_BONUS, STREAK_REWARDS } from '../../src/lib/domain/check-in';
+import { FIRST_CHECK_IN_BONUS, STREAK_REWARDS, emptyGachaState } from '../../src/lib/domain/check-in';
+import { CARDS } from '../../src/lib/domain/gacha';
 import { idleThrottle, stepThrottle, TWISTS } from '../../src/lib/domain/throttle';
 
 const uid = 'discord_100000000000000001';
@@ -109,6 +117,80 @@ describe('gacha on the server', () => {
 		await gachaPull(store, 'lunch', uid, { count: 1, requestId: first }, lateEvening);
 		expect(new Set(written)).toEqual(new Set([path]));
 		expect(documents.get('groups/lunch')).toEqual({ id: 'lunch', version: 7 });
+	});
+
+	describe('hanging cards on a profile', () => {
+		const dogs = CARDS.filter((card) => card.kind === 'dog');
+		const mine = { cardId: dogs[0].id, finish: 'foil' as const };
+		function owner() {
+			const setup = fixture();
+			setup.documents.set(path, {
+				...emptyGachaState(),
+				rolls: 3,
+				cards: { [mine.cardId]: { first: '2026-12-20', copies: { foil: 1 } } },
+				lastPull: { id: first, pulled: [] }
+			});
+			return setup;
+		}
+
+		it('saves owned cards, keeps them through later pulls, and shows them to the group', async () => {
+			const { store, documents, written } = owner();
+			const reply = await gachaHang(store, 'lunch', uid, { cards: [mine] }, lateEvening);
+			expect(reply.state).toMatchObject({ rolls: 3, showcase: [mine] });
+			expect(reply.state).not.toHaveProperty('lastPull');
+			expect(documents.get(path)).toHaveProperty('lastPull');
+			await gachaCheckIn(store, 'lunch', uid, lateEvening);
+			await gachaPull(store, 'lunch', uid, { count: 1, requestId: second }, lateEvening);
+			expect(new Set(written)).toEqual(new Set([path]));
+
+			documents.set(`groups/lunch/members/${other}`, { id: other, active: true, role: 'member' });
+			const profile = await readGachaProfile(store, 'lunch', other, uid, lateEvening);
+			expect(profile).toMatchObject({ showcase: [mine], streak: 1, checkInDays: 1 });
+			expect(profile).not.toHaveProperty('rolls');
+			expect(profile).not.toHaveProperty('cards');
+		});
+
+		it('takes every card down', async () => {
+			const { store } = owner();
+			await gachaHang(store, 'lunch', uid, { cards: [mine] });
+			expect((await gachaHang(store, 'lunch', uid, { cards: [] })).state.showcase).toEqual([]);
+		});
+
+		it.each([
+			{ cards: [{ ...mine, finish: 'prism' }] },
+			{ cards: [{ cardId: dogs[1].id, finish: 'plain' }] },
+			{ cards: [mine, mine] },
+			{ cards: [{ ...mine, finish: 'gold' }] },
+			{ cards: [mine], uid: other },
+			{}
+		])('refuses cards the member does not own and malformed requests: %o', async (input) => {
+			const { store, written } = owner();
+			await expect(gachaHang(store, 'lunch', uid, input)).rejects.toThrow();
+			expect(written).toEqual([]);
+		});
+
+		it('hides profiles from people outside the group and unknown members from everyone', async () => {
+			const { store } = owner();
+			await expect(readGachaProfile(store, 'lunch', other, uid)).rejects.toMatchObject({ status: 403 });
+			await expect(gachaHang(store, 'lunch', other, { cards: [] })).rejects.toMatchObject({ status: 403 });
+			await expect(readGachaProfile(store, 'lunch', uid, 'discord_9')).rejects.toMatchObject({ status: 404 });
+		});
+
+		it('serves a member who never opened the gacha as an empty board', async () => {
+			const { store } = fixture();
+			expect(await readGachaProfile(store, 'lunch', uid, other)).toMatchObject({ showcase: [], owned: 0 });
+		});
+
+		it('routes profile reads and saves', async () => {
+			const { store } = owner();
+			const post = new Request('http://localhost/', {
+				method: 'POST',
+				body: JSON.stringify({ cards: [mine] })
+			});
+			await gachaRoute(store, 'lunch', uid, 'showcase', post);
+			const get = new Request('http://localhost/');
+			expect(await gachaRoute(store, 'lunch', uid, uid, get)).toMatchObject({ showcase: [mine] });
+		});
 	});
 
 	it('answers unknown actions and methods with 404', async () => {

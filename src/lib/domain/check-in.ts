@@ -4,12 +4,17 @@ export const FINISH_IDS = ['plain', 'color', 'foil', 'prism'] as const;
 export type FinishId = (typeof FINISH_IDS)[number];
 export type OwnedCard = { first: string; copies: Partial<Record<FinishId, number>> };
 
+/** One card on the member's profile board, in the printing they chose. */
+export type HungCard = { cardId: string; finish: FinishId };
+
 export type GachaState = {
 	/** Local dates (YYYY-MM-DD), oldest first, no repeats. */
 	checkIns: string[];
 	rolls: number;
 	totalRolls: number;
 	cards: Record<string, OwnedCard>;
+	/** Dog cards hung on the profile, left to right. Missing until the member hangs one. */
+	showcase?: HungCard[];
 };
 
 /** Rolls for each day of a seven-day streak; the cycle then starts again. */
