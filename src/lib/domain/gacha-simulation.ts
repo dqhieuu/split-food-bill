@@ -1,0 +1,102 @@
+import { FIRST_CHECK_IN_BONUS, STREAK_REWARDS, emptyGachaState, type FinishId } from './check-in';
+import {
+	CARDS,
+	FINISHES,
+	RANKS,
+	RATES,
+	cardRate,
+	cardsOfRank,
+	pull,
+	type PullResult,
+	type RankId
+} from './gacha';
+
+/** Local what-ifs for the QA view. Nothing here talks to the server or to anyone's collection. */
+type Random = () => number;
+export type OddsRow<T extends string> = {
+	id: T;
+	name: string;
+	count: number;
+	actual: number;
+	expected: number;
+};
+export type PullStats = {
+	pulls: number;
+	cards: number;
+	ranks: OddsRow<RankId>[];
+	finishes: OddsRow<FinishId>[];
+};
+export type CollectionDays = { cards: number; low: number; median: number; high: number };
+
+const ANY_DAY = '2026-01-01';
+const draw = (count: number, random: Random): PullResult[] =>
+	pull({ ...emptyGachaState(), rolls: count }, count, random, ANY_DAY).results;
+
+/** Cards to look at. A chosen rank or printing goes to one card; the others stay plain and lower. */
+export function stagedPull(
+	count: number,
+	wanted: { rank?: RankId; finish?: FinishId },
+	random: Random = Math.random
+): PullResult[] {
+	const results = draw(count, random);
+	if (!wanted.rank && !wanted.finish) return results;
+	const star = Math.floor(random() * count);
+	return results.map((result, index) => {
+		const rank = index === star ? (wanted.rank ?? result.card.rank) : 'C';
+		const pool = cardsOfRank(rank);
+		const card = result.card.rank === rank ? result.card : pool[Math.floor(random() * pool.length)];
+		return { card, finish: index === star ? (wanted.finish ?? result.finish) : 'plain', isNew: result.isNew };
+	});
+}
+
+export function pullStats(pulls: number, random: Random = Math.random): PullStats {
+	const results = draw(pulls, random);
+	const tally = <T extends string>(id: T, name: string, expected: number, of: (r: PullResult) => string) => {
+		const count = results.filter((result) => of(result) === id).length;
+		return { id, name, count, actual: (count / pulls) * 100, expected };
+	};
+	return {
+		pulls,
+		cards: new Set(results.map(({ card }) => card.id)).size,
+		ranks: RANKS.map(({ id, name }) => tally(id, name, RATES[id], ({ card }) => card.rank)),
+		finishes: FINISHES.map(({ id, name, rate }) => tally(id, name, rate, ({ finish }) => finish))
+	};
+}
+
+/** Days of perfect attendance until a player owns this many different cards, in any printing. */
+export function collectionDays(
+	players: number,
+	goals: number[],
+	random: Random = Math.random
+): CollectionDays[] {
+	let sum = 0;
+	const edges = CARDS.map((card) => (sum += cardRate(card)));
+	const days = goals.map(() => [] as number[]);
+	for (let player = 0; player < players; player++) {
+		const owned = new Uint8Array(CARDS.length);
+		let count = 0;
+		let goal = 0;
+		for (let day = 0; goal < goals.length; day++) {
+			let rolls = STREAK_REWARDS[day % STREAK_REWARDS.length] + (day ? 0 : FIRST_CHECK_IN_BONUS);
+			while (rolls-- > 0 && goal < goals.length) {
+				const value = random() * sum;
+				let low = 0;
+				let high = edges.length - 1;
+				while (low < high) {
+					const middle = (low + high) >> 1;
+					if (value < edges[middle]) high = middle;
+					else low = middle + 1;
+				}
+				if (owned[low]) continue;
+				owned[low] = 1;
+				count++;
+				while (goal < goals.length && count >= goals[goal]) days[goal++].push(day + 1);
+			}
+		}
+	}
+	return goals.map((cards, index) => {
+		const sorted = days[index].toSorted((a, b) => a - b);
+		const at = (share: number) => sorted[Math.min(players - 1, Math.floor(share * players))];
+		return { cards, low: at(0.1), median: at(0.5), high: at(0.9) };
+	});
+}

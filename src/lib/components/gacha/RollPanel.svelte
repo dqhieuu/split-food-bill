@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Ticket } from '@lucide/svelte';
-	import Modal from '$lib/components/Modal.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import {
@@ -10,12 +9,12 @@
 		RATES,
 		cardRate,
 		cardsOfRank,
-		finishOf,
 		fromPulledCards,
 		type PullResult
 	} from '$lib/domain/gacha';
 	import DogChase from './DogChase.svelte';
 	import GachaCard from './GachaCard.svelte';
+	import PullReveal from './PullReveal.svelte';
 
 	let { store }: { store: GachaStore } = $props();
 	const BIG_PULL = 10;
@@ -28,9 +27,6 @@
 	let error = $state('');
 	let chase = $state.raw<Promise<PullResult[]> | null>(null);
 	let waiting = $state(false);
-	/** Bumped on every pull so the flip animation starts over. */
-	let round = $state(0);
-	const newCount = $derived(results.filter(({ isNew }) => isNew).length);
 
 	/** The server draws first; the chase only shows what is already in the collection. */
 	function roll(count: number) {
@@ -46,7 +42,6 @@
 		chase = null;
 		waiting = false;
 		results = cards;
-		round++;
 		open = cards.length > 0;
 	}
 	function fail(cause: unknown) {
@@ -125,32 +120,12 @@
 
 {#if chase}<DogChase drawn={chase} onDone={reveal} onFail={fail} />{/if}
 
-<Modal
-	bind:open
-	wide={results.length > 1}
-	title={results.length === 1 ? results[0].card.name : `Quay ${results.length} thẻ, ${newCount} thẻ mới`}
-	description={results.length === 1 ? results[0].card.note : ''}
->
-	{#key round}
-		<ul class="reveal" class:single={results.length === 1}>
-			{#each results as { card, finish, isNew }, index}
-				<li style:--order={index} data-finish={finish}>
-					<span class="reveal-flip">
-						<img class="reveal-back" src="/gacha/back.webp" alt="" width="360" height="480" />
-						<span class="reveal-front"><GachaCard {card} {finish} eager live={results.length === 1} /></span>
-					</span>
-					<span class="reveal-label">
-						{#if results.length > 1}<strong>{card.name}</strong>{/if}<small>
-							{card.rank} · {finishOf(finish).name}{#if isNew}, mới{/if}
-						</small>
-					</span>
-				</li>
-			{/each}
-		</ul>
-	{/key}
-	<div class="roll-buttons reveal-actions">
-		{@render rollButtons()}<span class="gacha-pill active">
-			<Ticket size={16} aria-hidden="true" />Còn {store.state.rolls} lượt
-		</span>
-	</div>
-</Modal>
+{#if results.length}
+	<PullReveal bind:open {results}>
+		{#snippet actions()}
+			{@render rollButtons()}<span class="gacha-pill active">
+				<Ticket size={16} aria-hidden="true" />Còn {store.state.rolls} lượt
+			</span>
+		{/snippet}
+	</PullReveal>
+{/if}

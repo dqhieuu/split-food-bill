@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { RefreshCw } from '@lucide/svelte';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
+	import { isTestEnv, preferences } from '$lib/client/preferences.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import LoadingSkeleton from '../LoadingSkeleton.svelte';
 	import CheckInPanel from '../gacha/CheckInPanel.svelte';
@@ -8,6 +9,7 @@
 	import RollPanel from '../gacha/RollPanel.svelte';
 
 	let { store }: { store: GachaStore } = $props();
+	const loadSimulator = isTestEnv ? () => import('../gacha/PullSimulator.svelte') : null;
 </script>
 
 <div class="page-heading">
@@ -16,6 +18,9 @@
 		<p>Điểm danh mỗi ngày để nhận lượt quay, gom đủ 100 thẻ chó và món ăn.</p>
 	</div>
 </div>
+{#if loadSimulator && preferences.testView}
+	{#await loadSimulator() then { default: PullSimulator }}<PullSimulator />{/await}
+{/if}
 {#if store.ready}
 	<div class="gacha-layout">
 		<CheckInPanel {store} />
