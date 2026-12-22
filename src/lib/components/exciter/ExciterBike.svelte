@@ -6,14 +6,18 @@
 </script>
 
 {#snippet wheel()}
+	<circle class="halo" r="39" />
+	<circle class="rim" r="29" />
 	<g class="wheel">
-		<circle class="tyre" r="33" />
-		<circle class="rim" r="26.5" />
 		{#each spokes as angle}
-			<path class="spoke" d="M0-5V-27" transform={`rotate(${angle})`} />
+			<path class="spoke" d="M-3.4-7L-2-27M3.4-7L2-27" transform={`rotate(${angle})`} />
 		{/each}
-		<circle class="ink" r="7.5" />
+		<circle class="disc" r="15" />
+		<circle class="valve" cy="-24" r="2.6" />
 	</g>
+	<circle class="tyre" r="33" />
+	<circle class="ink" r="7.5" />
+	<circle class="axle" r="2.6" />
 {/snippet}
 
 <g>
@@ -112,8 +116,8 @@
 	}
 
 	.tyre,
-	.rim,
 	.spoke,
+	.disc,
 	.pole,
 	.pole-gap,
 	.net path,
@@ -123,16 +127,31 @@
 		stroke-linecap: round;
 	}
 
-	.tyre {
-		stroke-width: 9;
+	/* Light rims with dark spokes; set --rim where the wheels stand on a dark road. */
+	.rim,
+	.axle {
+		fill: var(--rim, var(--paper));
 	}
 
-	.rim {
-		stroke-width: 2;
+	.halo {
+		fill: var(--paper);
+	}
+
+	.tyre {
+		stroke-width: 10;
 	}
 
 	.spoke {
-		stroke-width: 5.5;
+		stroke-width: 3.6;
+	}
+
+	.disc {
+		stroke-width: 2;
+		stroke-dasharray: 5 2.4;
+	}
+
+	.valve {
+		fill: var(--valve, var(--ink));
 	}
 
 	.pole {
@@ -153,7 +172,7 @@
 	}
 
 	.wheel {
-		animation: roll 0.7s linear infinite;
+		animation: roll var(--spin, 0.7s) linear infinite;
 	}
 
 	@keyframes roll {

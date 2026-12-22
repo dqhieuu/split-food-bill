@@ -167,6 +167,9 @@
 			data-stage={stage}
 			data-finish={best?.finish}
 			style:--power={throttle.power}
+			style:--lift={stage === 'rev' ? throttle.power : 0}
+			style:--close={stage === 'rev' ? throttle.power : 1}
+			style:--twist={held && stage === 'rev' ? 0.3 + throttle.power * 0.7 : 0}
 			style:--accent={accent}
 			bind:this={scene}
 		>
@@ -208,16 +211,47 @@
 					}}
 					oncontextmenu={(event) => event.preventDefault()}
 				>
-					<svg viewBox="0 0 120 74" aria-hidden="true">
-						<path class="dial" pathLength="100" d="M14 62A47 47 0 0 1 106 62" />
+					<svg viewBox="0 0 330 176" aria-hidden="true">
+						<defs>
+							<clipPath id="grip-shape"><rect x="152" y="58" width="150" height="46" rx="9" /></clipPath>
+						</defs>
+						<!-- Rev counter clamped to the bar -->
+						<path class="metal" d="M48 74H160V90H48Z" />
+						<circle class="gauge" cx="62" cy="66" r="50" />
+						<path class="dial" pathLength="100" d="M29 87A39 39 0 1 1 95 87" />
 						<path
 							class="dial-power"
 							pathLength="100"
-							d="M14 62A47 47 0 0 1 106 62"
+							d="M29 87A39 39 0 1 1 95 87"
 							style:stroke-dasharray={`${throttle.power * 100} 100`}
 						/>
-						<path class="needle" d="M57 62L60 24L63 62Z" style:rotate={`${throttle.power * 156 - 78}deg`} />
-						<circle cx="60" cy="62" r="7" />
+						<path class="needle" d="M58 66L62 33L66 66Z" style:rotate={`${throttle.power * 236 - 118}deg`} />
+						<circle class="hub" cx="62" cy="66" r="6" />
+						<!-- Brake lever and switch box -->
+						<path class="metal" d="M128 50C170 26 236 22 296 34C303 36 302 46 294 45C236 36 178 42 142 62Z" />
+						<path class="rubber" d="M120 52H154V110H120Z" />
+						<circle class="kill" cx="137" cy="68" r="7" />
+						<path class="metal" d="M129 86H145V98H129Z" />
+						<!-- The grip rolls: its ribs slide round while the outline stays put -->
+						<rect class="rubber" x="152" y="58" width="150" height="46" rx="9" />
+						<g clip-path="url(#grip-shape)">
+							<g class="ribs">
+								{#each { length: 14 } as _, index}<path d={`M150 ${index * 9 - 16}H304`} />{/each}
+								<path class="mark" d="M150 47H304" />
+							</g>
+							<path class="gleam" d="M150 68H304" />
+						</g>
+						<path class="metal" d="M302 54H312Q320 54 320 62V100Q320 108 312 108H302Z" />
+						<!-- Gloved hand, rolling with it -->
+						<g class="hand">
+							<path class="glove cuff" d="M196 128L262 124L274 190H190Z" />
+							<path
+								class="glove"
+								d="M178 74C176 58 186 48 198 52C200 42 216 40 221 50C226 40 242 41 245 51C251 43 266 46 267 57C276 58 279 70 275 82L266 126C262 140 200 142 195 128Z"
+							/>
+							<path class="seam" d="M200 54V74M222 51V73M245 52V74M200 96C218 104 246 104 264 94" />
+							<path class="glove" d="M196 112C182 118 168 110 164 98C162 88 174 84 181 91L200 100Z" />
+						</g>
 					</svg>
 					<strong>{hint}</strong>
 					<span class="chase-twists" aria-hidden="true">
