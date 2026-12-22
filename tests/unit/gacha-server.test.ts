@@ -83,6 +83,23 @@ describe('gacha on the server', () => {
 		expect(next.state).toMatchObject({ rolls: 0, totalRolls: 11 });
 	});
 
+	it('remembers prized dogs across pulls and shows them on the profile', async () => {
+		const { store } = fixture();
+		await gachaCheckIn(store, 'lunch', uid, lateEvening);
+		// The rolls pick the rank, then the card, then the printing: the first Ultra Rare, in the rarest printing.
+		const prized = CARDS.find((card) => card.rank === 'UR')!;
+		expect(prized.kind).toBe('dog');
+		const rolls = [0.999999, 0, 0.999999];
+		const reply = await gachaPull(store, 'lunch', uid, { count: 1, requestId: first }, lateEvening, () =>
+			rolls.shift()!
+		);
+		const expected = [{ cardId: prized.id, finish: 'prism', date: '2026-12-28' }];
+		expect(reply.state.history).toEqual(expected);
+		// Rolls 0, 0, 0 give the first plain Common, which is not worth remembering.
+		await gachaPull(store, 'lunch', uid, { count: 1, requestId: second }, afterMidnight, () => 0);
+		expect((await readGachaProfile(store, 'lunch', uid, uid, afterMidnight)).history).toEqual(expected);
+	});
+
 	it('refuses to spend rolls that are not there and writes nothing', async () => {
 		const { store, written } = fixture();
 		await expect(gachaPull(store, 'lunch', uid, { count: 1, requestId: first })).rejects.toMatchObject({

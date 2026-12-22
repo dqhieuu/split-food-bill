@@ -1,4 +1,4 @@
-import { FINISH_IDS, streakOn, type GachaState, type HungCard } from './check-in';
+import { FINISH_IDS, streakOn, type GachaState, type HungCard, type PullRecord } from './check-in';
 import { CARDS, collectionProgress, printingRate, type GachaCard } from './gacha';
 
 /** Hooks on a member's profile board. */
@@ -8,6 +8,7 @@ export type Slot = HungCard | null;
 /** What everyone in the group may see; rolls and the full collection stay private. */
 export type GachaProfile = {
 	showcase: HungCard[];
+	history: PullRecord[];
 	streak: number;
 	checkInDays: number;
 	owned: number;
@@ -55,10 +56,18 @@ export function toggleSlot(slots: Slot[], card: HungCard): Slot[] {
 	return target < 0 ? slots : slots.with(target, hung >= 0 ? null : card);
 }
 
+/** Hangs a card on one hook. A card that already hangs swaps places with whatever was there. */
+export function placeSlot(slots: Slot[], card: HungCard, target: number): Slot[] {
+	if (!(target in slots) || sameCard(slots[target], card)) return slots;
+	const from = slots.findIndex((slot) => sameCard(slot, card));
+	return slots.map((slot, index) => (index === target ? card : index === from ? slots[target] : slot));
+}
+
 export function gachaProfile(state: GachaState, today: string): GachaProfile {
 	const { owned, total } = collectionProgress(state);
 	return {
 		showcase: state.showcase ?? [],
+		history: state.history ?? [],
 		streak: streakOn(state.checkIns, today),
 		checkInDays: state.checkIns.length,
 		owned,

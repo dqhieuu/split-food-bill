@@ -6,6 +6,8 @@ export type OwnedCard = { first: string; copies: Partial<Record<FinishId, number
 
 /** One card on the member's profile board, in the printing they chose. */
 export type HungCard = { cardId: string; finish: FinishId };
+/** One pull worth showing off, with the local date it happened. */
+export type PullRecord = HungCard & { date: string };
 
 export type GachaState = {
 	/** Local dates (YYYY-MM-DD), oldest first, no repeats. */
@@ -15,6 +17,8 @@ export type GachaState = {
 	cards: Record<string, OwnedCard>;
 	/** Dog cards hung on the profile, left to right. Missing until the member hangs one. */
 	showcase?: HungCard[];
+	/** The latest pulls of prized dogs, newest first. */
+	history?: PullRecord[];
 };
 
 /** Rolls for each day of a seven-day streak; the cycle then starts again. */

@@ -3,6 +3,7 @@ import { FINISH_IDS, checkIn, emptyGachaState, type GachaState } from '../../src
 import { pull, secureRandom, toPulledCard, type PulledCard } from '../../src/lib/domain/gacha';
 import { DomainError, localDate } from '../../src/lib/domain/ledger';
 import { SHOWCASE_SIZE, canHang, gachaProfile, type GachaProfile } from '../../src/lib/domain/showcase';
+import { recordPulls } from '../../src/lib/domain/pull-history';
 import { requireGroup } from './groups';
 import type { DataStore } from './store';
 
@@ -72,7 +73,8 @@ export async function gachaPull(
 		if (saved.lastPull?.id === requestId)
 			return { state: visible(saved), today, pulled: saved.lastPull.pulled };
 		if (saved.rolls < count) throw new DomainError('Không đủ lượt quay.', 409);
-		const { state, results } = pull(visible(saved), count, random, today);
+		const { state: drawn, results } = pull(visible(saved), count, random, today);
+		const state: GachaState = { ...drawn, history: recordPulls(saved.history, results, today) };
 		const pulled = results.map(toPulledCard);
 		const next: SavedGacha = { ...state, lastPull: { id: requestId, pulled } };
 		writes.push(store.write(pathOf(groupId, uid), next));
