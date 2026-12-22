@@ -141,7 +141,6 @@
 }
 
 .cal-grid {
-	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--spacing) * 2.5);
@@ -151,19 +150,6 @@
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: calc(var(--spacing) * 2.5);
-}
-
-/* WebGL flame border around consecutive eating day runs (>= 5), adapted from Canvas UI Flame Wrap. */
-.cal-flame-layer {
-	position: absolute;
-	top: -56px;
-	right: -24px;
-	bottom: -28px;
-	left: -24px;
-	z-index: 2;
-	width: calc(100% + 48px);
-	height: calc(100% + 84px);
-	pointer-events: none;
 }
 
 .cal-weekday {

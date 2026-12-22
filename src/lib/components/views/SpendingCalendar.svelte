@@ -8,12 +8,10 @@
 	import { toLunar } from '$lib/domain/lunar';
 	import {
 		calendarMonth,
-		consecutiveEatingRanges,
 		daysInMonth,
 		spendingPercentageColor,
 		type CalendarBill
 	} from '$lib/domain/calendar';
-	import { createCalendarFlames, type CalendarFlamesInstance } from './calendar-flames';
 	// A day cell has room for three 22px bill bars; past that, compact mode shows two plus "+N".
 	const MAX_BARS = 3;
 	const COMPACT_BARS = 2;
@@ -37,9 +35,6 @@
 	let payerFilter = $state('all');
 	let openPopover = $state<string | null>(null);
 	let inspector: HTMLElement | undefined = $state();
-	let gridEl: HTMLDivElement | undefined = $state();
-	let flameCanvas: HTMLCanvasElement | undefined = $state();
-	let flameEngine: CalendarFlamesInstance | null = null;
 	$effect(() => {
 		selectedKey = monthKey === today.slice(0, 7) ? today : null;
 		openPopover = null;
@@ -57,9 +52,6 @@
 	});
 	const activePayer = $derived(monthPayers.some((p) => p.id === payerFilter) ? payerFilter : undefined);
 	const month = $derived(calendarMonth(bills, monthKey, payerName, activePayer));
-	const eatingRanges = $derived(consecutiveEatingRanges(bills));
-	const flameIdFor = (key: string) =>
-		eatingRanges.findIndex((range) => key >= range.start && key <= range.end);
 	const cells = $derived.by(() => {
 		const monthDays = daysInMonth(cursor.year, cursor.month);
 		const leading = (new Date(Date.UTC(cursor.year, cursor.month - 1, 1)).getUTCDay() + 6) % 7;
@@ -80,8 +72,7 @@
 					bills: month.days.get(key) ?? [],
 					total,
 					ratio: total / month.maxDayTotal,
-					barColor: spendingPercentageColor(total / month.maxDayTotal),
-					flameId: flameIdFor(key)
+					barColor: spendingPercentageColor(total / month.maxDayTotal)
 				};
 			})
 		];
@@ -94,24 +85,6 @@
 			rows.push(week);
 		}
 		return rows;
-	});
-	$effect(() => {
-		const grid = gridEl;
-		const canvas = flameCanvas;
-		if (!grid || !canvas) return;
-		const engine = createCalendarFlames(grid, canvas);
-		if (!engine) return;
-		flameEngine = engine;
-		engine.update();
-		return () => {
-			engine.destroy();
-			if (flameEngine === engine) flameEngine = null;
-		};
-	});
-	$effect(() => {
-		void cellRows;
-		void mobile.current;
-		flameEngine?.update();
 	});
 	const dateLabel = billDateLabel;
 	const selectedDay = $derived(cells.find((cell) => cell?.key === selectedKey));
@@ -208,7 +181,7 @@
 			</div>{/if}
 	</header>
 
-	<div class="cal-grid" role="grid" aria-label={`Chi tiêu tháng ${cursor.month}/${cursor.year}`} bind:this={gridEl}>
+	<div class="cal-grid" role="grid" aria-label={`Chi tiêu tháng ${cursor.month}/${cursor.year}`}>
 		<div class="cal-grid-row cal-week-row" role="row">
 			{#each WEEKDAYS as weekday}<span class="cal-weekday" role="columnheader">{weekday}</span>{/each}
 		</div>
@@ -218,7 +191,6 @@
 							class="cal-day"
 							class:selected={cell.key === selectedKey}
 							class:today={cell.key === today}
-							data-flame={cell.flameId >= 0 ? cell.flameId : undefined}
 							role="gridcell"
 							tabindex="0"
 							aria-selected={cell.key === selectedKey}
@@ -294,7 +266,6 @@
 							</div>
 						</div>{:else}<div class="cal-day empty" aria-hidden="true"></div>{/if}{/each}
 			</div>{/each}
-		<canvas class="cal-flame-layer" bind:this={flameCanvas} aria-hidden="true"></canvas>
 	</div>
 	{#if mobile.current && selectedDay && selectedKey}
 		<section
