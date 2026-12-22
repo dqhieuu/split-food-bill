@@ -56,6 +56,12 @@ export const comboRate = (rank: RankId, finish: FinishId): number =>
 export const spectacle = (rank: RankId, finish: FinishId): number =>
 	Math.log10(comboRate('C', 'plain') / comboRate(rank, finish));
 
+/** Milliseconds a dog stays hidden and its card is held up; shorter when several are opened in a row. */
+export function openingTimes(rank: RankId, finish: FinishId, many: boolean): { tease: number; hold: number } {
+	const power = spectacle(rank, finish);
+	return { tease: (many ? 620 : 900) + power * 420, hold: (many ? 850 : 1500) + power * 480 };
+}
+
 /** The most spectacular printing owned. */
 export const bestFinish = (owned: OwnedCard | undefined): FinishId | undefined =>
 	FINISH_IDS.findLast((id) => owned?.copies[id]);

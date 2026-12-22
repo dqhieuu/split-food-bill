@@ -6,6 +6,7 @@ import {
 	RATES,
 	cardRate,
 	cardsOfRank,
+	comboRate,
 	pull,
 	type PullResult,
 	type RankId
@@ -100,3 +101,39 @@ export function collectionDays(
 		return { cards, low: at(0.1), median: at(0.5), high: at(0.9) };
 	});
 }
+
+export type Combo = { rank: RankId; finish: FinishId; rate: number };
+/** All 24 pairs of rank and printing, with their percentage per roll. */
+export const COMBOS: Combo[] = RANKS.flatMap((rank) =>
+	FINISHES.map((finish) => ({ rank: rank.id, finish: finish.id, rate: comboRate(rank.id, finish.id) }))
+);
+
+/** A card that shows this pair. */
+export function exampleOf({ rank, finish }: Combo, random: Random = Math.random): PullResult {
+	const pool = cardsOfRank(rank);
+	return { card: pool[Math.floor(random() * pool.length)], finish, isNew: true };
+}
+
+/** Chance, from 0 to 1, of seeing something with this percentage at least once in so many rolls. */
+export const chanceWithin = (rate: number, rolls: number): number => 1 - (1 - rate / 100) ** rolls;
+
+/**
+ * Chance of owning every pair after so many rolls. Treating the pairs as independent is off by a hair only: they
+ * compete for the same rolls, which matters less the more rolls there are.
+ */
+export const chanceOfAll = (rolls: number): number =>
+	COMBOS.reduce((chance, { rate }) => chance * chanceWithin(rate, rolls), 1);
+
+/** Average rolls until every pair has been seen: the integral of the chance that one is still missing. */
+export function rollsForAll(): number {
+	const step = 20;
+	let total = 0;
+	for (let rolls = 0; rolls < 200_000; rolls += step) {
+		const middle = rolls + step / 2;
+		total += step * (1 - COMBOS.reduce((all, { rate }) => all * -Math.expm1((-rate / 100) * middle), 1));
+	}
+	return total;
+}
+
+/** Rolls a player gets per day over a full streak week. */
+export const ROLLS_PER_DAY = STREAK_REWARDS.reduce((sum, rolls) => sum + rolls, 0) / STREAK_REWARDS.length;

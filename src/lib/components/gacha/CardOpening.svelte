@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import { comboRate, finishOf, rankOf, spectacle, type PullResult } from '$lib/domain/gacha';
+	import { comboRate, finishOf, openingTimes, rankOf, spectacle, type PullResult } from '$lib/domain/gacha';
 	import { RANK_ACCENTS, createChaseCanvas, type ChaseCanvas } from '$lib/graphics/chase-canvas';
 	import GachaCard from './GachaCard.svelte';
 	import OpeningAct from './OpeningAct.svelte';
@@ -25,8 +25,9 @@
 	const current = $derived(queue[index]);
 	const power = $derived(spectacle(current.card.rank, current.finish));
 	/** The rarer the pair, the longer the dog stays hidden and the longer the card is held up. */
-	const tease = $derived((many ? 620 : 900) + power * 420);
-	const hold = $derived((many ? 850 : 1500) + power * 480);
+	const times = $derived(openingTimes(current.card.rank, current.finish, many));
+	const tease = $derived(times.tease);
+	const hold = $derived(times.hold);
 	const odds = $derived(
 		new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 3 }).format(
 			100 / comboRate(current.card.rank, current.finish)

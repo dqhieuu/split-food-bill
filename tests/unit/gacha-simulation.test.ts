@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { highlightOf } from '../../src/lib/domain/gacha';
-import { collectionDays, pullStats, stagedPull } from '../../src/lib/domain/gacha-simulation';
+import {
+	COMBOS,
+	chanceOfAll,
+	chanceWithin,
+	collectionDays,
+	exampleOf,
+	pullStats,
+	rollsForAll,
+	stagedPull
+} from '../../src/lib/domain/gacha-simulation';
 
 /** Deterministic uniform numbers (mulberry32). */
 function seeded(seed: number) {
@@ -44,5 +53,39 @@ describe('pull simulator', () => {
 		expect(half.median).toBeLessThanOrEqual(36);
 		expect(half.low).toBeLessThanOrEqual(half.median);
 		expect(most.median).toBeGreaterThan(half.high);
+	});
+
+	it('has an example for each of the 24 pairs, and their rates cover everything', () => {
+		expect(COMBOS).toHaveLength(24);
+		expect(COMBOS.reduce((sum, { rate }) => sum + rate, 0)).toBeCloseTo(100, 10);
+		for (const combo of COMBOS) {
+			const { card, finish } = exampleOf(combo, seeded(2));
+			expect([card.rank, finish]).toEqual([combo.rank, combo.finish]);
+		}
+	});
+
+	it('works out the chance of a pair within so many rolls', () => {
+		expect(chanceWithin(50, 1)).toBeCloseTo(0.5, 10);
+		expect(chanceWithin(50, 2)).toBeCloseTo(0.75, 10);
+		expect(chanceWithin(0.0105, 0)).toBe(0);
+		expect(chanceOfAll(23)).toBeLessThan(1e-9);
+		expect(chanceOfAll(200_000)).toBeGreaterThan(0.999);
+	});
+
+	it('agrees with played-out games on the rolls needed for all 24 pairs', () => {
+		const random = seeded(11);
+		const games = 400;
+		let total = 0;
+		for (let game = 0; game < games; game++) {
+			const missing = new Set(COMBOS);
+			// Jump straight to the next roll that brings something new.
+			while (missing.size) {
+				const open = [...missing].reduce((sum, { rate }) => sum + rate, 0) / 100;
+				total += open >= 1 ? 1 : Math.ceil(Math.log(1 - random()) / Math.log(1 - open));
+				let value = random() * open * 100;
+				for (const combo of missing) if ((value -= combo.rate) < 0 && missing.delete(combo)) break;
+			}
+		}
+		expect(Math.abs(total / games / rollsForAll() - 1)).toBeLessThan(0.15);
 	});
 });

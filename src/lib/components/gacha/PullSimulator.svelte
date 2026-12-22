@@ -13,6 +13,7 @@
 	} from '$lib/domain/gacha-simulation';
 	import CardOpening from './CardOpening.svelte';
 	import DogChase from './DogChase.svelte';
+	import OpeningLab from './OpeningLab.svelte';
 	import PullReveal from './PullReveal.svelte';
 
 	const PULL_CHOICES = [100, 1_000, 10_000, 100_000];
@@ -163,6 +164,7 @@
 				{/if}
 			</div>
 		{/if}
+		<OpeningLab />
 	</div>
 </section>
 
