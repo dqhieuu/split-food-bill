@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { X } from '@lucide/svelte';
+	import { cardDrag } from '$lib/client/card-drag';
 	import { Button } from '$lib/components/ui/button';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import type { HungCard } from '$lib/domain/check-in';
@@ -9,6 +10,7 @@
 		SHOWCASE_SIZE,
 		hungCards,
 		ownedDogs,
+		placeSlot,
 		sameCard,
 		toSlots,
 		toggleSlot,
@@ -18,14 +20,18 @@
 	import GachaCard from '../gacha/GachaCard.svelte';
 	import Modal from '../Modal.svelte';
 
+	/** Dropping a hung card on the list takes it down. */
+	const TAKE_DOWN = -1;
 	let { open = $bindable(false), store }: { open: boolean; store: GachaStore } = $props();
 	let slots = $state.raw<Slot[]>(toSlots([]));
+	let list = $state<HTMLElement>();
 	let saving = $state(false);
 	let error = $state('');
+	const toHung = ({ card, finish }: DogPrinting): HungCard => ({ cardId: card.id, finish });
 	const owned = $derived(ownedDogs(store.state));
+	const waiting = $derived(owned.map(toHung).filter((hung) => !slots.some((slot) => sameCard(slot, hung))));
 	const chosen = $derived(slots.filter((slot) => slot !== null));
 	const full = $derived(chosen.length === SHOWCASE_SIZE);
-	const toHung = ({ card, finish }: DogPrinting): HungCard => ({ cardId: card.id, finish });
 
 	$effect(() => {
 		if (!open) return;
@@ -35,6 +41,14 @@
 		});
 	});
 
+	/** The picked card leaves the list, so keyboard focus moves on to the one that takes its place. */
+	async function pick(index: number) {
+		if (full) return;
+		slots = toggleSlot(slots, waiting[index]);
+		await tick();
+		const buttons = list?.querySelectorAll('button') ?? [];
+		buttons[Math.min(index, buttons.length - 1)]?.focus({ preventScroll: true });
+	}
 	async function save() {
 		if (saving) return;
 		saving = true;
@@ -53,16 +67,22 @@
 <Modal
 	bind:open
 	title="Chọn chó để treo"
-	description="Bấm vào thẻ để treo, bấm lại để gỡ."
+	description="Bấm hoặc kéo thẻ lên móc để treo. Bấm hoặc kéo xuống để gỡ."
 	wide
 	locked={saving}
 >
 	<ol class="hook-tray" aria-label="Thẻ đang treo">
 		{#each slots as slot, index}
 			{@const printing = slot && hungCards([slot])[0]}
-			<li>
+			<li data-hook={index}>
 				<button
 					type="button"
+					use:cardDrag={{
+						enabled: !!slot && !saving,
+						onDrop: (to) => {
+							if (slot) slots = to === TAKE_DOWN ? toggleSlot(slots, slot) : placeSlot(slots, slot, to);
+						}
+					}}
 					aria-label={printing
 						? `Gỡ ${printing.card.name}, bản ${finishOf(printing.finish).name}`
 						: `Móc ${index + 1} đang trống`}
@@ -82,30 +102,30 @@
 			</li>
 		{/each}
 	</ol>
-	<p class="gacha-note" role="status">
-		{full
-			? `Đã treo đủ ${SHOWCASE_SIZE} thẻ. Gỡ một thẻ nếu muốn đổi.`
-			: `Đang treo ${chosen.length}/${SHOWCASE_SIZE} thẻ.`}
-	</p>
-	<ul class="collection-grid showcase-choices" aria-label="Thẻ chó bạn đang có">
-		{#each owned as printing (printing.card.id + printing.finish)}
-			{@const hung = toHung(printing)}
-			{@const picked = slots.some((slot) => sameCard(slot, hung))}
-			<li>
-				<button
-					type="button"
-					aria-pressed={picked}
-					disabled={saving || (full && !picked)}
-					onclick={() => (slots = toggleSlot(slots, hung))}
-				>
-					<GachaCard card={printing.card} finish={printing.finish} />
-					<span class="card-caption">
-						{printing.card.name}<small>{finishOf(printing.finish).name}</small>
-					</span>
-				</button>
-			</li>
-		{/each}
-	</ul>
+	<div class="showcase-choices" data-hook={TAKE_DOWN}>
+		<p class="gacha-note" role="status">
+			{full
+				? `Đã treo đủ ${SHOWCASE_SIZE} thẻ. Kéo thẻ khác đè lên để thay, hoặc kéo một thẻ xuống để gỡ.`
+				: `Đang treo ${chosen.length}/${SHOWCASE_SIZE} thẻ.`}
+		</p>
+		<ul class="collection-grid" aria-label="Thẻ chó chưa treo" bind:this={list}>
+			{#each waiting as hung, index (hung.cardId + hung.finish)}
+				{@const { card, finish } = hungCards([hung])[0]}
+				<li>
+					<button
+						type="button"
+						aria-disabled={full}
+						disabled={saving}
+						use:cardDrag={{ enabled: !saving, onDrop: (to) => (slots = placeSlot(slots, hung, to)) }}
+						onclick={() => pick(index)}
+					>
+						<GachaCard {card} {finish} />
+						<span class="card-caption">{card.name}<small>{finishOf(finish).name}</small></span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</div>
 	<div class="showcase-actions">
 		{#if error}<p class="validation-error" role="alert">{error}</p>{/if}
 		<Button variant="outline" disabled={saving} onclick={() => (open = false)}>Huỷ</Button>

@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { emptyGachaState, type GachaState, type HungCard } from '../../src/lib/domain/check-in';
-import { CARDS } from '../../src/lib/domain/gacha';
+import { CARDS, type GachaCard, type RankId } from '../../src/lib/domain/gacha';
 import {
 	SHOWCASE_SIZE,
 	canHang,
 	gachaProfile,
 	hungCards,
 	ownedDogs,
+	placeSlot,
 	toSlots,
 	toggleSlot
 } from '../../src/lib/domain/showcase';
+import { HISTORY_SIZE, isPrized, recordPulls } from '../../src/lib/domain/pull-history';
 import { memberMeals } from '../../src/lib/domain/meals';
 import type { Bill } from '../../src/lib/domain/types';
 
@@ -33,10 +35,10 @@ const owning = (...cards: HungCard[]): GachaState => ({
 describe('hanging dog cards', () => {
 	it('offers every owned dog printing, rarest first, and never food', () => {
 		const state = owning(hang(0), hang(0, 'prism'), hang(1), { cardId: food.id, finish: 'prism' });
-		const offered = ownedDogs(state).map(({ card, finish }) => [card.id, finish]);
+		const offered = ownedDogs(state).map(({ card, finish }) => ({ cardId: card.id, finish }));
 		expect(offered).toHaveLength(3);
-		expect(offered[0]).toEqual([dogs[0].id, 'prism']);
-		expect(offered.flat()).not.toContain(food.id);
+		expect(offered[0]).toEqual(hang(0, 'prism'));
+		expect(offered.map(({ cardId }) => cardId)).not.toContain(food.id);
 	});
 
 	it('allows only printings the member owns, once each, up to the number of hooks', () => {
@@ -65,6 +67,15 @@ describe('hanging dog cards', () => {
 		expect(toggleSlot(full, hang(4))).toBe(full);
 	});
 
+	it('drops a card on a chosen hook, swapping two hung cards and replacing with a new one', () => {
+		const slots = toSlots([hang(0), hang(1), hang(2)]);
+		expect(placeSlot(slots, hang(0), 2)).toEqual([hang(2), hang(1), hang(0), null]);
+		expect(placeSlot(slots, hang(0), 3)).toEqual([null, hang(1), hang(2), hang(0)]);
+		expect(placeSlot(slots, hang(4), 1)).toEqual([hang(0), hang(4), hang(2), null]);
+		expect(placeSlot(slots, hang(0), 0)).toBe(slots);
+		expect(placeSlot(slots, hang(0), 9)).toBe(slots);
+	});
+
 	it('skips hung cards this build does not know', () => {
 		expect(hungCards([{ cardId: 'gone', finish: 'plain' }, hang(0)]).map(({ card }) => card.id)).toEqual([
 			dogs[0].id
@@ -80,12 +91,43 @@ describe('hanging dog cards', () => {
 		};
 		expect(gachaProfile(state, '2026-12-23')).toEqual({
 			showcase: [hang(1)],
+			history: [],
 			streak: 2,
 			checkInDays: 3,
 			owned: 2,
 			total: CARDS.length
 		});
 		expect(gachaProfile(emptyGachaState(), '2026-12-23')).toMatchObject({ showcase: [], owned: 0 });
+	});
+});
+
+describe('pull history', () => {
+	const dogOf = (rank: RankId) => dogs.find((card) => card.rank === rank)!;
+	const result = (card: GachaCard, finish: HungCard['finish'] = 'plain') => ({ card, finish, isNew: true });
+
+	it('counts a dog as prized from Super Rare up, or in a sparkling printing of any rank', () => {
+		expect(['C', 'U', 'R', 'SR', 'SSR', 'UR'].map((rank) => isPrized(result(dogOf(rank as RankId))))).toEqual(
+			[false, false, false, true, true, true]
+		);
+		expect(isPrized(result(dogOf('C'), 'color'))).toBe(false);
+		expect(isPrized(result(dogOf('C'), 'foil'))).toBe(true);
+		expect(isPrized(result(dogOf('C'), 'prism'))).toBe(true);
+	});
+
+	it('never counts food, however rare', () => {
+		const feast = CARDS.find((card) => card.kind === 'food' && card.rank === 'UR')!;
+		expect(isPrized(result(feast, 'prism'))).toBe(false);
+	});
+
+	it('keeps the ten latest prized pulls, newest first', () => {
+		const old = recordPulls(undefined, [result(dogOf('UR')), result(dogOf('C'))], '2026-12-20');
+		expect(old).toEqual([{ cardId: dogOf('UR').id, finish: 'plain', date: '2026-12-20' }]);
+		const next = recordPulls(old, [result(dogOf('SR')), result(dogOf('SSR'))], '2026-12-21');
+		expect(next.map(({ cardId }) => cardId)).toEqual([dogOf('SSR').id, dogOf('SR').id, dogOf('UR').id]);
+		const many = Array.from({ length: 10 }, () => result(dogOf('SR'), 'prism'));
+		const full = recordPulls(next, many, '2026-12-22');
+		expect(full).toHaveLength(HISTORY_SIZE);
+		expect(full.every(({ date }) => date === '2026-12-22')).toBe(true);
 	});
 });
 

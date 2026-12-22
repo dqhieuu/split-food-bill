@@ -86,7 +86,9 @@ export function createGachaStore(groupId: string): GachaStore {
 			accept((await post('showcase', { cards })) as Reply);
 		},
 		async profileOf(memberId) {
-			return (await requestJson(`${path}/${encodeURIComponent(memberId)}`)) as GachaProfile;
+			const reply = await requestJson(`${path}/${encodeURIComponent(memberId)}`);
+			// A Worker from before the pull history leaves it out.
+			return { history: [], ...reply } as GachaProfile;
 		},
 		async pull(count) {
 			pending = pending?.count === count ? pending : { id: crypto.randomUUID(), count };

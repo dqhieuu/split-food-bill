@@ -262,6 +262,37 @@
 	outline-offset: 3px;
 }
 
+.board-error {
+	margin-top: calc(var(--spacing) * 5);
+	font-weight: 600;
+	color: var(--md-sys-color-error);
+}
+
+/* Dragging: the card lifts off, the hook under it lights up. */
+.hung-cards .draggable,
+.hook-tray button:not([aria-disabled='true']),
+.showcase-choices button {
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.hung-cards [data-dragging],
+.hook-tray [data-dragging],
+.showcase-choices [data-dragging] {
+	z-index: 5;
+	cursor: grabbing;
+	pointer-events: none;
+	filter: drop-shadow(0 1rem 1rem var(--app-shadow-strong));
+}
+
+[data-hook][data-drop] {
+	outline: 3px solid var(--md-sys-color-primary);
+	outline-offset: 5px;
+	border-radius: 0.375rem;
+}
+
 /* One line holds every card; each hangs from its own clip. */
 .hung-cards {
 	position: relative;
@@ -463,8 +494,56 @@
 	}
 }
 
+/* Prized pulls run across the whole stage. */
+.pull-board {
+	grid-column: 1 / -1;
+	padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6) calc(var(--spacing) * 6);
+	border-radius: 1.25rem;
+	background: var(--profile-dots), var(--profile-sheet);
+	box-shadow: var(--profile-lift);
+	rotate: -0.25deg;
+}
+
+.pull-board header p {
+	margin-top: var(--spacing);
+}
+
+.pull-history {
+	display: grid;
+	grid-template-columns: repeat(10, minmax(0, 1fr));
+	gap: calc(var(--spacing) * 4) calc(var(--spacing) * 3);
+	margin-top: calc(var(--spacing) * 5);
+}
+
+.pull-history li {
+	font-size: var(--md-sys-typescale-label-large-size);
+	line-height: 1.35;
+}
+
+.pull-history strong {
+	display: block;
+	margin-top: calc(var(--spacing) * 2);
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.pull-history time {
+	font-variant-numeric: tabular-nums;
+}
+
+.pull-empty {
+	margin-top: calc(var(--spacing) * 4);
+}
+
 /* Editor */
 .hook-tray {
+	/* Stays in view so cards from further down can be dragged onto it. */
+	position: sticky;
+	z-index: 2;
+	top: calc(var(--spacing) * -6);
+	margin: calc(var(--spacing) * -3) calc(var(--spacing) * -6);
+	padding: calc(var(--spacing) * 3) calc(var(--spacing) * 6);
+	background: var(--md-sys-color-surface-bright);
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 6.5rem));
 	gap: calc(var(--spacing) * 3);
@@ -511,12 +590,14 @@
 	color: var(--md-sys-color-on-surface-variant);
 }
 
-.showcase-choices button[aria-pressed='true'] .gacha-card {
-	outline: 3px solid var(--md-sys-color-primary);
-	outline-offset: 3px;
+.showcase-choices {
+	display: grid;
+	align-content: start;
+	gap: calc(var(--spacing) * 4);
+	min-height: 12rem;
 }
 
-.showcase-choices button:disabled {
+.showcase-choices button:is(:disabled, [aria-disabled='true']) {
 	opacity: 0.45;
 	cursor: default;
 }
@@ -545,6 +626,10 @@
 }
 
 @container (max-width: 56rem) {
+	.pull-history {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+
 	.profile-layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: calc(var(--spacing) * 2);
@@ -585,6 +670,15 @@
 
 	.meal-receipts {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pull-board {
+		margin-top: calc(var(--spacing) * 4);
+		padding-inline: calc(var(--spacing) * 5);
+	}
+
+	.pull-board .pull-history {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 
 	.meal-receipts li:nth-child(n) {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Paperclip, Pencil, RefreshCw } from '@lucide/svelte';
+	import { cardDrag } from '$lib/client/card-drag';
 	import { Button } from '$lib/components/ui/button';
 	import { finishOf, rankOf } from '$lib/domain/gacha';
 	import { SHOWCASE_SIZE, type DogPrinting } from '$lib/domain/showcase';
@@ -12,6 +13,8 @@
 		ready,
 		error,
 		canPick,
+		moveError,
+		onMove,
 		onEdit,
 		onRetry
 	}: {
@@ -21,6 +24,9 @@
 		ready: boolean;
 		error: string;
 		canPick: boolean;
+		moveError: string;
+		/** Hangs one of the cards on another hook. Without it the cards stay put. */
+		onMove?: (from: number, to: number) => void;
 		onEdit: () => void;
 		onRetry: () => void;
 	} = $props();
@@ -36,8 +42,12 @@
 	</header>
 	{#if ready && hung.length}
 		<ul class="hung-cards">
-			{#each hung as { card, finish } (card.id + finish)}
-				<li>
+			{#each hung as { card, finish }, index (card.id + finish)}
+				<li
+					data-hook={index}
+					class:draggable={!!onMove}
+					use:cardDrag={{ enabled: !!onMove, onDrop: (to) => onMove?.(index, to) }}
+				>
 					<GachaCard {card} {finish} eager live />
 					<span class="sr-only">{card.name}, {rankOf(card.rank).name}, bản {finishOf(finish).name}</span>
 					{#if finish !== 'plain'}<span class="finish-sticker" aria-hidden="true">
@@ -45,8 +55,9 @@
 						</span>{/if}
 				</li>
 			{/each}
-			{#each free}<li class="free-hook" aria-hidden="true"></li>{/each}
+			{#each free, index}<li class="free-hook" data-hook={hung.length + index} aria-hidden="true"></li>{/each}
 		</ul>
+		{#if moveError}<p class="board-error" role="alert">{moveError}</p>{/if}
 	{:else if ready}
 		<div class="board-empty">
 			{#if canPick}

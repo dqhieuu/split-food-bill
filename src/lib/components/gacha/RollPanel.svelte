@@ -132,10 +132,7 @@
 				</tr>
 			</tfoot>
 		</table>
-		<p class="gacha-note">
-			Rank chỉ để vui, kiểu thẻ mới là thứ đáng khoe. Kiểu thẻ quay riêng với rank, và một thẻ Common lấp lánh
-			còn khó ra hơn một thẻ Ultra Rare thường. Không có bảo hiểm: kẻ mạnh không cần bảo hiểm.
-		</p>
+		<p class="gacha-note">Kẻ mạnh thì cần gì bảo hiểm</p>
 	</div>
 </section>
 

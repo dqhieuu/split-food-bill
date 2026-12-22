@@ -4,12 +4,21 @@
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import type { RunCommand } from '$lib/client/types';
 	import { RECENT_MEALS, memberMeals } from '$lib/domain/meals';
-	import { gachaProfile, hungCards, ownedDogs, type GachaProfile } from '$lib/domain/showcase';
+	import type { HungCard } from '$lib/domain/check-in';
+	import {
+		gachaProfile,
+		hungCards,
+		ownedDogs,
+		placeSlot,
+		toSlots,
+		type GachaProfile
+	} from '$lib/domain/showcase';
 	import type { AppState } from '$lib/domain/types';
 	import BillDetail from '../BillDetail.svelte';
 	import DogBoard from '../profile/DogBoard.svelte';
 	import MealReceipts from '../profile/MealReceipts.svelte';
 	import MemberBadge from '../profile/MemberBadge.svelte';
+	import PrizedPulls from '../profile/PrizedPulls.svelte';
 	import ShowcaseEditor from '../profile/ShowcaseEditor.svelte';
 
 	let {
@@ -42,12 +51,16 @@
 	let visited = $state.raw<GachaProfile | null>(null);
 	let visitError = $state('');
 	let attempt = $state(0);
+	/** Shown at once after a drag, until the server has saved it. */
+	let moved = $state.raw<HungCard[] | null>(null);
+	let moveError = $state('');
 	const profile = $derived(isOwn ? (store.ready ? gachaProfile(store.state, store.today) : null) : visited);
 	const error = $derived(isOwn ? store.error : visitError);
-	const hung = $derived(profile ? hungCards(profile.showcase) : []);
+	const hung = $derived(profile ? hungCards(moved ?? profile.showcase) : []);
 
 	$effect(() => {
 		void attempt;
+		moveError = '';
 		visited = null;
 		visitError = '';
 		if (isOwn || !member?.id) return;
@@ -73,6 +86,18 @@
 	function visit(id: string) {
 		void goto(id === actor ? '/profile' : `/profile?member=${encodeURIComponent(id)}`);
 	}
+	async function move(from: number, to: number) {
+		const cards = hung.map(({ card, finish }) => ({ cardId: card.id, finish }));
+		moved = placeSlot(toSlots(cards), cards[from], to).filter((slot) => slot !== null);
+		moveError = '';
+		try {
+			await store.hang(moved);
+		} catch (cause) {
+			moveError = cause instanceof Error ? cause.message : 'Chưa lưu được chỗ treo mới.';
+		} finally {
+			moved = null;
+		}
+	}
 	function retry() {
 		if (isOwn) void store.load();
 		else attempt += 1;
@@ -82,7 +107,7 @@
 <div class="page-heading profile-heading">
 	<div>
 		<h1>Trang cá nhân</h1>
-		<p>Chó đã treo và những bữa ăn gần nhất.</p>
+		<p>Chó đang treo, bữa ăn gần nhất và chó xịn mới quay.</p>
 	</div>
 	<label class="profile-picker">
 		<span>Xem trang của</span>
@@ -107,6 +132,8 @@
 					ready={!!profile}
 					{error}
 					canPick={isOwn && ownedDogs(store.state).length > 0}
+					{moveError}
+					onMove={isOwn && !moved ? move : undefined}
 					onEdit={() => (editing = true)}
 					onRetry={retry}
 				/>
@@ -120,6 +147,7 @@
 					}}
 				/>
 			</div>
+			{#if profile}<PrizedPulls history={profile.history} {isOwn} name={member.name} />{/if}
 		</div>
 	</div>
 	{#if isOwn}<ShowcaseEditor bind:open={editing} {store} />{/if}
