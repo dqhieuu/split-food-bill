@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import type { RankId, PullResult } from '$lib/domain/gacha';
 	import { finishOf, highlightOf } from '$lib/domain/gacha';
@@ -6,6 +8,7 @@
 	import { createChaseCanvas, type ChaseCanvas } from '$lib/graphics/chase-canvas';
 	import ExciterBike from '../exciter/ExciterBike.svelte';
 	import RunningDog from '../exciter/RunningDog.svelte';
+	import SoundToggle from './SoundToggle.svelte';
 
 	let {
 		drawn,
@@ -74,19 +77,24 @@
 
 	async function ride(effects: ChaseCanvas) {
 		stage = 'launch';
+		gachaSound.play((synth) => synth.launch());
 		effects.setSpeed(1.5);
 		// A slow connection only makes the straight longer.
 		const [cards] = await Promise.all([drawn, pause(LAUNCH_MS)]);
 		if (finished) return;
 		results = cards;
 		stage = 'drift';
+		gachaSound.play((synth) => synth.drift());
 		effects.setSpeed(2.4);
 		await pause(DRIFT_MS);
 		stage = 'catch';
+		gachaSound.play((synth) => synth.capture());
 		effects.setSpeed(0.5);
 		await pause(CATCH_MS);
 		if (finished || !best) return finish();
 		stage = 'burst';
+		const { finish: printing } = best;
+		gachaSound.play((synth) => synth.burst({ finish: printing, legendary }));
 		effects.setSpeed(0);
 		const net = pointOf(bike, 0.9, 0.38);
 		effects.burst(net.x, net.y, {
@@ -101,17 +109,25 @@
 
 	// The dialog mounts its content a moment later, so wait for the canvas itself.
 	$effect(() => {
-		if (!canvas) return;
-		const effects = createChaseCanvas(canvas);
+		const surface = canvas;
+		// Only the canvas may start this over: the sound switch must not restart a chase under way.
+		if (surface) return untrack(() => run(surface));
+	});
+
+	function run(surface: HTMLCanvasElement) {
+		const effects = createChaseCanvas(surface);
+		gachaSound.play((synth) => synth.start());
 		let last = performance.now();
 		let frame = requestAnimationFrame(function tick(now) {
 			frame = requestAnimationFrame(tick);
 			const elapsed = Math.min(50, now - last);
 			last = now;
+			gachaSound.pump();
 			if (stage === 'rev') {
 				const next = stepThrottle(throttle, held, elapsed);
 				throttle = next;
 				effects.setSpeed(next.power * 0.5);
+				gachaSound.play((synth) => synth.setPower(next.power));
 				if (next.launched) void ride(effects).catch(finish);
 			}
 			const tyre = pointOf(bike, 0.16, 0.96);
@@ -125,8 +141,9 @@
 			finished = true;
 			cancelAnimationFrame(frame);
 			effects.destroy();
+			gachaSound.play((synth) => synth.stop());
 		};
-	});
+	}
 
 	const isThrottleKey = (event: KeyboardEvent) => event.key === ' ' || event.key === 'Enter';
 </script>
@@ -208,6 +225,7 @@
 					</span>
 				</button>
 			{/if}
+			<SoundToggle class="chase-skip chase-sound" />
 			<button type="button" class="chase-skip" onclick={finish}>Bỏ qua</button>
 		</div>
 	</Dialog.Content>

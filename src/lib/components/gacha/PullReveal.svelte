@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
+	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { finishOf, type PullResult } from '$lib/domain/gacha';
 	import GachaCard from './GachaCard.svelte';
@@ -11,6 +12,13 @@
 	}: { open: boolean; results: PullResult[]; actions: Snippet } = $props();
 	const single = $derived(results.length === 1);
 	const newCount = $derived(results.filter(({ isNew }) => isNew).length);
+
+	$effect(() => {
+		if (!open) return;
+		const finishes = results.map(({ finish }) => finish);
+		// Only opening cards plays notes; turning the sound back on must not repeat them.
+		untrack(() => gachaSound.play((synth) => synth.flips(finishes)));
+	});
 </script>
 
 <Modal

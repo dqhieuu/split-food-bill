@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Ticket } from '@lucide/svelte';
+	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import {
@@ -15,6 +16,7 @@
 	import DogChase from './DogChase.svelte';
 	import GachaCard from './GachaCard.svelte';
 	import PullReveal from './PullReveal.svelte';
+	import SoundToggle from './SoundToggle.svelte';
 
 	let { store }: { store: GachaStore } = $props();
 	const BIG_PULL = 10;
@@ -31,6 +33,7 @@
 	/** The server draws first; the chase only shows what is already in the collection. */
 	function roll(count: number) {
 		if (chase) return;
+		gachaSound.unlock();
 		error = '';
 		open = false;
 		const drawn = store.pull(count).then(fromPulledCards);
@@ -61,6 +64,7 @@
 <section class="panel roll-panel" aria-labelledby="roll-title">
 	<div class="panel-heading">
 		<h2 id="roll-title">Quay thẻ</h2>
+		<SoundToggle />
 		<span class="gacha-pill active"><Ticket size={16} aria-hidden="true" />Còn {store.state.rolls} lượt</span>
 	</div>
 	<div class="gacha-panel-body">

@@ -236,6 +236,27 @@
 	color: var(--md-sys-color-on-surface-variant);
 }
 
+.sound-toggle {
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	margin: calc(var(--spacing) * -2) 0 calc(var(--spacing) * -2) auto;
+	border: 0;
+	border-radius: 0.5rem;
+	color: var(--md-sys-color-on-surface-variant);
+	background: none;
+	cursor: pointer;
+}
+
+.sound-toggle:hover {
+	background: var(--app-state-hover);
+}
+
+.sound-toggle:focus-visible {
+	outline: 2px solid var(--md-sys-color-primary);
+}
+
 /* Card */
 .gacha-card {
 	position: relative;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import type { FinishId } from '$lib/domain/check-in';
 	import { CARDS, FINISHES, RANKS, type PullResult, type RankId } from '$lib/domain/gacha';
@@ -31,11 +32,13 @@
 
 	const stage = () => stagedPull(count, { rank: rank || undefined, finish: finish || undefined });
 	function show(cards: PullResult[]) {
+		gachaSound.unlock();
 		chase = null;
 		results = cards;
 		open = true;
 	}
 	function play() {
+		gachaSound.unlock();
 		open = false;
 		chase = Promise.resolve(stage());
 	}
