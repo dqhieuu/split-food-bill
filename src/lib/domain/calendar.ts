@@ -29,6 +29,47 @@ export type CalendarMonth = {
 	averagePersonMealSpending: number | null;
 };
 
+export type EatingRange = {
+	start: string;
+	end: string;
+	days: number;
+};
+
+function shiftDateKey(key: string, days: number): string {
+	const date = new Date(`${key}T00:00:00Z`);
+	date.setUTCDate(date.getUTCDate() + days);
+	return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Consecutive local calendar days that each have at least one bill, keeping only ranges of at
+ * least `minDays` days. Ranges may cross month and year boundaries.
+ */
+export function consecutiveEatingRanges(bills: Pick<Bill, 'date'>[], minDays = 5): EatingRange[] {
+	const threshold = Math.max(1, Math.floor(minDays));
+	const keys = [...new Set(bills.map((bill) => localDate(bill.date)))].sort();
+	const ranges: EatingRange[] = [];
+	let start = '';
+	let end = '';
+	let days = 0;
+	const flush = () => {
+		if (days >= threshold) ranges.push({ start, end, days });
+	};
+	for (const key of keys) {
+		if (days > 0 && key === shiftDateKey(end, 1)) {
+			end = key;
+			days++;
+		} else {
+			flush();
+			start = key;
+			end = key;
+			days = 1;
+		}
+	}
+	flush();
+	return ranges;
+}
+
 const GREEN_HUE = 142;
 
 /** HSL hue for a ratio: 142 (green, cheap) → ~52 (yellow, medium) → 0 (red, most expensive). */

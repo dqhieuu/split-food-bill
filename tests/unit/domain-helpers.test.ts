@@ -10,7 +10,7 @@ import {
 } from '../../src/lib/domain/ledger';
 import { createDemoState } from '../../src/lib/domain/seed';
 import { toLunar } from '../../src/lib/domain/lunar';
-import { calendarMonth, severityHue } from '../../src/lib/domain/calendar';
+import { calendarMonth, consecutiveEatingRanges, severityHue } from '../../src/lib/domain/calendar';
 import type { Bill, LedgerEntry } from '../../src/lib/domain/types';
 
 describe('bill splitting', () => {
@@ -137,5 +137,60 @@ describe('spending calendar month', () => {
 		expect(month.maxBill).toBe(200000);
 		expect(month.days.get('2026-10-05')!.map((b) => b.id)).toEqual(['a']);
 		expect(month.monthTotal).toBe(300000);
+	});
+});
+
+describe('consecutive eating ranges', () => {
+	const on = (...dates: string[]) => dates.map((date) => ({ date }));
+
+	it('keeps ranges of at least five consecutive days and ignores shorter runs', () => {
+		expect(
+			consecutiveEatingRanges(
+				on(
+					'2026-10-01',
+					'2026-10-02',
+					'2026-10-03',
+					'2026-10-04',
+					'2026-10-05',
+					'2026-10-08',
+					'2026-10-09',
+					'2026-10-10',
+					'2026-10-11'
+				)
+			)
+		).toEqual([{ start: '2026-10-01', end: '2026-10-05', days: 5 }]);
+	});
+
+	it('merges consecutive days across month and year boundaries', () => {
+		expect(
+			consecutiveEatingRanges(on('2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03'))
+		).toEqual([{ start: '2026-10-30', end: '2026-11-03', days: 5 }]);
+		expect(
+			consecutiveEatingRanges(on('2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'))
+		).toEqual([{ start: '2026-12-30', end: '2027-01-03', days: 5 }]);
+	});
+
+	it('deduplicates multiple bills on the same day and keeps separate long ranges', () => {
+		expect(
+			consecutiveEatingRanges(
+				on(
+					'2026-10-01',
+					'2026-10-01',
+					'2026-10-02',
+					'2026-10-03',
+					'2026-10-04',
+					'2026-10-05',
+					'2026-10-10',
+					'2026-10-11',
+					'2026-10-12',
+					'2026-10-13',
+					'2026-10-14',
+					'2026-10-15'
+				)
+			)
+		).toEqual([
+			{ start: '2026-10-01', end: '2026-10-05', days: 5 },
+			{ start: '2026-10-10', end: '2026-10-15', days: 6 }
+		]);
 	});
 });
