@@ -434,7 +434,7 @@ const statSub: React.CSSProperties = {
 	fontFamily: fonts.sans,
 	fontWeight: 500,
 	fontSize: 27,
-	lineHeight: 1.3,
+	lineHeight: 1.38,
 	color: 'rgba(247, 239, 224, 0.62)'
 };
 
