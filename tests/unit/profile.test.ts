@@ -11,7 +11,7 @@ import {
 	toSlots,
 	toggleSlot
 } from '../../src/lib/domain/showcase';
-import { HISTORY_SIZE, isPrized, recordPulls } from '../../src/lib/domain/pull-history';
+import { HISTORY_SIZE, isPrized, prizedHistory, recordPulls } from '../../src/lib/domain/pull-history';
 import { memberMeals } from '../../src/lib/domain/meals';
 import type { Bill } from '../../src/lib/domain/types';
 
@@ -128,6 +128,57 @@ describe('pull history', () => {
 		const full = recordPulls(next, many, '2026-12-22');
 		expect(full).toHaveLength(HISTORY_SIZE);
 		expect(full.every(({ date }) => date === '2026-12-22')).toBe(true);
+	});
+});
+
+describe('prized dogs pulled before the server kept a history', () => {
+	const rare = dogs.filter((card) => card.rank === 'SR');
+	const own = (id: string, first: string, copies: GachaState['cards'][string]['copies']) => ({
+		[id]: { first, copies }
+	});
+
+	it('fills in owned prized dogs by the day they were first opened, newest first', () => {
+		const state: GachaState = {
+			...emptyGachaState(),
+			cards: {
+				...own(rare[0].id, '2026-12-20', { plain: 3 }),
+				...own(rare[1].id, '2026-12-22', { plain: 1 }),
+				...own(dogs.find((card) => card.rank === 'C')!.id, '2026-12-23', { plain: 1 }),
+				...own(food.id, '2026-12-23', { prism: 1 })
+			}
+		};
+		const expected = [
+			{ cardId: rare[1].id, finish: 'plain', date: '2026-12-22' },
+			{ cardId: rare[0].id, finish: 'plain', date: '2026-12-20' }
+		];
+		expect(prizedHistory(state)).toEqual(expected);
+		expect(gachaProfile(state, '2026-12-23').history).toEqual(expected);
+	});
+
+	it('puts recorded pulls first and does not repeat them', () => {
+		const recorded = { cardId: rare[1].id, finish: 'plain' as const, date: '2026-12-24' };
+		const state: GachaState = {
+			...emptyGachaState(),
+			cards: {
+				...own(rare[0].id, '2026-12-20', { plain: 1 }),
+				...own(rare[1].id, '2026-12-24', { plain: 1 })
+			},
+			history: [recorded]
+		};
+		expect(prizedHistory(state)).toEqual([
+			recorded,
+			{ cardId: rare[0].id, finish: 'plain', date: '2026-12-20' }
+		]);
+	});
+
+	it('shows only recorded pulls once there are enough of them', () => {
+		const history = Array.from({ length: HISTORY_SIZE }, () => ({
+			cardId: rare[1].id,
+			finish: 'plain' as const,
+			date: '2026-12-24'
+		}));
+		const cards = own(rare[0].id, '2026-12-20', { plain: 1 });
+		expect(prizedHistory({ ...emptyGachaState(), cards, history })).toEqual(history);
 	});
 });
 

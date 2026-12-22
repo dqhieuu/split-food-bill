@@ -1,5 +1,6 @@
 import { FINISH_IDS, streakOn, type GachaState, type HungCard, type PullRecord } from './check-in';
 import { CARDS, collectionProgress, printingRate, type GachaCard } from './gacha';
+import { prizedHistory } from './pull-history';
 
 /** Hooks on a member's profile board. */
 export const SHOWCASE_SIZE = 4;
@@ -67,7 +68,7 @@ export function gachaProfile(state: GachaState, today: string): GachaProfile {
 	const { owned, total } = collectionProgress(state);
 	return {
 		showcase: state.showcase ?? [],
-		history: state.history ?? [],
+		history: prizedHistory(state),
 		streak: streakOn(state.checkIns, today),
 		checkInDays: state.checkIns.length,
 		owned,
