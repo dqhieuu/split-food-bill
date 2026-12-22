@@ -107,10 +107,19 @@ The script bundles the data into `src/data/recap.json` (used as default props by
   `@fontsource-variable`).
 - **Timeline**: scene lengths and overlap live in `src/timeline.ts`; per-scene choreography lives in
   the scene files.
-- **Audio**: `scripts/make-soundtrack.mjs` synthesises an original 57.9 s WAV (warm pads, plucked
-  arpeggio, soft percussion) directly into `public/soundtrack.wav`. No third-party audio or
-  samples are used; the audio from github-unwrapped is **not** copied. Delete the `<Audio>` tag in
-  `src/Recap.tsx` if you want a silent video.
+- **Audio**: `scripts/make-soundtrack.mjs` synthesises an original upbeat 57.9 s stereo WAV
+  (124 BPM, four-on-the-floor drums, claps, bouncy bass and a plucky hook) into
+  `public/soundtrack.wav`. No third-party audio or samples are used; the audio from
+  github-unwrapped is **not** copied. The in-app soundtrack is the 128 kbps MP3 at
+  `static/recap-2026/soundtrack.mp3`.
+- **Narrator**: Japanese narration for every scene is generated with
+  [chibi-tts](https://github.com/simulacra-inc/chibi-tts) (`mio` voice, speed 1.08). Lines live in
+  `scripts/narration.json`; `npm run narration -- --chibi-dir <chibi-tts clone> --model <checkpoint>
+--yomi <chibi-yomi checkpoint> --yomi-words <words.tsv>` (also configurable through
+  `CHIBI_TTS_DIR`, `CHIBI_TTS_MODEL`, `CHIBI_TTS_YOMI`, `CHIBI_TTS_WORDS`) runs `uv run chibi-tts
+speak`, encodes each clip with ffmpeg and writes `public/voice/*.mp3` plus
+  `../static/recap-2026/voice/*.mp3`. `Recap.tsx` plays the clips at each scene's start frame and
+  lowers the music under them.
 - **Avatars** are drawn from member initials and the app's chart palette; no external Discord
   images are fetched during render.
 - **Isolation**: only files under `recap-2026/` are added. `node_modules/`, `out/`,

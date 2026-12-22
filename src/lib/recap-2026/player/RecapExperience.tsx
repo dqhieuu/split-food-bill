@@ -7,22 +7,26 @@ import { DesktopRecap } from './desktop/DesktopRecap';
 import { colors } from './desktop/theme';
 import { FPS, TOTAL_DURATION, VIDEO_HEIGHT, VIDEO_WIDTH } from './desktop/timeline';
 import { MOBILE_HEIGHT, MOBILE_WIDTH, MobileRecap } from './mobile/MobileRecap';
+import { RecapNarration } from './Narration';
 
 type HostProps = {
 	data: RecapData;
 	audioSrc: string;
+	voiceBase: string;
 };
 
-const DesktopHost: React.FC<HostProps> = ({ data, audioSrc }) => (
+const DesktopHost: React.FC<HostProps> = ({ data, audioSrc, voiceBase }) => (
 	<AbsoluteFill style={{ backgroundColor: colors.paper }}>
-		<Audio src={audioSrc} volume={0.62} />
+		<Audio src={audioSrc} volume={0.52} />
+		<RecapNarration baseUrl={voiceBase} volume={0.84} />
 		<DesktopRecap {...data} />
 	</AbsoluteFill>
 );
 
-const MobileHost: React.FC<HostProps> = ({ data, audioSrc }) => (
+const MobileHost: React.FC<HostProps> = ({ data, audioSrc, voiceBase }) => (
 	<AbsoluteFill style={{ backgroundColor: colors.paper }}>
-		<Audio src={audioSrc} volume={0.62} />
+		<Audio src={audioSrc} volume={0.52} />
+		<RecapNarration baseUrl={voiceBase} volume={0.84} />
 		<MobileRecap {...data} />
 	</AbsoluteFill>
 );
@@ -95,7 +99,8 @@ export const RecapExperience: React.FC<{ data: RecapData; audioSrc: string }> = 
 		[isMobile]
 	);
 
-	const hostProps = useMemo<HostProps>(() => ({ data, audioSrc }), [data, audioSrc]);
+	const voiceBase = useMemo(() => new URL('/recap-2026/voice/', window.location.href).href, []);
+	const hostProps = useMemo<HostProps>(() => ({ data, audioSrc, voiceBase }), [data, audioSrc, voiceBase]);
 
 	return (
 		<div

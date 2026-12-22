@@ -20,8 +20,11 @@ render, upload, database write, or stored video.
 4. The React island picks the layout by viewport (`max-width: 48rem`):
    - **Desktop:** `1920×1080` `DesktopRecap` (10 scenes)
    - **Phone:** `1080×1920` `MobileRecap` (10 portrait scenes)
-5. The recap plays immediately with **Remotion Player** and the bundled soundtrack
-   (`/recap-2026/soundtrack.mp3`, an original synthesised track).
+5. The recap plays immediately with **Remotion Player**, the upbeat **124 BPM** soundtrack
+   (`/recap-2026/soundtrack.mp3`) and Japanese narration on every scene (`/recap-2026/voice/*.mp3`).
+   The narrator clips are generated with [chibi-tts](https://github.com/simulacra-inc/chibi-tts)
+   (`mio` voice, scene-generic lines so they fit every member's live stats) and scheduled by
+   `player/Narration.tsx` at each scene's start.
 
 The popup closes on `Esc`, backdrop click or the close button, unmounts the React root (stopping
 playback) and restores body scrolling.
@@ -35,10 +38,12 @@ playback) and restores body scrolling.
 | `types.ts`                                  | Zod schema / `RecapData` types                                  |
 | `Recap2026Launcher.svelte`                  | Floating/inline buttons, accessible overlay, lazy mount/unmount |
 | `player/entry.tsx`                          | React root entry (`mountRecap`)                                 |
-| `player/RecapExperience.tsx`                | Orientation switch and fitted `<Player>`                        |
+| `player/RecapExperience.tsx`                | Orientation switch, fitted `<Player>`, music/narration mix      |
+| `player/Narration.tsx`                      | Schedules the ten chibi-tts Japanese clips at scene starts      |
 | `player/desktop/`                           | Landscape composition, scenes, shared components/theme/motion   |
 | `player/mobile/`                            | Portrait 9:16 composition and mobile scenes                     |
-| `../../../static/recap-2026/soundtrack.mp3` | Original soundtrack asset (~0.9 MB, 128 kbps)                   |
+| `../../../static/recap-2026/soundtrack.mp3` | Upbeat 124 BPM soundtrack (~0.9 MB, 128 kbps)                   |
+| `../../../static/recap-2026/voice/*.mp3`    | chibi-tts Japanese narration, one clip per scene                |
 
 Only small hooks live outside this folder:
 
@@ -53,6 +58,8 @@ Only small hooks live outside this folder:
 - **Cutoff:** computed by `getRecapCutoffDate()` in `config.ts` as `min(today in Vietnam, 31 December
 of RECAP_YEAR)`. Pass `cutoffDate` / `now` to `buildRecap()` to override it.
 - **Remotion licensing:** this app embeds Remotion Player. See <https://remotion.dev/license>.
+- **Narration / music regeneration:** the generator scripts live in `recap-2026/scripts/`
+  (`make-narration.mjs`, `make-soundtrack.mjs`); see `recap-2026/README.md`.
 - **Removing after the season:** delete `src/lib/recap-2026/`, `static/recap-2026/`, the two
   integration lines in `Overview.svelte` / `+page.svelte`, and the Remotion/React dependencies from
   `package.json` (the CLI `recap-2026/` folder can be removed independently).

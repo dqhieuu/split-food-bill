@@ -18,6 +18,16 @@ export const sceneDurations = {
 
 export const sceneKeys = Object.keys(sceneDurations) as Array<keyof typeof sceneDurations>;
 
+export const sceneStarts = (() => {
+	const starts = {} as Record<keyof typeof sceneDurations, number>;
+	let cursor = 0;
+	for (const key of sceneKeys) {
+		starts[key] = cursor;
+		cursor += sceneDurations[key] - SCENE_OVERLAP;
+	}
+	return starts;
+})();
+
 export const TOTAL_DURATION =
 	Object.values(sceneDurations).reduce((sum, duration) => sum + duration, 0) -
 	SCENE_OVERLAP * (Object.keys(sceneDurations).length - 1);

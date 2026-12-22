@@ -7,6 +7,7 @@
 	"scripts": {
 		"data": "node scripts/build-recap.mjs",
 		"audio": "node scripts/make-soundtrack.mjs",
+		"narration": "node scripts/make-narration.mjs",
 		"studio": "node scripts/make-soundtrack.mjs && remotion studio --no-open",
 		"render": "node scripts/make-soundtrack.mjs && remotion render Recap2026 out/recap-2026.mp4",
 		"poster": "node scripts/make-soundtrack.mjs && remotion still Recap2026 out/poster.png --frame=120",
