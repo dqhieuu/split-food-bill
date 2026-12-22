@@ -2,6 +2,7 @@ export const FPS = 30;
 export const VIDEO_WIDTH = 1920;
 export const VIDEO_HEIGHT = 1080;
 export const SCENE_OVERLAP = 12;
+export const NARRATION_OFFSET_FRAMES = 11;
 
 export const sceneDurations = {
 	opening: 150,

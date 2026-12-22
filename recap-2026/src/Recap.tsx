@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Sequence, Series, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Series, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { RecapData } from './schema';
 import { Calendar } from './scenes/Calendar';
 import { Companions } from './scenes/Companions';
@@ -13,20 +13,7 @@ import { Royal } from './scenes/Royal';
 import { Spending } from './scenes/Spending';
 import type { SceneProps } from './scenes/types';
 import { colors } from './theme';
-import { SCENE_OVERLAP, sceneDurations, sceneStarts } from './timeline';
-
-const NARRATION: Array<{ scene: keyof typeof sceneDurations; file: string }> = [
-	{ scene: 'opening', file: '01-opening.mp3' },
-	{ scene: 'meals', file: '02-meals.mp3' },
-	{ scene: 'spending', file: '03-spending.mp3' },
-	{ scene: 'monthly', file: '04-monthly.mp3' },
-	{ scene: 'dishes', file: '05-dishes.mp3' },
-	{ scene: 'companions', file: '06-companions.mp3' },
-	{ scene: 'calendar', file: '07-calendar.mp3' },
-	{ scene: 'royal', file: '08-royal.mp3' },
-	{ scene: 'persona', file: '09-persona.mp3' },
-	{ scene: 'end', file: '10-end.mp3' }
-];
+import { SCENE_OVERLAP, sceneDurations } from './timeline';
 
 const SCENES: Array<{
 	key: string;
@@ -52,12 +39,7 @@ export const Recap: React.FC<RecapData> = (data) => {
 
 	return (
 		<AbsoluteFill style={{ backgroundColor: colors.paper }}>
-			<Audio src={staticFile('soundtrack.wav')} volume={0.52} />
-			{NARRATION.map(({ scene, file }) => (
-				<Sequence key={scene} from={sceneStarts[scene] + 11}>
-					<Audio src={staticFile(`voice/${file}`)} volume={0.84} />
-				</Sequence>
-			))}
+			<Audio src={staticFile('soundtrack.wav')} volume={0.62} />
 			<Series>
 				{SCENES.map((scene, index) => {
 					const Component = scene.Component;

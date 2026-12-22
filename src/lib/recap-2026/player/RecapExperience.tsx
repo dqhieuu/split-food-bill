@@ -8,25 +8,26 @@ import { colors } from './desktop/theme';
 import { FPS, TOTAL_DURATION, VIDEO_HEIGHT, VIDEO_WIDTH } from './desktop/timeline';
 import { MOBILE_HEIGHT, MOBILE_WIDTH, MobileRecap } from './mobile/MobileRecap';
 import { RecapNarration } from './Narration';
+import { generateNarrationClips, type NarrationClip } from './narration-client';
 
 type HostProps = {
 	data: RecapData;
 	audioSrc: string;
-	voiceBase: string;
+	narration: NarrationClip[];
 };
 
-const DesktopHost: React.FC<HostProps> = ({ data, audioSrc, voiceBase }) => (
+const DesktopHost: React.FC<HostProps> = ({ data, audioSrc, narration }) => (
 	<AbsoluteFill style={{ backgroundColor: colors.paper }}>
 		<Audio src={audioSrc} volume={0.52} />
-		<RecapNarration baseUrl={voiceBase} volume={0.84} />
+		<RecapNarration clips={narration} volume={0.84} />
 		<DesktopRecap {...data} />
 	</AbsoluteFill>
 );
 
-const MobileHost: React.FC<HostProps> = ({ data, audioSrc, voiceBase }) => (
+const MobileHost: React.FC<HostProps> = ({ data, audioSrc, narration }) => (
 	<AbsoluteFill style={{ backgroundColor: colors.paper }}>
 		<Audio src={audioSrc} volume={0.52} />
-		<RecapNarration baseUrl={voiceBase} volume={0.84} />
+		<RecapNarration clips={narration} volume={0.84} />
 		<MobileRecap {...data} />
 	</AbsoluteFill>
 );
@@ -82,6 +83,23 @@ function useFittedSize(isMobile: boolean) {
 export const RecapExperience: React.FC<{ data: RecapData; audioSrc: string }> = ({ data, audioSrc }) => {
 	const isMobile = useIsMobile();
 	const { containerRef, size } = useFittedSize(isMobile);
+	const [narration, setNarration] = useState<NarrationClip[] | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		setNarration(null);
+		generateNarrationClips(data)
+			.then((clips) => {
+				if (!cancelled) setNarration(clips);
+			})
+			.catch((error) => {
+				console.warn('Recap narration unavailable; playing music only.', error);
+				if (!cancelled) setNarration([]);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [data]);
 
 	const active = useMemo(
 		() =>
@@ -99,8 +117,12 @@ export const RecapExperience: React.FC<{ data: RecapData; audioSrc: string }> = 
 		[isMobile]
 	);
 
-	const voiceBase = useMemo(() => new URL('/recap-2026/voice/', window.location.href).href, []);
-	const hostProps = useMemo<HostProps>(() => ({ data, audioSrc, voiceBase }), [data, audioSrc, voiceBase]);
+	const hostProps = useMemo<HostProps>(
+		() => ({ data, audioSrc, narration: narration ?? [] }),
+		[data, audioSrc, narration]
+	);
+
+	const ready = narration !== null && size.width > 0 && size.height > 0;
 
 	return (
 		<div
@@ -126,7 +148,7 @@ export const RecapExperience: React.FC<{ data: RecapData; audioSrc: string }> = 
 					overflow: 'hidden'
 				}}
 			>
-				{size.width > 0 && size.height > 0 ? (
+				{ready ? (
 					<div style={{ width: size.width, height: size.height, position: 'relative' }}>
 						<Player
 							component={active.Host}
@@ -148,7 +170,29 @@ export const RecapExperience: React.FC<{ data: RecapData; audioSrc: string }> = 
 						/>
 					</div>
 				) : (
-					<div style={{ color: 'rgba(247, 239, 224, 0.6)', fontSize: 14 }}>Đang chuẩn bị video…</div>
+					<div
+						style={{
+							display: 'flex',
+							flexDirection: 'column',
+							alignItems: 'center',
+							gap: 6,
+							padding: 24,
+							textAlign: 'center',
+							color: 'rgba(247, 239, 224, 0.68)',
+							fontSize: 14
+						}}
+					>
+						{narration === null ? (
+							<>
+								<span style={{ fontSize: 15, fontWeight: 600, color: '#f2d58a' }}>
+									Đang chuẩn bị giọng đọc tiếng Nhật…
+								</span>
+								<span style={{ fontSize: 12 }}>Lần đầu có thể mất vài giây để tải giọng đọc.</span>
+							</>
+						) : (
+							<span>Đang chuẩn bị video…</span>
+						)}
+					</div>
 				)}
 			</div>
 		</div>

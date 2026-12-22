@@ -214,6 +214,9 @@ importers:
       bits-ui:
         specifier: ^2.24.1
         version: 2.24.1(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.3(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(@typescript/typescript6@6.0.2)(svelte@5.61.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(svelte@5.61.1)
+      chibi-runtime:
+        specifier: 0.4.0
+        version: 0.4.0
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -2559,6 +2562,10 @@ packages:
 
   chardet@2.2.0:
     resolution: {integrity: sha512-rddelWYNPRrXq6PtNEN2S3f6t9ILzvqaN5pVgi4kqt9jHQaXIial9PznB5iSPVlQSLNaaH22ItWz3EJtQ10+OA==}
+
+  chibi-runtime@0.4.0:
+    resolution: {integrity: sha512-mbADmMsZLA6pE0DHr7aT2u4OhN7yuFgleuocT1r9SfMkeeYauII7rJWoaGcH04C4K/WU3ROR4k0oqASJyMZ+7w==}
+    engines: {node: '>=22'}
 
   chokidar@4.0.3:
     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
@@ -6944,6 +6951,8 @@ snapshots:
   char-regex@1.0.2: {}
 
   chardet@2.2.0: {}
+
+  chibi-runtime@0.4.0: {}
 
   chokidar@4.0.3:
     dependencies:
