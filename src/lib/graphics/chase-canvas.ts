@@ -1,4 +1,14 @@
 import type { FinishId } from '$lib/domain/check-in';
+import type { RankId } from '$lib/domain/gacha';
+
+export const RANK_ACCENTS: Record<RankId, string> = {
+	C: '#8fb0ff',
+	U: '#4fd6cb',
+	R: '#d7dde8',
+	SR: '#ffd23f',
+	SSR: '#ff9fe0',
+	UR: '#ff4d5e'
+};
 
 /** Smoke, speed lines and the colour explosion of the dog chase, on one 2D canvas. */
 type Particle = {
@@ -32,7 +42,7 @@ export type ChaseCanvas = {
 	burst: (
 		x: number,
 		y: number,
-		look: { finish: FinishId; accent: string; legendary: boolean; comets: FinishId[] }
+		look: { finish: FinishId; accent: string; legendary: boolean; comets: FinishId[]; scale?: number }
 	) => void;
 	destroy: () => void;
 };
@@ -199,9 +209,10 @@ export function createChaseCanvas(canvas: HTMLCanvasElement): ChaseCanvas {
 					spin: 0
 				});
 		},
-		burst(x, y, { finish, accent, legendary, comets }) {
+		burst(x, y, { finish, accent, legendary, comets, scale = 1 }) {
 			const colors = finish === 'plain' ? [accent, accent, ...PALETTES.plain] : PALETTES[finish];
-			const amount = { plain: 90, color: 200, foil: 190, prism: 300 }[finish] + (legendary ? 110 : 0);
+			const amount =
+				({ plain: 90, color: 200, foil: 190, prism: 300 }[finish] + (legendary ? 110 : 0)) * scale;
 			const force = Math.max(width, height) * (finish === 'plain' ? 0.7 : 1.15);
 			const starry = finish === 'foil' || finish === 'prism';
 			for (let i = 0; i < amount; i++) {

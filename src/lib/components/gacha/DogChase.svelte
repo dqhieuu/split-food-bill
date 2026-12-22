@@ -2,10 +2,10 @@
 	import { untrack } from 'svelte';
 	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import type { RankId, PullResult } from '$lib/domain/gacha';
+	import type { PullResult } from '$lib/domain/gacha';
 	import { finishOf, highlightOf } from '$lib/domain/gacha';
 	import { TWISTS, idleThrottle, stepThrottle } from '$lib/domain/throttle';
-	import { createChaseCanvas, type ChaseCanvas } from '$lib/graphics/chase-canvas';
+	import { RANK_ACCENTS, createChaseCanvas, type ChaseCanvas } from '$lib/graphics/chase-canvas';
 	import ExciterBike from '../exciter/ExciterBike.svelte';
 	import RunningDog from '../exciter/RunningDog.svelte';
 	import SoundToggle from './SoundToggle.svelte';
@@ -22,14 +22,6 @@
 	} = $props();
 
 	type Stage = 'rev' | 'launch' | 'drift' | 'catch' | 'burst';
-	const ACCENTS: Record<RankId, string> = {
-		C: '#8fb0ff',
-		U: '#4fd6cb',
-		R: '#d7dde8',
-		SR: '#ffd23f',
-		SSR: '#ff9fe0',
-		UR: '#ff4d5e'
-	};
 	const LAUNCH_MS = 750;
 	const DRIFT_MS = 1250;
 	const CATCH_MS = 420;
@@ -44,7 +36,7 @@
 	let bike = $state<HTMLElement>();
 	let finished = false;
 	const best = $derived(results ? highlightOf(results) : undefined);
-	const accent = $derived(best ? ACCENTS[best.card.rank] : '#ffd23f');
+	const accent = $derived(best ? RANK_ACCENTS[best.card.rank] : '#ffd23f');
 	const legendary = $derived(best?.card.rank === 'UR' || best?.card.rank === 'SSR');
 	const shout = $derived.by(() => {
 		if (!best || !results) return '';

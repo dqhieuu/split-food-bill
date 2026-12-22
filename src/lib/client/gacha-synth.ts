@@ -37,6 +37,8 @@ export type GachaSynth = {
 	drift: () => void;
 	capture: () => void;
 	burst: (look: { finish: FinishId; legendary: boolean }) => void;
+	/** Three knocks, each louder, filling the wait before a card opens. */
+	knock: (seconds: number) => void;
 	/** One note per card, in time with the flips. */
 	flips: (finishes: FinishId[]) => void;
 	/** Queues the beat up to this time; call it often with a little lead. */
@@ -265,6 +267,16 @@ export function createGachaSynth(context: BaseAudioContext): GachaSynth {
 				for (const midi of CHORD) lead(held, midi, finish === 'prism' || legendary ? 2 : 1.1, 0.11, effects);
 			if (finish === 'foil' || finish === 'prism') glitter(at + 0.2, finish === 'prism' ? 26 : 16, 1.5);
 			if (legendary) for (const midi of LOW_CHORD) lead(at + 0.05, midi, 2.3, 0.2, effects);
+		},
+		knock(seconds) {
+			[0.16, 0.36, 0.7].forEach((share, i) => {
+				const at = context.currentTime + seconds * share;
+				tone('sine', at, 130 + i * 25, 0.2, envelope(at, 0.35 + i * 0.2, 0.2, effects), {
+					glide: 50,
+					over: 0.1
+				});
+				hiss(at, 0.05, 'bandpass', 900, envelope(at, 0.2, 0.05, effects));
+			});
 		},
 		flips(finishes) {
 			finishes.forEach((finish, i) => {

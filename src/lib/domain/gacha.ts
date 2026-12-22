@@ -41,11 +41,20 @@ export const cardsOfRank = (rank: RankId): GachaCard[] => pools[rank];
 export const cardRate = (card: Pick<GachaCard, 'rank'>): number => RATES[card.rank] / pools[card.rank].length;
 
 export const finishOf = (id: FinishId): (typeof FINISHES)[number] => FINISHES[FINISH_IDS.indexOf(id)];
+export const rankOf = (id: RankId): (typeof RANKS)[number] =>
+	RANKS.find((rank) => rank.id === id) ?? RANKS[0];
 export const isFoil = (id: FinishId): boolean => id === 'foil' || id === 'prism';
 export const isColored = (id: FinishId): boolean => id === 'color' || id === 'prism';
 /** Percent per roll for this exact card in this exact printing. */
 export const printingRate = (card: Pick<GachaCard, 'rank'>, finish: FinishId): number =>
 	(cardRate(card) * finishOf(finish).rate) / 100;
+
+/** Percent per roll for one cell of the rank and printing table. */
+export const comboRate = (rank: RankId, finish: FinishId): number =>
+	(RATES[rank] * finishOf(finish).rate) / 100;
+/** How big a fuss to make: 0 for the most common pair, about 3.5 for the rarest, one step per factor of ten. */
+export const spectacle = (rank: RankId, finish: FinishId): number =>
+	Math.log10(comboRate('C', 'plain') / comboRate(rank, finish));
 
 /** The most spectacular printing owned. */
 export const bestFinish = (owned: OwnedCard | undefined): FinishId | undefined =>

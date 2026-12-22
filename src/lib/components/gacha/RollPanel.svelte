@@ -8,11 +8,13 @@
 		FINISHES,
 		RANKS,
 		RATES,
-		cardRate,
 		cardsOfRank,
+		comboRate,
 		fromPulledCards,
+		spectacle,
 		type PullResult
 	} from '$lib/domain/gacha';
+	import CardOpening from './CardOpening.svelte';
 	import DogChase from './DogChase.svelte';
 	import GachaCard from './GachaCard.svelte';
 	import PullReveal from './PullReveal.svelte';
@@ -24,10 +26,14 @@
 	const percent = (value: number) =>
 		new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value) + '%';
 
+	const fine = (value: number) =>
+		new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 2 }).format(value) + '%';
+
 	let results = $state.raw<PullResult[]>([]);
 	let open = $state(false);
 	let error = $state('');
 	let chase = $state.raw<Promise<PullResult[]> | null>(null);
+	let opening = $state.raw<PullResult[] | null>(null);
 	let waiting = $state(false);
 
 	/** The server draws first; the chase only shows what is already in the collection. */
@@ -41,8 +47,14 @@
 		else chase = drawn;
 		waiting = true;
 	}
-	function reveal(cards: PullResult[]) {
+	/** After the chase every dog gets its own opening; the summary follows. */
+	function unpack(cards: PullResult[]) {
 		chase = null;
+		if (cards.length) opening = cards;
+		else reveal(cards);
+	}
+	function reveal(cards: PullResult[]) {
+		opening = null;
 		waiting = false;
 		results = cards;
 		open = cards.length > 0;
@@ -85,18 +97,17 @@
 				</p>{/if}
 		</div>
 
-		<table class="rate-table">
-			<caption>Tỉ lệ theo rank</caption>
+		<table class="rate-table rate-matrix">
+			<caption>Tỉ lệ mỗi lượt theo rank và kiểu thẻ</caption>
 			<thead>
 				<tr>
-					<th scope="col">Rank</th><th scope="col">Số thẻ</th><th scope="col">Tỉ lệ</th><th scope="col">
-						Mỗi thẻ
-					</th>
+					<th scope="col">Rank</th>
+					{#each FINISHES as finish}<th scope="col">{finish.name}</th>{/each}
+					<th scope="col">Cả rank</th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each RANKS as rank}
-					{@const cards = cardsOfRank(rank.id)}
 					<tr>
 						<th scope="row">
 							<img
@@ -104,16 +115,22 @@
 								alt=""
 								width="136"
 								height="136"
-							/><span>{rank.name}<small>{rank.dogs}</small></span>
+							/><span>{rank.name}<small>{rank.dogs}, {cardsOfRank(rank.id).length} thẻ</small></span>
 						</th>
-						<td>{cards.length}</td>
-						<td>
-							<strong>{percent(RATES[rank.id])}</strong>
-						</td>
-						<td>{percent(cardRate(cards[0]))}</td>
+						{#each FINISHES as finish}
+							<td style:--rare={spectacle(rank.id, finish.id)}>{fine(comboRate(rank.id, finish.id))}</td>
+						{/each}
+						<td><strong>{percent(RATES[rank.id])}</strong></td>
 					</tr>
 				{/each}
 			</tbody>
+			<tfoot>
+				<tr>
+					<th scope="row">Mọi rank</th>
+					{#each FINISHES as finish}<td><strong>{percent(finish.rate)}</strong></td>{/each}
+					<td>100%</td>
+				</tr>
+			</tfoot>
 		</table>
 		<p class="gacha-note">
 			Rank chỉ để vui, kiểu thẻ mới là thứ đáng khoe. Kiểu thẻ quay riêng với rank, và một thẻ Common lấp lánh
@@ -122,7 +139,8 @@
 	</div>
 </section>
 
-{#if chase}<DogChase drawn={chase} onDone={reveal} onFail={fail} />{/if}
+{#if chase}<DogChase drawn={chase} onDone={unpack} onFail={fail} />{/if}
+{#if opening}{@const cards = opening}<CardOpening results={cards} onDone={() => reveal(cards)} />{/if}
 
 {#if results.length}
 	<PullReveal bind:open {results}>

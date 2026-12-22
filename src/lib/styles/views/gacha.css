@@ -223,6 +223,19 @@
 	font-weight: 600;
 }
 
+.rate-matrix td[style] {
+	/* Rarer pairs glow a little warmer, so the corner to dream of stands out. */
+	background: color-mix(in srgb, var(--app-data-gold-bright) calc(var(--rare) * 11%), transparent);
+}
+
+.rate-matrix tbody td {
+	padding-right: calc(var(--spacing) * 2);
+}
+
+.rate-matrix tfoot :is(th, td) {
+	border-top: 2px solid var(--md-sys-color-outline);
+}
+
 .rate-table img {
 	width: 2.5rem;
 	height: 2.5rem;
@@ -731,6 +744,23 @@
 
 	.rate-table :is(th, td) {
 		padding-left: calc(var(--spacing) * 2);
+	}
+
+	/* Six columns on a phone: the emblem already says the rank. */
+	.rate-matrix {
+		font-size: var(--md-sys-typescale-label-medium-size);
+	}
+
+	.rate-matrix tbody th span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.rate-matrix tbody td {
+		padding-right: var(--spacing);
 	}
 
 	.rate-table img {

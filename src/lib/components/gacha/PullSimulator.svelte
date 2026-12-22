@@ -11,6 +11,7 @@
 		type OddsRow,
 		type PullStats
 	} from '$lib/domain/gacha-simulation';
+	import CardOpening from './CardOpening.svelte';
 	import DogChase from './DogChase.svelte';
 	import PullReveal from './PullReveal.svelte';
 
@@ -23,6 +24,7 @@
 	let rank = $state<RankId | ''>('');
 	let finish = $state<FinishId | ''>('');
 	let chase = $state.raw<Promise<PullResult[]> | null>(null);
+	let opening = $state.raw<PullResult[] | null>(null);
 	let results = $state.raw<PullResult[]>([]);
 	let open = $state(false);
 	let pulls = $state(PULL_CHOICES[1]);
@@ -31,7 +33,14 @@
 	let busy = $state(false);
 
 	const stage = () => stagedPull(count, { rank: rank || undefined, finish: finish || undefined });
+	function unpack(cards: PullResult[]) {
+		gachaSound.unlock();
+		chase = null;
+		open = false;
+		opening = cards;
+	}
 	function show(cards: PullResult[]) {
+		opening = null;
 		gachaSound.unlock();
 		chase = null;
 		results = cards;
@@ -101,7 +110,7 @@
 				</select>
 			</label>
 			<Button onclick={play}>Quay thử</Button>
-			<Button variant="outline" onclick={() => show(stage())}>Mở thẻ luôn</Button>
+			<Button variant="outline" onclick={() => unpack(stage())}>Mở thẻ luôn</Button>
 		</div>
 		{#if count > 1 && (rank || finish)}
 			<p class="gacha-note">Một thẻ theo lựa chọn, 9 thẻ còn lại là Common thường.</p>
@@ -157,7 +166,8 @@
 	</div>
 </section>
 
-{#if chase}<DogChase drawn={chase} onDone={show} onFail={() => (chase = null)} />{/if}
+{#if chase}<DogChase drawn={chase} onDone={unpack} onFail={() => (chase = null)} />{/if}
+{#if opening}{@const cards = opening}<CardOpening results={cards} onDone={() => show(cards)} />{/if}
 {#if results.length}
 	<PullReveal bind:open {results}>
 		{#snippet actions()}

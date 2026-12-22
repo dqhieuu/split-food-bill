@@ -36,6 +36,7 @@
 @import './lib/styles/views/groups.css';
 @import './lib/styles/views/gacha.css';
 @import './lib/styles/views/dog-chase.css';
+@import './lib/styles/views/card-opening.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 

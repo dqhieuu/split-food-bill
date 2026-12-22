@@ -14,11 +14,13 @@ import {
 	RANKS,
 	RATES,
 	cardRate,
+	comboRate,
 	collectionProgress,
 	pull,
 	printingRate,
 	bestFinish,
-	highlightOf
+	highlightOf,
+	spectacle
 } from '../../src/lib/domain/gacha';
 
 const day = (offset: number) => new Date(Date.UTC(2026, 11, 28 + offset)).toISOString().slice(0, 10);
@@ -113,6 +115,16 @@ describe('rates', () => {
 			100,
 			10
 		);
+	});
+
+	it('fill a rank by printing table that adds up to 100% and grows more special with rarity', () => {
+		const cells = RANKS.flatMap((rank) => FINISHES.map((finish) => [rank.id, finish.id] as const));
+		expect(total(cells.map(([rank, finish]) => comboRate(rank, finish)))).toBeCloseTo(100, 10);
+		expect(spectacle('C', 'plain')).toBe(0);
+		const byRate = cells.toSorted((x, y) => comboRate(...y) - comboRate(...x));
+		const fuss = byRate.map(([rank, finish]) => spectacle(rank, finish));
+		expect(fuss).toEqual(fuss.toSorted((x, y) => x - y));
+		expect(byRate.at(-1)).toEqual(['UR', 'prism']);
 	});
 
 	it('make every foil card rarer than any plain Ultra Rare', () => {
