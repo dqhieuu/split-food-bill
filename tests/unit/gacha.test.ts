@@ -5,7 +5,6 @@ import {
 	STREAK_REWARDS,
 	checkIn,
 	emptyGachaState,
-	parseGachaState,
 	streakOn,
 	type GachaState
 } from '../../src/lib/domain/check-in';
@@ -18,7 +17,8 @@ import {
 	collectionProgress,
 	pull,
 	printingRate,
-	bestFinish
+	bestFinish,
+	highlightOf
 } from '../../src/lib/domain/gacha';
 
 const day = (offset: number) => new Date(Date.UTC(2026, 11, 28 + offset)).toISOString().slice(0, 10);
@@ -73,50 +73,6 @@ describe('daily check-in', () => {
 		Object.freeze(state.checkIns);
 		expect(() => checkIn(state, day(0))).not.toThrow();
 		expect(state.checkIns).toEqual([]);
-	});
-});
-
-describe('saved state', () => {
-	it('round-trips through JSON', () => {
-		const state = pull(checkIn(emptyGachaState(), day(0))!.state, 3, seeded(1), day(0)).state;
-		expect(parseGachaState(JSON.stringify(state))).toEqual(state);
-	});
-
-	it.each([null, '', '{', '[]', '{"version":2}', '{"version":99,"checkIns":[],"rolls":5}'])(
-		'rejects unreadable data %s',
-		(raw) => expect(parseGachaState(raw)).toBeNull()
-	);
-
-	it('drops malformed entries instead of trusting them', () => {
-		const parsed = parseGachaState(
-			JSON.stringify({
-				...emptyGachaState(),
-				checkIns: [day(1), 'hôm qua', day(0), day(1)],
-				rolls: -4,
-				cards: {
-					corgi: { first: day(0), copies: { plain: 2, foil: 0, gold: 9, prism: 'x' } },
-					pug: { first: day(0), copies: { plain: 0 } },
-					husky: null
-				}
-			})
-		);
-		expect(parsed).toEqual({
-			...emptyGachaState(),
-			checkIns: [day(0), day(1)],
-			cards: { corgi: { first: day(0), copies: { plain: 2 } } }
-		});
-	});
-
-	it('keeps cards saved before printings existed, as plain ones', () => {
-		const old = { version: 1, checkIns: [day(0)], rolls: 3, totalRolls: 7, pity: { sr: 9 } };
-		const parsed = parseGachaState(JSON.stringify({ ...old, cards: { corgi: { count: 3, first: day(0) } } }));
-		expect(parsed).toEqual({
-			version: 2,
-			checkIns: [day(0)],
-			rolls: 3,
-			totalRolls: 7,
-			cards: { corgi: { first: day(0), copies: { plain: 3 } } }
-		});
 	});
 });
 
@@ -201,5 +157,18 @@ describe('pulling cards', () => {
 
 	it.each([0, -1, 1.5, 6])('refuses to pull %s cards with five rolls', (count) => {
 		expect(() => pull(withRolls(5), count, () => 0, day(0))).toThrow();
+	});
+
+	it('remembers a pull for its printing first and its rank second', () => {
+		const of = (rank: string, finish: 'plain' | 'color' | 'foil' | 'prism') => ({
+			card: CARDS.find((card) => card.rank === rank)!,
+			finish,
+			isNew: true
+		});
+		const commonFoil = of('C', 'foil');
+		expect(highlightOf([of('UR', 'plain'), commonFoil, of('SSR', 'color')])).toBe(commonFoil);
+		const ultra = of('UR', 'plain');
+		expect(highlightOf([of('C', 'plain'), ultra, of('R', 'plain')])).toBe(ultra);
+		expect(highlightOf([])).toBeUndefined();
 	});
 });

@@ -23,6 +23,7 @@ import { BILL_IMAGE_ID, DomainError } from '../../src/lib/domain/ledger';
 import type { GlobalUser } from '../../src/lib/domain/types';
 import { deliverBillNotifications } from './notifications';
 import { saveUserPreferences } from './preferences';
+import { gachaRoute } from './gacha';
 export { AuthSessions } from './sessions';
 
 async function route(request: Request, env: Env, store: DataStore): Promise<Response> {
@@ -100,6 +101,8 @@ async function route(request: Request, env: Env, store: DataStore): Promise<Resp
 			await loadGroup(store, state[1], user.id, since === null ? undefined : Number(since), { delta })
 		);
 	}
+	const gacha = url.pathname.match(/^\/api\/groups\/([\w-]+)\/gacha(?:\/([\w-]+))?$/);
+	if (gacha) return Response.json(await gachaRoute(store, gacha[1], user.id, gacha[2], request));
 	const imageUpload = url.pathname.match(/^\/api\/groups\/([\w-]+)\/images$/);
 	if (imageUpload && request.method === 'POST')
 		return Response.json(await uploadBillImage(store, env, imageUpload[1], user.id, request), {

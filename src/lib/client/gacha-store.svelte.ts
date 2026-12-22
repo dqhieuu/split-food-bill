@@ -1,57 +1,59 @@
-import { canCheckIn, checkIn, emptyGachaState, parseGachaState, type GachaState } from '$lib/domain/check-in';
+import { ApiError } from './api-error';
+import { requestJson } from './api';
+import { canCheckIn, emptyGachaState, type GachaState } from '$lib/domain/check-in';
+import type { PulledCard } from '$lib/domain/gacha';
 import { localDate } from '$lib/domain/ledger';
+
+type Reply = { state: GachaState; today: string };
 
 export type GachaStore = {
 	readonly state: GachaState;
+	/** The server's date, not this device's. */
 	readonly today: string;
+	readonly ready: boolean;
+	readonly error: string;
 	/** True while today's check-in is still open. */
 	readonly due: boolean;
-	readonly storageFailed: boolean;
+	load: () => Promise<void>;
+	/** Cheap enough for every poll: asks the server again only after midnight or a failed load. */
 	refresh: () => void;
-	/** Returns the rolls earned, or 0 when today was already checked in. */
-	checkIn: () => number;
-	update: <T>(change: (state: GachaState, today: string) => { state: GachaState; results: T }) => T;
+	/** Resolves to the rolls earned, 0 when today was already checked in. */
+	checkIn: () => Promise<number>;
+	pull: (count: number) => Promise<PulledCard[]>;
 };
 
-/**
- * Check-ins and cards live only in this browser, one record per group and member.
- * Every change starts from what is stored right now, so two open tabs cannot check in or spend a roll twice.
- */
-export function createGachaStore(groupId: string, memberId: string): GachaStore {
-	const key = `split-food-bill-gacha:${groupId}:${memberId}`;
-	let raw: string | null = null;
+/** A thin view of the member's record on the server, which decides the date, the rolls and the cards. */
+export function createGachaStore(groupId: string): GachaStore {
+	const path = `/api/groups/${groupId}/gacha`;
 	let state = $state.raw<GachaState>(emptyGachaState());
-	let today = $state(localDate(new Date()));
-	let storageFailed = $state(false);
+	let today = $state('');
+	let error = $state('');
+	let loading = false;
+	/** Kept until its reply arrives, so trying again after a lost connection cannot spend rolls twice. */
+	let pending: { id: string; count: number } | null = null;
 
-	function refresh() {
-		today = localDate(new Date());
-		// After a failed write memory is ahead of storage; reading it back would drop the unsaved cards.
-		if (storageFailed) return;
+	function accept<T extends Reply>(reply: T): T {
+		state = reply.state;
+		today = reply.today;
+		error = '';
+		return reply;
+	}
+	const post = (action: string, body: object = {}) =>
+		requestJson(`${path}/${action}`, { method: 'POST', body: JSON.stringify(body) });
+
+	async function load() {
+		if (loading) return;
+		loading = true;
 		try {
-			const stored = localStorage.getItem(key);
-			if (stored === raw) return;
-			raw = stored;
-			state = parseGachaState(stored) ?? emptyGachaState();
-		} catch {
-			storageFailed = true;
+			accept((await requestJson(path)) as Reply);
+		} catch (cause) {
+			if (!today) error = cause instanceof Error ? cause.message : 'Không tải được Trại chó.';
+		} finally {
+			loading = false;
 		}
 	}
 
-	function commit(next: GachaState) {
-		const json = JSON.stringify(next);
-		state = next;
-		try {
-			localStorage.setItem(key, json);
-			raw = json;
-			storageFailed = false;
-		} catch {
-			// Private mode or a full disk: keep playing in memory and let the page say so.
-			storageFailed = true;
-		}
-	}
-
-	refresh();
+	void load();
 	return {
 		get state() {
 			return state;
@@ -59,24 +61,38 @@ export function createGachaStore(groupId: string, memberId: string): GachaStore 
 		get today() {
 			return today;
 		},
+		get ready() {
+			return !!today;
+		},
+		get error() {
+			return error;
+		},
 		get due() {
-			return canCheckIn(state, today);
+			return !!today && canCheckIn(state, today);
 		},
-		get storageFailed() {
-			return storageFailed;
+		load,
+		refresh() {
+			if (today !== localDate(new Date())) void load();
 		},
-		refresh,
-		checkIn() {
-			refresh();
-			const result = checkIn(state, today);
-			if (result) commit(result.state);
-			return result?.reward ?? 0;
+		async checkIn() {
+			return accept((await post('check-in')) as Reply & { reward: number }).reward;
 		},
-		update(change) {
-			refresh();
-			const { state: next, results } = change(state, today);
-			commit(next);
-			return results;
+		async pull(count) {
+			pending = pending?.count === count ? pending : { id: crypto.randomUUID(), count };
+			try {
+				const reply = accept(
+					(await post('pull', { count, requestId: pending.id })) as Reply & { pulled: PulledCard[] }
+				);
+				pending = null;
+				return reply.pulled;
+			} catch (cause) {
+				// The server answered, so nothing was spent; only a lost reply keeps the request id.
+				if (cause instanceof ApiError && cause.status < 500) {
+					pending = null;
+					void load();
+				}
+				throw cause;
+			}
 		}
 	};
 }

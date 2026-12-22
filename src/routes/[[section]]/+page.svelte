@@ -109,7 +109,7 @@
 	const group = $derived($groupSession.active?.group ?? null);
 	const selectedGroupId = $derived(group?.id ?? '');
 	const actor = $derived(sessionData?.user.id ?? '');
-	const gacha = $derived(selectedGroupId && actor ? createGachaStore(selectedGroupId, actor) : null);
+	const gacha = $derived(selectedGroupId && actor ? createGachaStore(selectedGroupId) : null);
 	const notificationCursor = $derived(
 		selectedGroupId ? (sessionData?.user.preferences?.notifications?.[selectedGroupId]?.cursor ?? null) : null
 	);

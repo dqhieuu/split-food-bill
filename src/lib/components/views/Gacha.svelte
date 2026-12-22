@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { RefreshCw } from '@lucide/svelte';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import LoadingSkeleton from '../LoadingSkeleton.svelte';
 	import CheckInPanel from '../gacha/CheckInPanel.svelte';
 	import CollectionPanel from '../gacha/CollectionPanel.svelte';
 	import RollPanel from '../gacha/RollPanel.svelte';
@@ -13,17 +16,18 @@
 		<p>Điểm danh mỗi ngày để nhận lượt quay, gom đủ 100 thẻ chó và món ăn.</p>
 	</div>
 </div>
-{#if store.storageFailed}
-	<p class="gacha-warning" role="alert">
-		Trình duyệt không cho lưu dữ liệu, nên thẻ mới sẽ mất khi đóng trang. Hãy tắt chế độ ẩn danh hoặc dọn bớt
-		bộ nhớ.
-	</p>
+{#if store.ready}
+	<div class="gacha-layout">
+		<CheckInPanel {store} />
+		<RollPanel {store} />
+	</div>
+	<CollectionPanel collection={store.state} />
+{:else if store.error}
+	<div class="loading-panel">
+		<h2>Chưa mở được Trại chó</h2>
+		<p>{store.error}</p>
+		<Button onclick={() => void store.load()}><RefreshCw size={16} /> Thử lại</Button>
+	</div>
+{:else}
+	<LoadingSkeleton />
 {/if}
-<div class="gacha-layout">
-	<CheckInPanel {store} />
-	<RollPanel {store} />
-</div>
-<CollectionPanel collection={store.state} />
-<p class="gacha-note gacha-storage-note">
-	Điểm danh và thẻ chỉ lưu trên trình duyệt này, không đồng bộ sang máy khác. Xoá dữ liệu trình duyệt là mất.
-</p>

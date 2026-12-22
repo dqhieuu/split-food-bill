@@ -11,6 +11,8 @@
 	/** Months away from the current one, so the calendar follows the date past midnight. */
 	let monthOffset = $state(0);
 	let earned = $state(0);
+	let busy = $state(false);
+	let error = $state('');
 	const checked = $derived(new Set(store.state.checkIns));
 	const streak = $derived(streakOn(store.state.checkIns, store.today));
 	const reward = $derived(nextReward(store.state, store.today));
@@ -36,9 +38,17 @@
 			count: days.filter(({ date }) => checked.has(date)).length
 		};
 	});
-	function submit() {
-		earned = store.checkIn();
-		monthOffset = 0;
+	async function submit() {
+		busy = true;
+		error = '';
+		try {
+			earned = await store.checkIn();
+			monthOffset = 0;
+		} catch (cause) {
+			error = cause instanceof Error ? cause.message : 'Chưa điểm danh được. Vui lòng thử lại.';
+		} finally {
+			busy = false;
+		}
 	}
 </script>
 
@@ -57,12 +67,14 @@
 				</li>
 			{/each}
 		</ol>
-		<Button class="checkin-button" disabled={!store.due} onclick={submit}>
+		<Button class="checkin-button" disabled={!store.due || busy} onclick={submit}>
 			<PawPrint aria-hidden="true" />
 			{store.due ? `Điểm danh, nhận ${reward} lượt quay` : 'Hôm nay đã điểm danh'}
 		</Button>
 		<p class="gacha-note" role="status">
-			{#if earned && !store.due}
+			{#if error}
+				<span class="validation-error">{error}</span>
+			{:else if earned && !store.due}
 				Đã nhận {earned} lượt quay.
 			{:else if !store.state.checkIns.length}
 				Lần đầu điểm danh được tặng thêm {FIRST_CHECK_IN_BONUS} lượt.

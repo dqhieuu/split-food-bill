@@ -11,10 +11,10 @@
 		cardRate,
 		cardsOfRank,
 		finishOf,
-		pull,
-		secureRandom,
+		fromPulledCards,
 		type PullResult
 	} from '$lib/domain/gacha';
+	import DogChase from './DogChase.svelte';
 	import GachaCard from './GachaCard.svelte';
 
 	let { store }: { store: GachaStore } = $props();
@@ -26,25 +26,39 @@
 	let results = $state.raw<PullResult[]>([]);
 	let open = $state(false);
 	let error = $state('');
+	let chase = $state.raw<Promise<PullResult[]> | null>(null);
+	let waiting = $state(false);
 	/** Bumped on every pull so the flip animation starts over. */
 	let round = $state(0);
 	const newCount = $derived(results.filter(({ isNew }) => isNew).length);
 
+	/** The server draws first; the chase only shows what is already in the collection. */
 	function roll(count: number) {
+		if (chase) return;
 		error = '';
-		try {
-			results = store.update((state, today) => pull(state, count, secureRandom, today));
-			round++;
-			open = true;
-		} catch (cause) {
-			error = cause instanceof Error ? cause.message : 'Không quay được. Vui lòng thử lại.';
-		}
+		open = false;
+		const drawn = store.pull(count).then(fromPulledCards);
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) void drawn.then(reveal, fail);
+		else chase = drawn;
+		waiting = true;
+	}
+	function reveal(cards: PullResult[]) {
+		chase = null;
+		waiting = false;
+		results = cards;
+		round++;
+		open = cards.length > 0;
+	}
+	function fail(cause: unknown) {
+		chase = null;
+		waiting = false;
+		error = cause instanceof Error ? cause.message : 'Không quay được. Vui lòng thử lại.';
 	}
 </script>
 
 {#snippet rollButtons()}
-	<Button disabled={store.state.rolls < 1} onclick={() => roll(1)}>Quay 1 thẻ</Button>
-	<Button variant="outline" disabled={store.state.rolls < BIG_PULL} onclick={() => roll(BIG_PULL)}>
+	<Button disabled={waiting || store.state.rolls < 1} onclick={() => roll(1)}>Quay 1 thẻ</Button>
+	<Button variant="outline" disabled={waiting || store.state.rolls < BIG_PULL} onclick={() => roll(BIG_PULL)}>
 		Quay {BIG_PULL} thẻ
 	</Button>
 {/snippet}
@@ -108,6 +122,8 @@
 		</p>
 	</div>
 </section>
+
+{#if chase}<DogChase drawn={chase} onDone={reveal} onFail={fail} />{/if}
 
 <Modal
 	bind:open

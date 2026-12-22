@@ -107,3 +107,27 @@ export function collectionProgress(state: GachaState): {
 
 /** Uniform random numbers from the browser's cryptographic source. */
 export const secureRandom = (): number => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+/** What the server sends: cards by id, so the catalogue stays out of the reply. */
+export type PulledCard = { cardId: string; finish: FinishId; isNew: boolean };
+const cardById = new Map(CARDS.map((card) => [card.id, card]));
+export const toPulledCard = ({ card, finish, isNew }: PullResult): PulledCard => ({
+	cardId: card.id,
+	finish,
+	isNew
+});
+/** Cards this build does not know yet (an old tab after a deploy) are left out. */
+export const fromPulledCards = (pulled: PulledCard[]): PullResult[] =>
+	pulled.flatMap(({ cardId, finish, isNew }) => {
+		const card = cardById.get(cardId);
+		return card ? [{ card, finish, isNew }] : [];
+	});
+
+/** The result a pull is remembered for: the printing counts first, the rank breaks ties. */
+export const highlightOf = (results: PullResult[]): PullResult | undefined =>
+	results.reduce<PullResult | undefined>((best, result) => {
+		if (!best) return result;
+		const score = ({ card, finish }: PullResult) =>
+			FINISH_IDS.indexOf(finish) * RANKS.length + RANKS.findIndex(({ id }) => id === card.rank);
+		return score(result) > score(best) ? result : best;
+	}, undefined);
