@@ -27,6 +27,7 @@
 	} from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import ExciterLoader from '$lib/components/ExciterLoader.svelte';
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import { sidebarSwipe } from '$lib/client/sidebar-swipe';
 	import BillDetail from '$lib/components/BillDetail.svelte';
@@ -471,7 +472,7 @@
 			</header>
 			<main id="main-content" bind:this={mainContent} use:sidebarSwipe={() => (mobileMenu = true)}>
 				{#if loading}
-					<LoadingSkeleton />
+					<ExciterLoader />
 				{:else if error}
 					<div class="loading-panel">
 						<CircleAlert size={35} />
