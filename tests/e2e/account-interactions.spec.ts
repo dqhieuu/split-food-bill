@@ -787,13 +787,15 @@ for (const width of [1280, 390]) {
 			await expect(page.getByRole('region', { name: 'Discord REPL' })).toHaveCount(0);
 		});
 
-		test('royal leaderboard follows the matrix in navigation and opens real member balances', async ({
+		test('royal leaderboard sits under entertainment in navigation and opens real member balances', async ({
 			page
 		}) => {
 			if (width < 760) await page.setViewportSize({ width: 375, height: 812 });
 			await openFixture(page, '/matrix');
 			if (width < 760) await page.getByRole('button', { name: 'Mở trình đơn', exact: true }).click();
-			await expect(page.locator('aside nav a[href="/matrix"] + a')).toHaveAttribute('href', '/leaderboard');
+			await expect(
+				page.locator('aside .nav-group', { hasText: 'Giải trí' }).locator('a[href="/leaderboard"]')
+			).toBeVisible();
 			await page.locator('aside nav a[href="/leaderboard"]').click();
 			await expect(page.getByRole('heading', { name: 'Bảng xếp hạng', exact: true })).toBeVisible();
 			await expect(page.locator('.throne-occupant')).toContainText('Thảo Linh');
