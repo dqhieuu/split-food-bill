@@ -23,7 +23,8 @@
 		Camera,
 		Crown,
 		Pencil,
-		LogOut
+		LogOut,
+		PawPrint
 	} from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -53,6 +54,7 @@
 	} from '$lib/client/api';
 	import { createActiveGroupSession, GroupSessionChanged } from '$lib/client/active-group-session';
 	import { createIndexedDbGroupCache } from '$lib/client/group-cache';
+	import { createGachaStore } from '$lib/client/gacha-store.svelte';
 	import {
 		initPreferences,
 		isTestEnv,
@@ -74,7 +76,8 @@
 		'/members': () => import('$lib/components/views/Management.svelte'),
 		'/matrix': () => import('$lib/components/views/DebtMatrix.svelte'),
 		'/leaderboard': () => import('$lib/components/views/Leaderboard.svelte'),
-		'/groups': () => import('$lib/components/views/Groups.svelte')
+		'/groups': () => import('$lib/components/views/Groups.svelte'),
+		'/gacha': () => import('$lib/components/views/Gacha.svelte')
 	};
 	let loadedViews = $state<Record<string, any>>({});
 	function ensureView(path: string) {
@@ -106,6 +109,7 @@
 	const group = $derived($groupSession.active?.group ?? null);
 	const selectedGroupId = $derived(group?.id ?? '');
 	const actor = $derived(sessionData?.user.id ?? '');
+	const gacha = $derived(selectedGroupId && actor ? createGachaStore(selectedGroupId, actor) : null);
 	const notificationCursor = $derived(
 		selectedGroupId ? (sessionData?.user.preferences?.notifications?.[selectedGroupId]?.cursor ?? null) : null
 	);
@@ -144,6 +148,10 @@
 				{ path: '/matrix', label: 'Ma trận nợ nần', icon: Users },
 				{ path: '/leaderboard', label: 'Bảng xếp hạng', icon: Crown }
 			]
+		},
+		{
+			label: 'Giải trí',
+			items: [{ path: '/gacha', label: 'Trại chó', icon: PawPrint }]
 		},
 		{
 			label: 'Quản lý',
@@ -300,6 +308,7 @@
 		initPreferences();
 		void groupSession.initialize();
 		const poll = () => {
+			gacha?.refresh();
 			if (!busy && document.visibilityState === 'visible') void groupSession.refresh().catch(() => {});
 		};
 		const interval = setInterval(poll, 15000);
@@ -377,6 +386,8 @@
 								><item.icon size={19} /><span>{item.label}</span
 								>{#if item.path === '/activity' && appState}<span class="nav-count"
 										>{appState.ledger.length}</span
+									>{:else if item.path === '/gacha' && appState && gacha?.due}<span class="nav-count nav-due"
+										>Điểm danh</span
 									>{/if}</a
 							>
 						{/each}
@@ -568,6 +579,13 @@
 							{@const LeaderboardView = loadedViews['/leaderboard']}
 							{#if LeaderboardView}
 								<LeaderboardView {appState} {actor} groupName={group?.name ?? ''} />
+							{:else}
+								<LoadingSkeleton />
+							{/if}
+						{:else if section === '/gacha' && gacha}
+							{@const GachaView = loadedViews['/gacha']}
+							{#if GachaView}
+								<GachaView store={gacha} />
 							{:else}
 								<LoadingSkeleton />
 							{/if}

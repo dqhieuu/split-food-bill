@@ -1,0 +1,684 @@
+[
+	{
+		"id": "cun-khoc-nhe",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún khóc nhè",
+		"note": "Khóc vì bữa trưa nay trả hộ cả bàn."
+	},
+	{
+		"id": "doge-sut-sui",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Doge sụt sùi",
+		"note": "Mắt to nên nước mắt cũng to."
+	},
+	{
+		"id": "cun-nhin-xuong-doi",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún nhìn xuống đời",
+		"note": "Nhìn bạn từ trên cao dù nó cao có 40 phân."
+	},
+	{
+		"id": "cun-nup-cua",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún núp cửa",
+		"note": "Nghe tiếng mở gói snack là có mặt."
+	},
+	{
+		"id": "cun-bep-ma",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún bẹp má",
+		"note": "Ngủ dậy, mặt vẫn còn ở tư thế ngủ."
+	},
+	{
+		"id": "cun-ngoi-sai",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún ngồi sai",
+		"note": "Không ai dạy nó ngồi, và nhìn là biết."
+	},
+	{
+		"id": "doge-nghi-ngo",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Doge nghi ngờ",
+		"note": "Hoá đơn này cộng sai chỗ nào đó."
+	},
+	{
+		"id": "corgi-cuoi",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Corgi cười",
+		"note": "Chưa nghe hết câu chuyện đã cười."
+	},
+	{
+		"id": "cun-lo-au",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún lo âu",
+		"note": "Vừa nhớ ra chưa trả tiền trà sữa tuần trước."
+	},
+	{
+		"id": "cun-cui-mat",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún cúi mặt",
+		"note": "Ai vừa hỏi \"đứa nào ăn vụng\" vậy."
+	},
+	{
+		"id": "cun-ngo-nghieng",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún ngơ nghiêng",
+		"note": "Nghiêng đầu 30 độ cho dễ hiểu. Vẫn không hiểu."
+	},
+	{
+		"id": "shiba-bat-cheo",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Shiba bắt chéo",
+		"note": "Hai chân bắt chéo, một tâm hồn sang chảnh."
+	},
+	{
+		"id": "bully-hoang-mang",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Bully hoang mang",
+		"note": "Trông dữ vậy thôi, đang sợ máy hút bụi."
+	},
+	{
+		"id": "cuc-bong",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cục bông",
+		"note": "Không rõ đầu đuôi, chỉ biết là rất mềm."
+	},
+	{
+		"id": "pit-cuoi-mim",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Pit cười mỉm",
+		"note": "Biết một bí mật và sẽ không nói."
+	},
+	{
+		"id": "chihuahua-le-luoi",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Chihuahua lè lưỡi",
+		"note": "Chụp trúng khoảnh khắc không nên chụp."
+	},
+	{
+		"id": "golden-cuoi-to",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Golden cười to",
+		"note": "Vui từ sáng, chưa ai biết vì sao."
+	},
+	{
+		"id": "shiba-nhech-mep",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Shiba nhếch mép",
+		"note": "Đã biết ai là người trả tiền hôm nay."
+	},
+	{
+		"id": "cun-gian-xao",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún gian xảo",
+		"note": "Kế hoạch bắt đầu bằng miếng xúc xích của bạn."
+	},
+	{
+		"id": "husky-luom",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Husky lườm",
+		"note": "Bạn vừa bảo \"đi tắm\" đúng không."
+	},
+	{
+		"id": "cun-tien-buom",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún tiên bướm",
+		"note": "Bay được 4 giây, tính cả lúc rơi."
+	},
+	{ "id": "cun-mu-ech", "kind": "dog", "rank": "U", "name": "Cún mũ ếch", "note": "Ộp. À nhầm, gâu." },
+	{
+		"id": "doge-kinh-ngau",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Doge kính ngầu",
+		"note": "Kính 8-bit, thái độ 4K."
+	},
+	{
+		"id": "doge-mu-chong-chong",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Doge mũ chong chóng",
+		"note": "Muốn bay về nhà nhưng hết pin."
+	},
+	{
+		"id": "cun-vong-tim",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún vòng tim",
+		"note": "Yêu cả nhóm, trừ người chưa chuyển khoản."
+	},
+	{
+		"id": "cun-mu-mi-ly",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún mũ mì ly",
+		"note": "Cuối tháng thì mũ cũng là bữa tối."
+	},
+	{
+		"id": "cun-no-dieu",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún nơ điệu",
+		"note": "Má hồng tự nhiên, nơ thì mua."
+	},
+	{
+		"id": "cun-trum-khan",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún trùm khăn",
+		"note": "Vừa tắm xong, đang suy nghĩ về cuộc đời."
+	},
+	{
+		"id": "shiba-kinh-trang",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Shiba kính trắng",
+		"note": "Fashion week gọi, nó không bắt máy."
+	},
+	{
+		"id": "cun-mu-trum-mat",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún mũ trùm mắt",
+		"note": "Không thấy gì, nên không nợ ai."
+	},
+	{
+		"id": "cun-mu-tho",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún mũ thỏ",
+		"note": "Thỏ bên ngoài, đói bên trong."
+	},
+	{
+		"id": "cun-ao-hoodie",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún áo hoodie",
+		"note": "Đi mua đồ lúc 2 giờ sáng, đừng hỏi."
+	},
+	{
+		"id": "cun-kinh-trai-tim",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Đốm kính trái tim",
+		"note": "Nhìn đời qua hai trái tim và 37 cái đốm."
+	},
+	{
+		"id": "cun-khan-tam",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Cún khăn tắm",
+		"note": "Giữa ninja và người vừa gội đầu."
+	},
+	{
+		"id": "bulldog-tai-tho",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Bulldog tai thỏ",
+		"note": "Phục sinh đến sớm và hơi cáu."
+	},
+	{
+		"id": "samoyed-tri-thuc",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Samoyed tri thức",
+		"note": "Đọc hết sách rồi, giờ gặm sách."
+	},
+	{
+		"id": "golden-kinh-ram",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Golden kính râm",
+		"note": "Vệ sĩ của tủ lạnh."
+	},
+	{
+		"id": "cun-biker",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún biker",
+		"note": "Đi 5 km/h nhưng tiếng pô rất to."
+	},
+	{
+		"id": "cun-ban-hoa",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún bán hoa",
+		"note": "Tặng bạn. 50 nghìn nhé."
+	},
+	{
+		"id": "cun-thi-0-diem",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún thi 0 điểm",
+		"note": "Con 0 tròn trịa, có cố gắng."
+	},
+	{
+		"id": "cun-rapper",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún rapper",
+		"note": "Rap diss người ăn xong đi vệ sinh lúc tính tiền."
+	},
+	{
+		"id": "doge-nang-tho",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Doge nàng thơ",
+		"note": "Tóc này tốn hai tiếng sấy."
+	},
+	{
+		"id": "cun-giao-pizza",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún giao pizza",
+		"note": "Giao đủ hộp, còn trong hộp thì không hứa."
+	},
+	{
+		"id": "cun-hoc-bai",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún học bài",
+		"note": "Bài một: chữ G trong \"gâu\"."
+	},
+	{
+		"id": "doge-dao-mo",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Doge đào mỏ",
+		"note": "Đào từ 2013, chưa thấy xương nào."
+	},
+	{
+		"id": "doge-nha-toan-hoc",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Doge nhà toán học",
+		"note": "Đã chứng minh 1+1=3, còn thiếu mỗi chỗ chứng minh."
+	},
+	{
+		"id": "doge-so-sinh",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Doge sơ sinh",
+		"note": "Mới một ngày tuổi, đã biết lườm."
+	},
+	{
+		"id": "beagle-diep-vien",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Beagle điệp viên",
+		"note": "Mật danh 00Gâu."
+	},
+	{
+		"id": "cun-giam-doc",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún giám đốc",
+		"note": "Duyệt chi: xương. Từ chối: phần còn lại."
+	},
+	{
+		"id": "poodle-tu-suong",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Poodle tự sướng",
+		"note": "Chụp 84 tấm, đăng tấm đầu tiên."
+	},
+	{
+		"id": "cun-van-phong",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cún văn phòng",
+		"note": "Họp xong mới biết là không cần họp."
+	},
+	{
+		"id": "cun-bazooka",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún bazooka",
+		"note": "Mang hơi nhiều đồ cho một buổi ăn trưa."
+	},
+	{
+		"id": "cun-ronin",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún ronin nón lá",
+		"note": "Lang thang từ quán này sang quán khác."
+	},
+	{
+		"id": "cun-gay-bong-chay",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún gậy bóng chày",
+		"note": "Đến nhắc nợ một cách thân thiện."
+	},
+	{
+		"id": "cun-samurai",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún samurai",
+		"note": "Một nhát chém, hoá đơn chia đôi."
+	},
+	{
+		"id": "cun-giang-ho",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún giang hồ",
+		"note": "Khuôn mặt hiền, bàn tay thì không của nó."
+	},
+	{ "id": "cun-linh-gac", "kind": "dog", "rank": "SR", "name": "Cún lính gác", "note": "Gác nồi lẩu 24/7." },
+	{
+		"id": "doberman-phi-cong",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Doberman phi công",
+		"note": "Bay đêm, không cần đèn, chỉ cần tai."
+	},
+	{
+		"id": "cun-ninja",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún ninja",
+		"note": "Bạn không thấy nó. Nhưng miếng chả thì mất rồi."
+	},
+	{
+		"id": "cun-sinh-ton",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cún sinh tồn",
+		"note": "Lạc trong rừng, thực ra là công viên."
+	},
+	{
+		"id": "doge-ca-map",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Doge cá mập",
+		"note": "Nhạc phim nổi lên mỗi khi nó tới gần đĩa cá."
+	},
+	{
+		"id": "cun-dang-tay",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Cún dang tay",
+		"note": "Tiến hoá xong mới nhận ra mình có tay."
+	},
+	{
+		"id": "cun-chim",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Cún chim",
+		"note": "Nửa cún nửa chim, sáng gáy chiều sủa."
+	},
+	{
+		"id": "cun-vua-su-tu",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Cún vua sư tử",
+		"note": "Tất cả những gì ánh nắng chạm tới đều là chỗ đi dạo."
+	},
+	{
+		"id": "cun-sao-bien",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Cún sao biển",
+		"note": "Năm cánh, không cánh nào chịu trả tiền."
+	},
+	{
+		"id": "cun-mui-to",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Cún mũi to",
+		"note": "Ngửi được bạn ăn gì từ thứ Ba tuần trước."
+	},
+	{
+		"id": "pug-cuoi-ngoac",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Pug cười ngoác",
+		"note": "Nụ cười rộng hơn khuôn mặt."
+	},
+	{
+		"id": "quoc-vuong-cun",
+		"kind": "dog",
+		"rank": "UR",
+		"name": "Quốc vương Cún",
+		"note": "Trị vì vương quốc Ăn Trưa, đóng thuế bằng xương."
+	},
+	{
+		"id": "doge-tieng-gam",
+		"kind": "dog",
+		"rank": "UR",
+		"name": "Doge tiếng gầm",
+		"note": "Một tiếng \"GÂU\" làm cả server khởi động lại."
+	},
+	{
+		"id": "nu-cuoi-vinh-cuu",
+		"kind": "dog",
+		"rank": "UR",
+		"name": "Nụ cười vĩnh cửu",
+		"note": "Nó cười trước khi có vũ trụ, và sẽ cười sau đó."
+	},
+	{
+		"id": "xuong-ong",
+		"kind": "food",
+		"rank": "C",
+		"name": "Xương ống",
+		"note": "Chân của xương thì cũng có xương."
+	},
+	{
+		"id": "hat-kho",
+		"kind": "food",
+		"rank": "C",
+		"name": "Hạt khô",
+		"note": "Bữa sáng, bữa trưa, bữa tối và bữa đêm."
+	},
+	{
+		"id": "banh-quy-xuong",
+		"kind": "food",
+		"rank": "C",
+		"name": "Bánh quy xương",
+		"note": "Giòn ngoài, cơ bắp trong."
+	},
+	{
+		"id": "pate-lon",
+		"kind": "food",
+		"rank": "C",
+		"name": "Pa-tê lon",
+		"note": "Mở lon ra thấy có đứa ăn trước rồi."
+	},
+	{
+		"id": "hot-dog",
+		"kind": "food",
+		"rank": "C",
+		"name": "Hot dog",
+		"note": "Đúng nghĩa đen, và đang rất bình thản."
+	},
+	{
+		"id": "que-gam",
+		"kind": "food",
+		"rank": "C",
+		"name": "Que gặm sạch răng",
+		"note": "Sạch từng kẽ răng, kể cả răng hàng xóm."
+	},
+	{
+		"id": "mam-tom",
+		"kind": "food",
+		"rank": "C",
+		"name": "Mắm tôm",
+		"note": "Bạn ngửi thấy nó trước khi nó xuất hiện."
+	},
+	{
+		"id": "com-tron",
+		"kind": "food",
+		"rank": "C",
+		"name": "Cơm trộn cho cún",
+		"note": "Trứng nhìn bạn. Bạn nhìn trứng."
+	},
+	{
+		"id": "corn-dog",
+		"kind": "food",
+		"rank": "U",
+		"name": "Corn dog",
+		"note": "Có tai để nghe bạn khen ngon."
+	},
+	{
+		"id": "puppuccino",
+		"kind": "food",
+		"rank": "U",
+		"name": "Puppuccino",
+		"note": "Kem nhiều, cà phê không, cún có."
+	},
+	{
+		"id": "doggy-bag",
+		"kind": "food",
+		"rank": "U",
+		"name": "Doggy bag",
+		"note": "Đồ thừa tự đi bộ về nhà bạn."
+	},
+	{
+		"id": "banh-bao-cun",
+		"kind": "food",
+		"rank": "U",
+		"name": "Bánh bao cún",
+		"note": "Ba anh em, cái giữa ngủ quên."
+	},
+	{
+		"id": "o-banh-mi-doge",
+		"kind": "food",
+		"rank": "U",
+		"name": "Ổ bánh mì Doge",
+		"note": "Mới ra lò, còn ấm và hơi phán xét."
+	},
+	{
+		"id": "mat-banh-mi",
+		"kind": "food",
+		"rank": "U",
+		"name": "Mặt bánh mì",
+		"note": "Lát bánh mì nhìn thấu tâm can."
+	},
+	{
+		"id": "cuc-bong-cuon-banh",
+		"kind": "food",
+		"rank": "U",
+		"name": "Cục bông cuộn bánh",
+		"note": "Nhân bên trong đang không vui."
+	},
+	{
+		"id": "sandwich-cun",
+		"kind": "food",
+		"rank": "R",
+		"name": "Sandwich cún",
+		"note": "Kẹp phô mai, kẹp cún, nướng chín bánh, cún để nguyên."
+	},
+	{
+		"id": "burger-cun",
+		"kind": "food",
+		"rank": "R",
+		"name": "Burger cún",
+		"note": "Có tiếng \"cứu\" rất nhỏ từ lớp bánh trên."
+	},
+	{
+		"id": "donut-cun",
+		"kind": "food",
+		"rank": "R",
+		"name": "Donut cún",
+		"note": "Mồm là cái lỗ, nên lúc nào cũng ngạc nhiên."
+	},
+	{ "id": "doi-cay", "kind": "food", "rank": "R", "name": "Dồi cầy", "note": "Cuộn tròn vì trời lạnh." },
+	{
+		"id": "cha-cay",
+		"kind": "food",
+		"rank": "R",
+		"name": "Chả cầy",
+		"note": "Bốn miếng một xiên, một miếng biết nháy mắt."
+	},
+	{
+		"id": "cay-luoc",
+		"kind": "food",
+		"rank": "R",
+		"name": "Cầy luộc",
+		"note": "Xoè như quạt, chấm một cái là hết nói."
+	},
+	{
+		"id": "mui-xuyen-banh-mi",
+		"kind": "food",
+		"rank": "SR",
+		"name": "Mũi xuyên bánh mì",
+		"note": "Khoảng cách giữa mũi và bánh mì đã bằng không."
+	},
+	{
+		"id": "rua-man",
+		"kind": "food",
+		"rank": "SR",
+		"name": "Rựa mận",
+		"note": "Khói bốc lên cũng thành hình cún."
+	},
+	{
+		"id": "xao-mang",
+		"kind": "food",
+		"rank": "SR",
+		"name": "Xáo măng",
+		"note": "Tắm măng, thư giãn 45 phút lửa nhỏ."
+	},
+	{
+		"id": "onigiri-shiba",
+		"kind": "food",
+		"rank": "SR",
+		"name": "Onigiri Shiba",
+		"note": "Cơm nắm tập gym, rong biển làm quần."
+	},
+	{
+		"id": "thap-hot-dog",
+		"kind": "food",
+		"rank": "SSR",
+		"name": "Đại kim tự tháp Hot dog",
+		"note": "Nhân sư canh mười chiếc hot dog suốt 4000 năm."
+	},
+	{
+		"id": "banh-sinh-nhat-cun",
+		"kind": "food",
+		"rank": "SSR",
+		"name": "Bánh sinh nhật ba tầng",
+		"note": "Một tuổi người, bảy tuổi cún, ba tầng bánh."
+	},
+	{
+		"id": "bit-tet-chu-t",
+		"kind": "food",
+		"rank": "SSR",
+		"name": "Bít tết chữ T",
+		"note": "Miếng thịt duy nhất nâng được chính mình."
+	},
+	{
+		"id": "mam-cay-to-bay-mon",
+		"kind": "food",
+		"rank": "UR",
+		"name": "Mâm cầy tơ bảy món",
+		"note": "Bảy món quay quanh một khuôn mặt, như hệ mặt trời."
+	},
+	{
+		"id": "thien-cau-an-trang",
+		"kind": "food",
+		"rank": "UR",
+		"name": "Thiên Cẩu ăn trăng",
+		"note": "Nó cắn bánh trung thu, nhân gian gọi là nguyệt thực."
+	}
+]

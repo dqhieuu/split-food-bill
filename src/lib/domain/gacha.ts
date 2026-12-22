@@ -1,0 +1,109 @@
+import { FINISH_IDS, type FinishId, type GachaState, type OwnedCard } from './check-in';
+import catalogue from './gacha-cards.json';
+
+export type RankId = 'C' | 'U' | 'R' | 'SR' | 'SSR' | 'UR';
+export type CardKind = 'dog' | 'food';
+export type GachaCard = { id: string; kind: CardKind; rank: RankId; name: string; note: string };
+/** `isNew` is about this printing: the first foil copy is new even when a plain one is already there. */
+export type PullResult = { card: GachaCard; finish: FinishId; isNew: boolean };
+
+/** Lowest to highest. `dogs` and `foods` are the rules that decide what belongs in which rank. */
+export const RANKS: { id: RankId; name: string; dogs: string; foods: string }[] = [
+	{ id: 'C', name: 'Common', dogs: 'Cún thường, không phụ kiện', foods: 'Đồ ăn hằng ngày' },
+	{ id: 'U', name: 'Uncommon', dogs: 'Cún có phụ kiện', foods: 'Quà vặt' },
+	{ id: 'R', name: 'Rare', dogs: 'Cún có nghề nghiệp', foods: 'Món quán' },
+	{ id: 'SR', name: 'Super Rare', dogs: 'Cún ra trận', foods: 'Món công phu' },
+	{ id: 'SSR', name: 'Super Super Rare', dogs: 'Cún biến dạng', foods: 'Đại tiệc' },
+	{ id: 'UR', name: 'Ultra Rare', dogs: 'Cún huyền thoại', foods: 'Truyền thuyết' }
+];
+
+/** Percent per roll. */
+export const RATES: Record<RankId, number> = { C: 45, U: 28, R: 16, SR: 7.5, SSR: 2.8, UR: 0.7 };
+
+/**
+ * The printing is drawn separately from the rank and is what makes a card special. The rates are chosen so that any
+ * single foil card, even a Common, is harder to get than any plain Ultra Rare.
+ */
+export const FINISHES: { id: FinishId; name: string; rate: number }[] = [
+	{ id: 'plain', name: 'Thường', rate: 80 },
+	{ id: 'color', name: 'Có màu', rate: 13 },
+	{ id: 'foil', name: 'Lấp lánh', rate: 5.5 },
+	{ id: 'prism', name: 'Màu lấp lánh', rate: 1.5 }
+];
+
+export const CARDS = catalogue as GachaCard[];
+const pools = Object.fromEntries(
+	RANKS.map(({ id }) => [id, CARDS.filter((card) => card.rank === id)])
+) as Record<RankId, GachaCard[]>;
+
+export const cardsOfRank = (rank: RankId): GachaCard[] => pools[rank];
+/** Every card in a rank is equally likely. */
+export const cardRate = (card: Pick<GachaCard, 'rank'>): number => RATES[card.rank] / pools[card.rank].length;
+
+export const finishOf = (id: FinishId): (typeof FINISHES)[number] => FINISHES[FINISH_IDS.indexOf(id)];
+export const isFoil = (id: FinishId): boolean => id === 'foil' || id === 'prism';
+export const isColored = (id: FinishId): boolean => id === 'color' || id === 'prism';
+/** Percent per roll for this exact card in this exact printing. */
+export const printingRate = (card: Pick<GachaCard, 'rank'>, finish: FinishId): number =>
+	(cardRate(card) * finishOf(finish).rate) / 100;
+
+/** The most spectacular printing owned. */
+export const bestFinish = (owned: OwnedCard | undefined): FinishId | undefined =>
+	FINISH_IDS.findLast((id) => owned?.copies[id]);
+export const copiesOf = (owned: OwnedCard | undefined): number =>
+	Object.values(owned?.copies ?? {}).reduce((sum, count) => sum + count, 0);
+
+function pick<T>(options: { value: T; rate: number }[], roll: number): T {
+	let left = roll * 100;
+	for (const { value, rate } of options) {
+		left -= rate;
+		if (left < 0) return value;
+	}
+	return options[options.length - 1].value;
+}
+const rankOdds = RANKS.map(({ id }) => ({ value: id, rate: RATES[id] }));
+const finishOdds = FINISHES.map(({ id, rate }) => ({ value: id, rate }));
+
+/** Opens `count` cards. Every roll stands alone: no pity, no memory. `random` returns numbers in [0, 1). */
+export function pull(
+	state: GachaState,
+	count: number,
+	random: () => number,
+	today: string
+): { state: GachaState; results: PullResult[] } {
+	if (!Number.isInteger(count) || count < 1) throw new Error('Số lượt quay không hợp lệ.');
+	if (count > state.rolls) throw new Error('Không đủ lượt quay.');
+	const cards = { ...state.cards };
+	const results = Array.from({ length: count }, () => {
+		const pool = pools[pick(rankOdds, random())];
+		const card = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+		const finish = pick(finishOdds, random());
+		const owned = cards[card.id];
+		const copies = owned?.copies[finish] ?? 0;
+		cards[card.id] = { first: owned?.first ?? today, copies: { ...owned?.copies, [finish]: copies + 1 } };
+		return { card, finish, isNew: !copies };
+	});
+	return {
+		results,
+		state: { ...state, cards, rolls: state.rolls - count, totalRolls: state.totalRolls + count }
+	};
+}
+
+export function collectionProgress(state: GachaState): {
+	total: number;
+	owned: number;
+	printings: number;
+	foils: number;
+} {
+	const owned = CARDS.flatMap((card) => state.cards[card.id] ?? []);
+	const printings = owned.flatMap(({ copies }) => FINISH_IDS.filter((id) => copies[id]));
+	return {
+		total: CARDS.length,
+		owned: owned.length,
+		printings: printings.length,
+		foils: printings.filter(isFoil).length
+	};
+}
+
+/** Uniform random numbers from the browser's cryptographic source. */
+export const secureRandom = (): number => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
