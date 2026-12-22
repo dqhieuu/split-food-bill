@@ -39,9 +39,9 @@ pnpm dev
 | Frontend               | http://127.0.0.1:5173 |
 | Worker API             | http://127.0.0.1:8787 |
 | Firebase Auth emulator | 127.0.0.1:9099        |
-| Local PostgreSQL       | 127.0.0.1:54329       |
+| Local PostgreSQL       | 127.0.0.1:5433        |
 
-The local database defaults to `postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_dev` in the `split-food-bill-postgres` Docker container. To use another local PostgreSQL server, set `SUPABASE_DATABASE_URL` in `.dev.vars` (or the process environment).
+The local database defaults to `postgresql://postgres:postgres@127.0.0.1:5433/split_food_bill_dev` in the `split-food-bill-postgres` Docker container. To use another local PostgreSQL server, set `SUPABASE_DATABASE_URL` in `.dev.vars` (or the process environment).
 
 ## Setup integrations (for production deployment)
 

@@ -7,7 +7,7 @@ import { authenticatedUser } from '../../worker/src/identity';
 
 const local = {
 	APP_ENV: 'local',
-	SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_test',
+	SUPABASE_DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:5433/split_food_bill_test',
 	FIREBASE_PROJECT_ID: 'demo-split-food-bill',
 	FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
 	DISCORD_ADMIN_IDS: mockProfiles[0].id

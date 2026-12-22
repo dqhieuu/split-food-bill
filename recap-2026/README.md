@@ -45,7 +45,7 @@ Other useful commands:
 
 - **Local PostgreSQL (default)** — reads `groups/<group>/members`, `bills`, `ledger` and
   `settlements` documents from `app_data.documents`. Default URL:
-  `postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_dev`
+  `postgresql://postgres:postgres@127.0.0.1:5433/split_food_bill_dev`
   (or `SUPABASE_DATABASE_URL`). This is the same local snapshot used by `pnpm restore:local`.
 - **Backup JSON** — pass `--backup "C:\path\to\bill-splitting-backup.json"` with a file exported
   from the app (**Dữ liệu & lưu trữ → Tải bản sao JSON**). The app backup does not store the group

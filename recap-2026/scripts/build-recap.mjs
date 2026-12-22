@@ -18,7 +18,7 @@ import pg from 'pg';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
 
-const DEFAULT_DB = 'postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_dev';
+const DEFAULT_DB = 'postgresql://postgres:postgres@127.0.0.1:5433/split_food_bill_dev';
 
 const args = parseArgs(process.argv.slice(2));
 const group = args.group ?? 'local';

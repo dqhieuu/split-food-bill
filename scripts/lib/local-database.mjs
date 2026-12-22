@@ -7,7 +7,8 @@ import pg from 'pg';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const LOCAL_DATABASE_CONTAINER = 'split-food-bill-postgres';
-export const DEFAULT_LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54329/split_food_bill_dev';
+export const LOCAL_DATABASE_PORT = 5433;
+export const DEFAULT_LOCAL_DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${LOCAL_DATABASE_PORT}/split_food_bill_dev`;
 
 /** @param {string} key */
 function devVarsValue(key) {
@@ -64,8 +65,19 @@ function startDockerDatabase() {
 	if (inspect.status === 0) {
 		if (inspect.stdout.trim() !== '1')
 			return `Container ${LOCAL_DATABASE_CONTAINER} is not managed by this project.`;
-		const started = docker(['start', LOCAL_DATABASE_CONTAINER]);
-		return started.status === 0 ? '' : started.stderr.trim() || 'Could not start local PostgreSQL container.';
+		const expectedBinding = `127.0.0.1:${LOCAL_DATABASE_PORT}`;
+		const port = docker(['port', LOCAL_DATABASE_CONTAINER, '5432/tcp']);
+		const bindings = port.stdout
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.filter(Boolean);
+		if (port.status === 0 && bindings.length === 1 && bindings[0] === expectedBinding) {
+			const started = docker(['start', LOCAL_DATABASE_CONTAINER]);
+			return started.status === 0 ? '' : started.stderr.trim() || 'Could not start local PostgreSQL container.';
+		}
+		const removed = docker(['rm', '-f', LOCAL_DATABASE_CONTAINER]);
+		if (removed.status !== 0)
+			return removed.stderr.trim() || 'Could not remove outdated local PostgreSQL container.';
 	}
 	const created = docker([
 		'run',
@@ -79,7 +91,7 @@ function startDockerDatabase() {
 		'-e',
 		'POSTGRES_DB=split_food_bill_dev',
 		'-p',
-		'127.0.0.1:54329:5432',
+		`127.0.0.1:${LOCAL_DATABASE_PORT}:5432`,
 		'postgres:17-alpine'
 	]);
 	return created.status === 0 ? '' : created.stderr.trim() || 'Could not create local PostgreSQL container.';
