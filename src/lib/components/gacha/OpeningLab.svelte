@@ -6,12 +6,15 @@
 	import { FINISHES, RANKS, openingTimes, type PullResult, type RankId } from '$lib/domain/gacha';
 	import {
 		COMBOS,
+		GOALS,
 		ROLLS_PER_DAY,
+		averageRolls,
 		chanceOfAll,
 		chanceWithin,
 		exampleOf,
-		rollsForAll,
-		type Combo
+		rollsForChance,
+		type Combo,
+		type GoalId
 	} from '$lib/domain/gacha-simulation';
 	import CardOpening from './CardOpening.svelte';
 
@@ -34,10 +37,25 @@
 		{ rolls: 10, label: '10 lượt (x10)' },
 		{ rolls: 60, label: '60 lượt, một tháng' },
 		{ rolls: 730, label: '730 lượt, một năm' },
-		{ rolls: 7_300, label: '7.300 lượt, mười năm' }
+		{ rolls: 7_300, label: '7.300 lượt, mười năm' },
+		{ rolls: 73_000, label: '73.000 lượt, trăm năm' }
 	];
-	const averageRolls = rollsForAll();
-	const averageYears = averageRolls / ROLLS_PER_DAY / 365;
+	const GOAL_NAMES: Record<GoalId, [name: string, note: string]> = {
+		pairs: ['Đủ 24 kiểu mở', 'mỗi rank một thẻ ở mỗi kiểu'],
+		cards: ['Đủ 100 thẻ', 'kiểu nào cũng được'],
+		plain: ['100 thẻ Thường', 'cả bộ đen trắng'],
+		color: ['100 thẻ Có màu', 'cả bộ có màu'],
+		foil: ['100 thẻ Lấp lánh', 'cả bộ lấp lánh'],
+		prism: ['100 thẻ Màu lấp lánh', 'cả bộ màu lấp lánh'],
+		everything: ['Đủ cả 400', '100 thẻ, mỗi thẻ đủ 4 kiểu']
+	};
+	const goals = GOALS.map(({ id, goal }) => ({
+		id,
+		goal,
+		average: averageRolls(goal),
+		half: rollsForChance(goal, 0.5),
+		most: rollsForChance(goal, 0.9)
+	}));
 
 	const format = (value: number, digits = 3) =>
 		new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: digits }).format(value);
@@ -46,6 +64,10 @@
 		if (value > 0.9999) return '>99,99%';
 		if (value > 0 && value < 1e-6) return '<0,0001%';
 		return `${format(value * 100, value > 0.99 ? 4 : 2)}%`;
+	}
+	function time(count: number) {
+		const days = count / ROLLS_PER_DAY;
+		return days < 365 ? `${format(days, 2)} ngày` : `${format(days / 365, days < 3650 ? 2 : 3)} năm`;
 	}
 	const comboOf = (rank: RankId, finish: FinishId) =>
 		COMBOS.find((combo) => combo.rank === rank && combo.finish === finish) as Combo;
@@ -110,20 +132,6 @@
 			</tbody>
 		</table>
 	</div>
-	<dl aria-live="polite">
-		<div>
-			<dt>Có đủ 24 kiểu sau {format(rolls, 4)} lượt</dt>
-			<dd>{rolls < COMBOS.length ? '0%, chưa đủ lượt' : chance(chanceOfAll(rolls))}</dd>
-		</div>
-		<div>
-			<dt>Trung bình để gặp đủ 24 kiểu</dt>
-			<dd>{format(averageRolls)} lượt, khoảng {format(averageYears, 2)} năm</dd>
-		</div>
-		<div>
-			<dt>Tổng 24 ô</dt>
-			<dd>{format(COMBOS.reduce((sum, { rate }) => sum + rate, 0))}%</dd>
-		</div>
-	</dl>
 	{#if rolls > 1}
 		<p class="legend">
 			Trong mỗi ô: tỉ lệ một lượt, bao nhiêu lượt ra một lần, <span class="within">
@@ -132,6 +140,34 @@
 			trong {format(rolls, 4)} lượt, và thời lượng khi mở một thẻ.
 		</p>
 	{/if}
+	<h3 id="goals-title">Xác suất gom đủ bộ</h3>
+	<div class="lab-scroll">
+		<table class="goals" aria-labelledby="goals-title">
+			<thead>
+				<tr>
+					<th scope="col">Bộ sưu tập</th>
+					<th scope="col">Đủ sau {format(rolls, 4)} lượt</th>
+					<th scope="col">Trung bình</th>
+					<th scope="col">50% cơ hội</th>
+					<th scope="col">90% cơ hội</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each goals as { id, goal, average, half, most }}
+					<tr>
+						<th scope="row">{GOAL_NAMES[id][0]}<small>{GOAL_NAMES[id][1]}</small></th>
+						<td class="within">{chance(chanceOfAll(goal, rolls))}</td>
+						{#each [average, half, most] as needed}
+							<td>{format(needed)} lượt<small>{time(needed)}</small></td>
+						{/each}
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<p class="legend">
+		Thời gian tính theo {format(ROLLS_PER_DAY)} lượt mỗi ngày, tức là điểm danh đều không đứt chuỗi.
+	</p>
 </section>
 
 {#if playing}<CardOpening results={playing} onDone={() => (playing = null)} />{/if}
@@ -172,8 +208,7 @@
 	}
 
 	p,
-	small,
-	dt {
+	small {
 		color: var(--md-sys-color-on-surface-variant);
 	}
 
@@ -233,15 +268,21 @@
 		color: var(--md-sys-color-primary);
 	}
 
-	dl {
-		display: flex;
-		flex-wrap: wrap;
-		gap: calc(var(--spacing) * 3) calc(var(--spacing) * 8);
-		margin-top: calc(var(--spacing) * 4);
+	#goals-title {
+		margin: calc(var(--spacing) * 7) 0 calc(var(--spacing) * 2);
 	}
 
-	dd {
-		font-weight: 600;
+	.goals {
+		border-collapse: collapse;
+	}
+
+	.goals tr + tr,
+	.goals tbody {
+		border-top: 1px solid var(--md-sys-color-outline-variant);
+	}
+
+	.goals td {
+		padding: calc(var(--spacing) * 2) calc(var(--spacing) * 1.5);
 	}
 
 	.legend {

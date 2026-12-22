@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { highlightOf } from '../../src/lib/domain/gacha';
 import {
 	COMBOS,
+	GOALS,
+	ROLLS_PER_DAY,
+	averageRolls,
 	chanceOfAll,
 	chanceWithin,
 	collectionDays,
 	exampleOf,
+	goalSize,
 	pullStats,
-	rollsForAll,
+	rollsForChance,
 	stagedPull
 } from '../../src/lib/domain/gacha-simulation';
 
@@ -20,6 +24,8 @@ function seeded(seed: number) {
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 }
+
+const goalOf = (id: string) => GOALS.find((entry) => entry.id === id)!.goal;
 
 describe('pull simulator', () => {
 	it('puts the chosen rank and printing on exactly one card, which is the highlight', () => {
@@ -68,24 +74,64 @@ describe('pull simulator', () => {
 		expect(chanceWithin(50, 1)).toBeCloseTo(0.5, 10);
 		expect(chanceWithin(50, 2)).toBeCloseTo(0.75, 10);
 		expect(chanceWithin(0.0105, 0)).toBe(0);
-		expect(chanceOfAll(23)).toBeLessThan(1e-9);
-		expect(chanceOfAll(200_000)).toBeGreaterThan(0.999);
 	});
 
-	it('agrees with played-out games on the rolls needed for all 24 pairs', () => {
-		const random = seeded(11);
-		const games = 400;
-		let total = 0;
-		for (let game = 0; game < games; game++) {
-			const missing = new Set(COMBOS);
-			// Jump straight to the next roll that brings something new.
-			while (missing.size) {
-				const open = [...missing].reduce((sum, { rate }) => sum + rate, 0) / 100;
-				total += open >= 1 ? 1 : Math.ceil(Math.log(1 - random()) / Math.log(1 - open));
-				let value = random() * open * 100;
-				for (const combo of missing) if ((value -= combo.rate) < 0 && missing.delete(combo)) break;
-			}
+	it('lists what there is to collect, up to every card in every printing', () => {
+		const sizes = Object.fromEntries(GOALS.map(({ id, goal }) => [id, goalSize(goal)]));
+		expect(sizes).toEqual({
+			pairs: 24,
+			cards: 100,
+			plain: 100,
+			color: 100,
+			foil: 100,
+			prism: 100,
+			everything: 400
+		});
+		for (const id of ['pairs', 'cards', 'everything']) {
+			const goal = goalOf(id);
+			expect(goal.reduce((sum, { rate, count }) => sum + rate * count, 0)).toBeCloseTo(100, 10);
 		}
-		expect(Math.abs(total / games / rollsForAll() - 1)).toBeLessThan(0.15);
 	});
+
+	it('finds the rolls that reach a chance of completing a goal', () => {
+		for (const { goal } of GOALS) {
+			expect(chanceOfAll(goal, goalSize(goal) - 1)).toBe(0);
+			const rolls = rollsForChance(goal, 0.9);
+			expect(chanceOfAll(goal, rolls)).toBeGreaterThanOrEqual(0.9);
+			expect(chanceOfAll(goal, rolls - 1)).toBeLessThan(0.9);
+		}
+	});
+
+	it('agrees with the simulated days to collect all cards', () => {
+		const [all] = collectionDays(400, [100], seeded(5));
+		expect(Math.abs(rollsForChance(goalOf('cards'), 0.5) / ROLLS_PER_DAY / all.median - 1)).toBeLessThan(
+			0.12
+		);
+	});
+
+	it.each(['pairs', 'cards', 'everything'])(
+		'agrees with played-out games on the rolls needed for %s',
+		(id) => {
+			const random = seeded(11);
+			const games = 300;
+			const goal = goalOf(id);
+			let total = 0;
+			for (let game = 0; game < games; game++) {
+				const missing = goal.map(({ count }) => count);
+				// Jump straight to the next roll that brings something new.
+				for (let left = goalSize(goal); left > 0; left--) {
+					const weights = goal.map(({ rate }, i) => (rate * missing[i]) / 100);
+					const open = Math.min(
+						1 - 1e-12,
+						weights.reduce((sum, weight) => sum + weight, 0)
+					);
+					total += Math.ceil(Math.log(1 - random()) / Math.log(1 - open)) || 1;
+					let value = random() * open;
+					const found = weights.findIndex((weight) => (value -= weight) < 0);
+					missing[found < 0 ? weights.findLastIndex((weight) => weight > 0) : found]--;
+				}
+			}
+			expect(Math.abs(total / games / averageRolls(goal) - 1)).toBeLessThan(0.12);
+		}
+	);
 });

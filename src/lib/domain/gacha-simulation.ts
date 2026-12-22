@@ -117,22 +117,62 @@ export function exampleOf({ rank, finish }: Combo, random: Random = Math.random)
 /** Chance, from 0 to 1, of seeing something with this percentage at least once in so many rolls. */
 export const chanceWithin = (rate: number, rolls: number): number => 1 - (1 - rate / 100) ** rolls;
 
-/**
- * Chance of owning every pair after so many rolls. Treating the pairs as independent is off by a hair only: they
- * compete for the same rolls, which matters less the more rolls there are.
- */
-export const chanceOfAll = (rolls: number): number =>
-	COMBOS.reduce((chance, { rate }) => chance * chanceWithin(rate, rolls), 1);
+/** Things to collect, grouped by how likely each single one is per roll (in percent). */
+export type Goal = { rate: number; count: number }[];
+export type GoalId = 'pairs' | 'cards' | FinishId | 'everything';
 
-/** Average rolls until every pair has been seen: the integral of the chance that one is still missing. */
-export function rollsForAll(): number {
-	const step = 20;
+/** Every card, counting only copies in these printings. */
+const cardsIn = (finishes: FinishId[]): Goal[] =>
+	finishes.map((finish) =>
+		RANKS.map(({ id }) => {
+			const count = cardsOfRank(id).length;
+			return { rate: comboRate(id, finish) / count, count };
+		})
+	);
+export const GOALS: { id: GoalId; goal: Goal }[] = [
+	{ id: 'pairs', goal: COMBOS.map(({ rate }) => ({ rate, count: 1 })) },
+	{
+		id: 'cards',
+		goal: RANKS.map(({ id }) => ({ rate: RATES[id] / cardsOfRank(id).length, count: cardsOfRank(id).length }))
+	},
+	...FINISHES.map(({ id }) => ({ id, goal: cardsIn([id]).flat() })),
+	{ id: 'everything', goal: cardsIn(FINISHES.map(({ id }) => id)).flat() }
+];
+export const goalSize = (goal: Goal): number => goal.reduce((sum, { count }) => sum + count, 0);
+
+/**
+ * Chance, from 0 to 1, of owning the whole goal after so many rolls. Treats the items as independent: they compete
+ * for the same rolls, but that hardly matters once there are enough rolls to have a real chance.
+ */
+export const chanceOfAll = (goal: Goal, rolls: number): number =>
+	rolls < goalSize(goal)
+		? 0
+		: goal.reduce((chance, { rate, count }) => chance * chanceWithin(rate, rolls) ** count, 1);
+
+/** Average rolls until the goal is complete: the integral of the chance that something is still missing. */
+export function averageRolls(goal: Goal): number {
+	const rarest = 100 / Math.min(...goal.map(({ rate }) => rate));
+	const step = rarest / 500;
 	let total = 0;
-	for (let rolls = 0; rolls < 200_000; rolls += step) {
-		const middle = rolls + step / 2;
-		total += step * (1 - COMBOS.reduce((all, { rate }) => all * -Math.expm1((-rate / 100) * middle), 1));
+	for (let missing = 1, middle = step / 2; missing > 1e-9; middle += step) {
+		missing =
+			1 - goal.reduce((all, { rate, count }) => all * (-Math.expm1((-rate / 100) * middle)) ** count, 1);
+		total += step * missing;
 	}
 	return total;
+}
+
+/** Fewest rolls that complete the goal with at least this chance. */
+export function rollsForChance(goal: Goal, chance: number): number {
+	let low = 0;
+	let high = goalSize(goal);
+	while (chanceOfAll(goal, high) < chance) [low, high] = [high, high * 2];
+	while (high - low > 1) {
+		const middle = Math.floor((low + high) / 2);
+		if (chanceOfAll(goal, middle) < chance) low = middle;
+		else high = middle;
+	}
+	return high;
 }
 
 /** Rolls a player gets per day over a full streak week. */
