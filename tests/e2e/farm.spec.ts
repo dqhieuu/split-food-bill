@@ -1157,3 +1157,35 @@ test('cheat mode opens everything, bends the luck, skips time and gives the farm
 	await expect(panel(page).locator('.farm-title')).toContainText('Cấp 3');
 	expect(server.farm().bones).toBe(7);
 });
+
+for (const { day, when, open: running } of [
+	{ day: '2026-12-23', when: 'before', open: false },
+	{ day: '2026-12-24', when: 'during', open: true },
+	{ day: '2026-12-26', when: 'after', open: false }
+])
+	test(`the Christmas pack ${when} the event`, async ({ page }) => {
+		server.gachaDay = day;
+		standard();
+		await open(page);
+		await expect(door(page, 'Quay thẻ').getByText('x2')).toHaveCount(running ? 1 : 0);
+		await enter(page, 'Điểm danh');
+		await expect(room(page).getByText('Giáng sinh tặng thêm 50 lượt')).toHaveCount(running ? 1 : 0);
+		await expect(
+			button(room(page), running ? 'Điểm danh, nhận 61 lượt quay' : 'Điểm danh, nhận 11 lượt quay')
+		).toBeEnabled();
+
+		await enter(page, 'Quay thẻ');
+		const pack = room(page).getByRole('region', { name: 'Pack Giáng sinh' });
+		if (when === 'after') return void (await expect(pack).toHaveCount(0));
+		await expect(pack.getByRole('listitem')).toHaveCount(15);
+		await expect(pack).toContainText(running ? 'dễ ra gấp 2 thẻ khác cùng rank' : 'Mở lúc 0 giờ ngày 24/12');
+		if (process.env.SHOTS)
+			for (const [name, width, height] of [
+				['desktop', 1280, 900],
+				['phone', 390, 844]
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await page.waitForTimeout(900);
+				await page.screenshot({ path: `${process.env.SHOTS}/roll-${when}-${name}.png` });
+			}
+	});

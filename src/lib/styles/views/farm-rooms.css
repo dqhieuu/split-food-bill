@@ -979,8 +979,9 @@
 
 .roll-stage {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
-	align-content: center;
+	align-content: start;
 	gap: 1.25rem;
 	padding-block: 1rem 1.75rem;
 }

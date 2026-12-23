@@ -193,10 +193,10 @@ describe('drawing events', () => {
 describe('dishes', () => {
 	const foods = CARDS.filter(({ kind }) => kind === 'food');
 
-	it('gives all 30 dishes one use, stronger with rank', () => {
+	it('gives every dish one use, stronger with rank', () => {
 		expect(Object.keys(FOODS).sort()).toEqual(foods.map(({ id }) => id).sort());
 		const count = (use: string) => Object.values(FOODS).filter((dish) => dish.use === use).length;
-		expect(['meal', 'spice', 'guard', 'drink'].map(count)).toEqual([11, 8, 5, 6]);
+		expect(['meal', 'spice', 'guard', 'drink'].map(count)).toEqual([13, 10, 5, 6]);
 	});
 
 	it('does something for every one of them and uses up one copy', () => {

@@ -19,7 +19,7 @@
 	import GachaCard from './GachaCard.svelte';
 
 	/** A book on the farm: one rank at a time, and the chosen card on the page beside it. */
-	let { collection }: { collection: GachaState } = $props();
+	let { collection, today }: { collection: GachaState; today: string } = $props();
 	const kinds: { id: CardKind | 'all'; label: string }[] = [
 		{ id: 'all', label: 'Tất cả' },
 		{ id: 'dog', label: 'Chó' },
@@ -116,7 +116,7 @@
 					</div>
 					<div>
 						<dt>Tỉ lệ ra đúng bản này</dt>
-						<dd>{percent(printingRate(selected, shown))}</dd>
+						<dd>{percent(printingRate(selected, shown, today))}</dd>
 					</div>
 					{#if owned}<div>
 							<dt>Mở lần đầu</dt>

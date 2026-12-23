@@ -4,6 +4,7 @@
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import { FIRST_CHECK_IN_BONUS, STREAK_REWARDS, nextReward, streakOn } from '$lib/domain/check-in';
 	import { daysInMonth } from '$lib/domain/calendar';
+	import { CHRISTMAS, isChristmas } from '$lib/domain/christmas';
 
 	let { store }: { store: GachaStore } = $props();
 	const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -84,6 +85,9 @@
 				Ngày mai quay lại nhận tiếp nhé.
 			{/if}
 		</p>
+		{#if isChristmas(store.today)}<p class="farm-note">
+				Giáng sinh tặng thêm {CHRISTMAS.rolls} lượt quay mỗi ngày điểm danh, đến hết ngày 25/12.
+			</p>{/if}
 		<div class="checkin-month">
 			<Button variant="ghost" size="icon-sm" aria-label="Tháng trước" onclick={() => monthOffset--}>
 				<ChevronLeft />

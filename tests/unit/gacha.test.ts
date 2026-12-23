@@ -79,13 +79,13 @@ describe('daily check-in', () => {
 });
 
 describe('card catalogue', () => {
-	it('has 100 unique cards, 70 dogs and 30 foods, in six ranks that get smaller as they get rarer', () => {
-		expect(CARDS).toHaveLength(100);
-		expect(new Set(CARDS.map((card) => card.id)).size).toBe(100);
-		expect(new Set(CARDS.map((card) => card.name)).size).toBe(100);
-		expect(CARDS.filter((card) => card.kind === 'dog')).toHaveLength(70);
+	it('has 115 unique cards, 81 dogs and 34 foods, in six ranks that get smaller as they get rarer', () => {
+		expect(CARDS).toHaveLength(115);
+		expect(new Set(CARDS.map((card) => card.id)).size).toBe(115);
+		expect(new Set(CARDS.map((card) => card.name)).size).toBe(115);
+		expect(CARDS.filter((card) => card.kind === 'dog')).toHaveLength(81);
 		const sizes = RANKS.map((rank) => CARDS.filter((card) => card.rank === rank.id).length);
-		expect(sizes).toEqual([28, 24, 20, 14, 9, 5]);
+		expect(sizes).toEqual([32, 27, 23, 16, 11, 6]);
 	});
 
 	it('ships a small picture for every card in both printings and a background, frame and emblem for every rank', () => {
@@ -110,7 +110,7 @@ describe('rates', () => {
 	it('add up to 100% by rank, by printing and card by card', () => {
 		expect(total(Object.values(RATES))).toBeCloseTo(100, 10);
 		expect(total(FINISHES.map(({ rate }) => rate))).toBeCloseTo(100, 10);
-		expect(total(CARDS.map(cardRate))).toBeCloseTo(100, 10);
+		expect(total(CARDS.map((card) => cardRate(card)))).toBeCloseTo(100, 10);
 		expect(total(CARDS.flatMap((card) => FINISHES.map(({ id }) => printingRate(card, id))))).toBeCloseTo(
 			100,
 			10
@@ -164,7 +164,7 @@ describe('pulling cards', () => {
 		expect(state).toMatchObject({ rolls: 2, totalRolls: 3 });
 		expect(state.cards).toEqual({ [card.id]: { first: day(2), copies: { plain: 2, foil: 1 } } });
 		expect(bestFinish(state.cards[card.id])).toBe('foil');
-		expect(collectionProgress(state)).toEqual({ owned: 1, total: 100, printings: 2, foils: 1 });
+		expect(collectionProgress(state)).toEqual({ owned: 1, total: 115, printings: 2, foils: 1 });
 	});
 
 	it.each([0, -1, 1.5, 6])('refuses to pull %s cards with five rolls', (count) => {

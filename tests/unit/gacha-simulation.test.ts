@@ -50,13 +50,13 @@ describe('pull simulator', () => {
 			expect(rows.reduce((sum, row) => sum + row.count, 0)).toBe(20_000);
 			for (const row of rows) expect(Math.abs(row.actual - row.expected)).toBeLessThan(1.2);
 		}
-		expect(stats.cards).toBe(100);
+		expect(stats.cards).toBe(115);
 	});
 
 	it('estimates the days needed to collect the cards', () => {
-		const [half, most] = collectionDays(400, [50, 90], seeded(9));
-		expect(half.median).toBeGreaterThanOrEqual(32);
-		expect(half.median).toBeLessThanOrEqual(36);
+		const [half, most] = collectionDays(400, [58, 104], seeded(9));
+		expect(half.median).toBeGreaterThanOrEqual(37);
+		expect(half.median).toBeLessThanOrEqual(44);
 		expect(half.low).toBeLessThanOrEqual(half.median);
 		expect(most.median).toBeGreaterThan(half.high);
 	});
@@ -80,12 +80,12 @@ describe('pull simulator', () => {
 		const sizes = Object.fromEntries(GOALS.map(({ id, goal }) => [id, goalSize(goal)]));
 		expect(sizes).toEqual({
 			pairs: 24,
-			cards: 100,
-			plain: 100,
-			color: 100,
-			foil: 100,
-			prism: 100,
-			everything: 400
+			cards: 115,
+			plain: 115,
+			color: 115,
+			foil: 115,
+			prism: 115,
+			everything: 460
 		});
 		for (const id of ['pairs', 'cards', 'everything']) {
 			const goal = goalOf(id);
@@ -103,7 +103,7 @@ describe('pull simulator', () => {
 	});
 
 	it('agrees with the simulated days to collect all cards', () => {
-		const [all] = collectionDays(400, [100], seeded(5));
+		const [all] = collectionDays(400, [115], seeded(5));
 		expect(Math.abs(rollsForChance(goalOf('cards'), 0.5) / ROLLS_PER_DAY / all.median - 1)).toBeLessThan(
 			0.12
 		);

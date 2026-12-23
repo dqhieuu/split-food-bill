@@ -1,4 +1,5 @@
 import { FINISH_IDS, type FinishId, type GachaState, type OwnedCard } from './check-in';
+import { CHRISTMAS, shareOf } from './christmas';
 import catalogue from './gacha-cards.json';
 
 export type RankId = 'C' | 'U' | 'R' | 'SR' | 'SSR' | 'UR';
@@ -37,8 +38,13 @@ const pools = Object.fromEntries(
 ) as Record<RankId, GachaCard[]>;
 
 export const cardsOfRank = (rank: RankId): GachaCard[] => pools[rank];
-/** Every card in a rank is equally likely. */
-export const cardRate = (card: Pick<GachaCard, 'rank'>): number => RATES[card.rank] / pools[card.rank].length;
+/** What a roll picks from on a day: a card that lies in it twice is twice as likely. */
+export const poolOn = (rank: RankId, today: string): GachaCard[] =>
+	pools[rank].flatMap((card) => Array<GachaCard>(shareOf(card.id, today)).fill(card));
+/** A day without an event, when every card in a rank is equally likely. */
+export const ANY_DAY: string = CHRISTMAS.until;
+export const cardRate = (card: Pick<GachaCard, 'rank'> & { id?: string }, today = ANY_DAY): number =>
+	(RATES[card.rank] * shareOf(card.id ?? '', today)) / poolOn(card.rank, today).length;
 
 export const finishOf = (id: FinishId): (typeof FINISHES)[number] => FINISHES[FINISH_IDS.indexOf(id)];
 export const rankOf = (id: RankId): (typeof RANKS)[number] =>
@@ -46,8 +52,11 @@ export const rankOf = (id: RankId): (typeof RANKS)[number] =>
 export const isFoil = (id: FinishId): boolean => id === 'foil' || id === 'prism';
 export const isColored = (id: FinishId): boolean => id === 'color' || id === 'prism';
 /** Percent per roll for this exact card in this exact printing. */
-export const printingRate = (card: Pick<GachaCard, 'rank'>, finish: FinishId): number =>
-	(cardRate(card) * finishOf(finish).rate) / 100;
+export const printingRate = (
+	card: Pick<GachaCard, 'rank'> & { id?: string },
+	finish: FinishId,
+	today = ANY_DAY
+): number => (cardRate(card, today) * finishOf(finish).rate) / 100;
 
 /** Percent per roll for one cell of the rank and printing table. */
 export const comboRate = (rank: RankId, finish: FinishId): number =>
@@ -90,7 +99,7 @@ export function pull(
 	if (count > state.rolls) throw new Error('Không đủ lượt quay.');
 	const cards = { ...state.cards };
 	const results = Array.from({ length: count }, () => {
-		const pool = pools[pick(rankOdds, random())];
+		const pool = poolOn(pick(rankOdds, random()), today);
 		const card = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
 		const finish = pick(finishOdds, random());
 		const owned = cards[card.id];

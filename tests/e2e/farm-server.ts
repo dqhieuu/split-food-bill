@@ -105,6 +105,8 @@ export function farmServer(seed = 67) {
 		now: START,
 		/** A build of the Worker from before the farm. */
 		missing: false,
+		/** The date the gacha tells the page, or '' for the real one. */
+		gachaDay: '',
 		/** The action whose next answer is lost on the way back, after the server has done it. */
 		lose: '',
 		sent: [] as Sent[],
@@ -195,15 +197,16 @@ export function farmServer(seed = 67) {
 	async function gachaRequest(route: Route) {
 		const request = route.request();
 		const action = new URL(request.url()).pathname.split('/gacha')[1].slice(1) || undefined;
-		await answer(route, () =>
-			gachaRoute(
+		await answer(route, async () => {
+			const reply = await gachaRoute(
 				store,
 				'local',
 				AN,
 				action,
 				new Request(request.url(), { method: request.method(), body: request.postData() })
-			)
-		);
+			);
+			return server.gachaDay ? { ...reply, today: server.gachaDay } : reply;
+		});
 	}
 
 	/** Signs in as An with every request to the Worker answered here. */

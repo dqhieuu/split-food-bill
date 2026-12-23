@@ -14,6 +14,7 @@
 		spectacle,
 		type PullResult
 	} from '$lib/domain/gacha';
+	import ChristmasPack from './ChristmasPack.svelte';
 	import CardOpening from './CardOpening.svelte';
 	import DogChase from './DogChase.svelte';
 	import GachaCard from './GachaCard.svelte';
@@ -95,6 +96,7 @@
 			{:else if !store.state.rolls}<p class="gacha-note">
 					Hết lượt. {store.due ? 'Điểm danh để nhận thêm.' : 'Mai điểm danh sẽ có thêm.'}
 				</p>{/if}
+			<ChristmasPack today={store.today} />
 		</div>
 		<div class="roll-side">
 			<h3>Kiểu thẻ</h3>

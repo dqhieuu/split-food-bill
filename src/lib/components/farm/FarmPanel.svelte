@@ -38,6 +38,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { memberBadges } from '$lib/domain/achievements';
 	import { cardStats } from '$lib/domain/card-stats';
+	import { isChristmas } from '$lib/domain/christmas';
 	import { boxesReady } from '$lib/domain/farm/boxes';
 	import { held, heldKeys, parseKey, shownCollection } from '$lib/domain/farm/cards';
 	import { BADGES_PER_DAY, BADGE_BONES, HOUR_MS, UNLOCK } from '$lib/domain/farm/config';
@@ -519,6 +520,8 @@
 	{:else if id === 'village' && farm?.revenge}<i class="farm-dot"></i><span class="sr-only">
 			, có thù chưa trả
 		</span>
+	{:else if id === 'roll' && isChristmas(gacha.today)}<b class="farm-count" aria-hidden="true">x2</b>
+		<span class="sr-only">, thẻ Giáng sinh dễ ra gấp đôi</span>
 	{:else if id === 'checkin' && gacha.due}<i class="farm-dot"></i><span class="sr-only">
 			, chưa điểm danh
 		</span>
@@ -944,7 +947,10 @@
 								{/if}
 							</details>
 						{/if}
-					{:else if tab === 'album'}<CollectionPanel collection={shownCollection(gacha.state, farm)} />
+					{:else if tab === 'album'}<CollectionPanel
+							collection={shownCollection(gacha.state, farm)}
+							today={gacha.today}
+						/>
 					{:else}
 						{#await LAZY[tab]()}
 							<p class="farm-empty" role="status">Đang mở cửa…</p>
