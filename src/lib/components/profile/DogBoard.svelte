@@ -57,6 +57,9 @@
 			{/each}
 			{#each free, index}<li class="free-hook" data-hook={hung.length + index} aria-hidden="true"></li>{/each}
 		</ul>
+		{#if isOwn && hung.length > 1}<p class="touch-hint board-hint">
+				Giữ thẻ một chút rồi kéo để đổi chỗ.
+			</p>{/if}
 		{#if moveError}<p class="board-error" role="alert">{moveError}</p>{/if}
 	{:else if ready}
 		<div class="board-empty">

@@ -262,6 +262,10 @@
 	outline-offset: 3px;
 }
 
+.board-hint {
+	margin-top: calc(var(--spacing) * 5);
+}
+
 .board-error {
 	margin-top: calc(var(--spacing) * 5);
 	font-weight: 600;
@@ -285,6 +289,26 @@
 	cursor: grabbing;
 	pointer-events: none;
 	filter: drop-shadow(0 1rem 1rem var(--app-shadow-strong));
+}
+
+/* A finger has held long enough: the card is loose and follows from here. */
+.hung-cards [data-held],
+.hook-tray [data-held],
+.showcase-choices [data-held] {
+	z-index: 5;
+	scale: 1.05;
+	filter: drop-shadow(0 1rem 1rem var(--app-shadow-strong));
+}
+
+/* Only touch screens need to be told about the hold. */
+.touch-hint {
+	display: none;
+}
+
+@media (any-pointer: coarse) {
+	.touch-hint {
+		display: block;
+	}
 }
 
 [data-hook][data-drop] {
