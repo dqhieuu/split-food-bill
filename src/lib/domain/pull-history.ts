@@ -1,5 +1,5 @@
-import type { PullRecord } from './check-in';
-import { RANKS, isFoil, type PullResult } from './gacha';
+import { FINISH_IDS, type GachaState, type PullRecord } from './check-in';
+import { CARDS, RANKS, isFoil, type PullResult } from './gacha';
 
 export const HISTORY_SIZE = 10;
 const PRIZED_FROM = RANKS.findIndex(({ id }) => id === 'SR');
@@ -17,3 +17,20 @@ export const recordPulls = (history: PullRecord[] = [], results: PullResult[], d
 			.reverse(),
 		...history
 	].slice(0, HISTORY_SIZE);
+
+/**
+ * What the profile shows. Pulls from before the server kept a history are filled in from the collection, which only
+ * knows the day a card was first opened, so each printing appears once and always after the recorded pulls.
+ */
+export function prizedHistory({ cards, history = [] }: GachaState): PullRecord[] {
+	const isRecorded = (cardId: string, finish: string) =>
+		history.some((record) => record.cardId === cardId && record.finish === finish);
+	const earlier = CARDS.flatMap((card) => {
+		const owned = cards[card.id];
+		if (!owned) return [];
+		return FINISH_IDS.filter(
+			(finish) => owned.copies[finish] && isPrized({ card, finish }) && !isRecorded(card.id, finish)
+		).map((finish) => ({ cardId: card.id, finish, date: owned.first }));
+	}).sort((a, b) => b.date.localeCompare(a.date));
+	return [...history, ...earlier].slice(0, HISTORY_SIZE);
+}

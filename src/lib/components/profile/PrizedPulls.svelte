@@ -2,7 +2,7 @@
 	import { Sparkles } from '@lucide/svelte';
 	import type { PullRecord } from '$lib/domain/check-in';
 	import { finishOf, rankOf } from '$lib/domain/gacha';
-	import { dateLabel } from '$lib/domain/ledger';
+	import { localDate } from '$lib/domain/ledger';
 	import { hungCards } from '$lib/domain/showcase';
 	import GachaCard from '../gacha/GachaCard.svelte';
 
@@ -10,6 +10,13 @@
 	const pulls = $derived(
 		history.flatMap((record) => hungCards([record]).map((printing) => ({ ...printing, date: record.date })))
 	);
+	const thisYear = localDate(new Date()).slice(0, 4);
+
+	/** Ten cards in a row leave no room for the year, so it is only there when it is not this one. */
+	function dayOf(date: string) {
+		const [year, month, day] = date.split('-');
+		return { day: `${day}/${month}`, year: year === thisYear ? '' : year };
+	}
 </script>
 
 <section class="pull-board" aria-labelledby="pull-board-title">
@@ -22,11 +29,14 @@
 	{#if pulls.length}
 		<ol class="pull-history">
 			{#each pulls as { card, finish, date }}
+				{@const { day, year } = dayOf(date)}
 				<li>
 					<GachaCard {card} {finish} />
 					<strong>{card.name}</strong>
 					<span class="sr-only">{rankOf(card.rank).name}, bản {finishOf(finish).name}</span>
-					<time datetime={date}>{dateLabel(date)}</time>
+					<time datetime={date}>
+						{day}{#if year}/<wbr />{year}{/if}
+					</time>
 				</li>
 			{/each}
 		</ol>

@@ -107,6 +107,7 @@
 			{full
 				? `Đã treo đủ ${SHOWCASE_SIZE} thẻ. Kéo thẻ khác đè lên để thay, hoặc kéo một thẻ xuống để gỡ.`
 				: `Đang treo ${chosen.length}/${SHOWCASE_SIZE} thẻ.`}
+			<span class="touch-hint">Giữ thẻ một chút rồi kéo.</span>
 		</p>
 		<ul class="collection-grid" aria-label="Thẻ chó chưa treo" bind:this={list}>
 			{#each waiting as hung, index (hung.cardId + hung.finish)}

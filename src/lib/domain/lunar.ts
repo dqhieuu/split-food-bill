@@ -110,3 +110,12 @@ export function toLunar(day: number, month: number, year: number): LunarDate {
 	if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
 	return { day: dayNumber - monthStart + 1, month: lunarMonth, year: lunarYear, leap };
 }
+
+/** Longitude of the sun, 0 to 345 in steps of 15, at which the solar term (tiết khí) of this Vietnamese day began. */
+export function solarTerm(day: number, month: number, year: number): number {
+	const endOfDay = julianDay(day, month, year) + 0.5 - VIETNAM_TIMEZONE / 24;
+	return Math.floor(sunLongitude(endOfDay) / DEGREE / 15) * 15;
+}
+/** Earthly branch (chi) of the day: 0 for Tý up to 11 for Hợi. */
+export const dayBranch = (day: number, month: number, year: number): number =>
+	(julianDay(day, month, year) + 1) % 12;

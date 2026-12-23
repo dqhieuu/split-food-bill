@@ -1,6 +1,7 @@
 import { ApiError } from './api-error';
 import { requestJson } from './api';
 import { canCheckIn, emptyGachaState, type GachaState, type HungCard } from '$lib/domain/check-in';
+import type { BadgeProfile } from '$lib/domain/card-stats';
 import type { PulledCard } from '$lib/domain/gacha';
 import { localDate } from '$lib/domain/ledger';
 import type { GachaProfile } from '$lib/domain/showcase';
@@ -23,8 +24,12 @@ export type GachaStore = {
 	pull: (count: number) => Promise<PulledCard[]>;
 	/** Replaces the cards on the member's own profile. */
 	hang: (cards: HungCard[]) => Promise<void>;
+	/** Replaces the achievements pinned to the member's own profile. */
+	pinBadges: (ids: string[]) => Promise<void>;
+	/** Tells the server these levels were announced; resolves to the ones nobody had announced before. */
+	seeBadges: (levels: Record<string, number>) => Promise<Record<string, number>>;
 	/** Another member's board. */
-	profileOf: (memberId: string) => Promise<GachaProfile>;
+	profileOf: (memberId: string) => Promise<GachaProfile & Partial<BadgeProfile>>;
 };
 
 /** A thin view of the member's record on the server, which decides the date, the rolls and the cards. */
@@ -85,10 +90,19 @@ export function createGachaStore(groupId: string): GachaStore {
 		async hang(cards) {
 			accept((await post('showcase', { cards })) as Reply);
 		},
+		async pinBadges(badges) {
+			accept((await post('badges', { badges })) as Reply);
+		},
+		async seeBadges(levels) {
+			const reply = (await post('badges-seen', { levels })) as Reply & { fresh: Record<string, number> };
+			// Runs by itself in the background, so it must not undo a card the member moved in the meantime.
+			state = { ...state, badgesSeen: reply.state.badgesSeen };
+			return reply.fresh;
+		},
 		async profileOf(memberId) {
 			const reply = await requestJson(`${path}/${encodeURIComponent(memberId)}`);
 			// A Worker from before the pull history leaves it out.
-			return { history: [], ...reply } as GachaProfile;
+			return { history: [], ...reply } as GachaProfile & Partial<BadgeProfile>;
 		},
 		async pull(count) {
 			pending = pending?.count === count ? pending : { id: crypto.randomUUID(), count };

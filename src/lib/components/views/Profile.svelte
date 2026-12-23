@@ -4,6 +4,8 @@
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import type { RunCommand } from '$lib/client/types';
 	import { RECENT_MEALS, memberMeals } from '$lib/domain/meals';
+	import { memberBadges, pinnedBadges } from '$lib/domain/achievements';
+	import { cardStats, type BadgeProfile } from '$lib/domain/card-stats';
 	import type { HungCard } from '$lib/domain/check-in';
 	import {
 		gachaProfile,
@@ -15,6 +17,7 @@
 	} from '$lib/domain/showcase';
 	import type { AppState } from '$lib/domain/types';
 	import BillDetail from '../BillDetail.svelte';
+	import BadgeBoard from '../profile/BadgeBoard.svelte';
 	import DogBoard from '../profile/DogBoard.svelte';
 	import MealReceipts from '../profile/MealReceipts.svelte';
 	import MemberBadge from '../profile/MemberBadge.svelte';
@@ -48,7 +51,7 @@
 	);
 	const meals = $derived(memberMeals(appState.bills, memberId));
 
-	let visited = $state.raw<GachaProfile | null>(null);
+	let visited = $state.raw<(GachaProfile & Partial<BadgeProfile>) | null>(null);
 	let visitError = $state('');
 	let attempt = $state(0);
 	/** Shown at once after a drag, until the server has saved it. */
@@ -57,6 +60,13 @@
 	const profile = $derived(isOwn ? (store.ready ? gachaProfile(store.state, store.today) : null) : visited);
 	const error = $derived(isOwn ? store.error : visitError);
 	const hung = $derived(profile ? hungCards(moved ?? profile.showcase) : []);
+
+	const badges = $derived(
+		profile
+			? memberBadges(appState, memberId, isOwn ? cardStats(store.state) : (visited?.cardStats ?? null))
+			: []
+	);
+	const pinned = $derived(pinnedBadges(badges, (isOwn ? store.state.badges : visited?.badges) ?? []));
 
 	$effect(() => {
 		void attempt;
@@ -79,6 +89,15 @@
 	});
 
 	let editing = $state(false);
+	/** The badges are only fetched and drawn once somebody opens the book. */
+	let BadgeBook = $state.raw<typeof import('../profile/BadgeBook.svelte').default | null>(null);
+	let bookOpen = $state(false);
+	let bookAt = $state<string>();
+	async function openBook(id?: string) {
+		BadgeBook ??= (await import('../profile/BadgeBook.svelte')).default;
+		bookAt = id;
+		bookOpen = true;
+	}
 	let billOpen = $state(false);
 	let billId = $state('');
 	const bill = $derived(appState.bills.find(({ id }) => id === billId));
@@ -137,6 +156,7 @@
 					onEdit={() => (editing = true)}
 					onRetry={retry}
 				/>
+				{#if profile}<BadgeBoard {badges} {pinned} {isOwn} name={member.name} onOpen={openBook} />{/if}
 				<MealReceipts
 					meals={meals.slice(0, RECENT_MEALS)}
 					{isOwn}
@@ -151,6 +171,15 @@
 		</div>
 	</div>
 	{#if isOwn}<ShowcaseEditor bind:open={editing} {store} />{/if}
+	{#if BadgeBook}<BadgeBook
+			bind:open={bookOpen}
+			at={bookAt}
+			{badges}
+			pinned={pinned.map(({ achievement }) => achievement.id)}
+			{isOwn}
+			name={member.name}
+			onSave={store.pinBadges}
+		/>{/if}
 	<BillDetail bind:open={billOpen} {bill} {appState} {actor} {run} {busy} {groupId} />
 {:else}
 	<div class="empty-state">

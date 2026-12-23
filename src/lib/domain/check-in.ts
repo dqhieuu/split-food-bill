@@ -19,6 +19,10 @@ export type GachaState = {
 	showcase?: HungCard[];
 	/** The latest pulls of prized dogs, newest first. */
 	history?: PullRecord[];
+	/** Achievements pinned to the profile, left to right. Missing until the member picks their own. */
+	badges?: string[];
+	/** Highest level of each achievement the member has been told about. */
+	badgesSeen?: Record<string, number>;
 };
 
 /** Rolls for each day of a seven-day streak; the cycle then starts again. */

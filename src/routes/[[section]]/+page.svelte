@@ -294,6 +294,15 @@
 		const target = !appState && sessionData ? '/groups' : section;
 		if (!loadedViews[target] && viewLoaders[target]) void ensureView(target);
 	});
+	/** Fetched once the page has settled, so announcing badges never delays the first paint. */
+	let BadgeNews = $state.raw<typeof import('$lib/components/BadgeNews.svelte').default | null>(null);
+	$effect(() => {
+		if (BadgeNews || !appState || !gacha?.ready) return;
+		const timer = setTimeout(async () => {
+			BadgeNews = (await import('$lib/components/BadgeNews.svelte').catch(() => null))?.default ?? null;
+		}, 1500);
+		return () => clearTimeout(timer);
+	});
 	const activeCommand = $derived($groupSession.active?.command);
 	const run = $derived.by(() => {
 		const send = activeCommand;
@@ -674,6 +683,9 @@
 				onclick={() => (toast = '')}><X size={15} /></button
 			>
 		</div>{/if}
+	{#if BadgeNews && appState && gacha}{#key gacha}
+			<BadgeNews {appState} {actor} store={gacha} />
+		{/key}{/if}
 	{#if appState}<BillDetail
 			bind:open={notificationBillOpen}
 			bill={notificationBill}
