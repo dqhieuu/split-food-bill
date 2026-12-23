@@ -25,7 +25,16 @@ const SHAPES = {
 	host: 'M0-42Q19-33 38-33 42 14 0 44-42 14-38-33-19-33 0-42Z',
 	spending: burst(0, 0, 43, 37, 20),
 	paying: ring(8, 43, 22.5),
-	kennel: 'M0-44 40-12V34Q40 38 36 38H-36Q-40 38-40 34V-12Z'
+	kennel: 'M0-44 40-12V34Q40 38 36 38H-36Q-40 38-40 34V-12Z',
+	festival: scallop(8, 36, 15),
+	national: burst(0, 0, 46, 39, 14),
+	world: 'M-28-38H28Q38-38 38-28V28Q38 38 28 38H-28Q-38 38-38 28V-28Q-38-38-28-38Z',
+	season: ring(12, 43, 15),
+	specialty: scallop(14, 39, 5),
+	places: 'M0 47Q-41 16-41-8A41 34 0 0 1 41-8Q41 16 0 47Z',
+	// Cat ears.
+	wibu: 'M-34-44-15-35Q0-39 15-35L34-44 40-4Q40 40 0 40T-40-4Z',
+	numbers: 'M-42-33H42V-9A9 9 0 0 0 42 9V33H-42V9A9 9 0 0 0-42-9Z'
 };
 export const frameOf = (group) => {
 	const d = SHAPES[group];
@@ -80,4 +89,3 @@ export const FRONT = {
 	platinum: glint(94, 24, 9, '#fff'),
 	diamond: crown + glint(99, 30, 10, '#fff') + glint(20, 98, 8, '#fff')
 };
-export const GROUPS = Object.keys(SHAPES);

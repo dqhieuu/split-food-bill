@@ -15,8 +15,8 @@
 		pinned: Badge[];
 		isOwn: boolean;
 		name: string;
-		/** Opens the book with every badge. */
-		onOpen: () => void;
+		/** Opens the book with every badge, at this one if there is one. */
+		onOpen: (id?: string) => void;
 	} = $props();
 	const earned = $derived(badges.filter(({ level }) => level).length);
 </script>
@@ -24,7 +24,7 @@
 <section class="badge-board" aria-labelledby="badge-board-title">
 	<header>
 		<h2 id="badge-board-title" class="board-title"><Award size={20} aria-hidden="true" />Huy hiệu</h2>
-		<button type="button" class="board-edit" onclick={onOpen}>
+		<button type="button" class="board-edit" onclick={() => onOpen()}>
 			{#if isOwn}<Pencil size={16} aria-hidden="true" />Sửa{:else}Xem{/if}
 			<span class="badge-total">{earned}/{ACHIEVEMENTS.length}</span>
 			<span class="sr-only">huy hiệu đã mở</span>
@@ -35,7 +35,7 @@
 			<ul class="pinned-badges">
 				{#each pinned as badge (badge.achievement.id)}
 					<li>
-						<button type="button" onclick={onOpen}>
+						<button type="button" onclick={() => onOpen(badge.achievement.id)}>
 							<BadgeArt {badge} />
 							<strong>{badge.achievement.name}</strong>
 							<small>{badge.tier?.name}</small>

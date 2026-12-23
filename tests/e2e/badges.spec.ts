@@ -1,9 +1,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { ACHIEVEMENTS } from '../../src/lib/domain/achievement-list';
 
 /** Badges on the profile. The gacha record is stubbed, so nothing is saved for any member. */
 const today = '2026-12-23';
 
 async function open(page: Page, { seen }: { seen?: 'all' } = {}) {
+	const known = seen === 'all' ? Object.fromEntries(ACHIEVEMENTS.map(({ id }) => [id, 5])) : undefined;
 	const state: Record<string, unknown> & { badges?: string[]; badgesSeen?: Record<string, number> } = {
 		checkIns: ['2026-12-21', '2026-12-22', today],
 		rolls: 0,
@@ -12,7 +14,8 @@ async function open(page: Page, { seen }: { seen?: 'all' } = {}) {
 			'cun-khoc-nhe': { first: today, copies: { plain: 3, foil: 1 } },
 			'doge-sut-sui': { first: today, copies: { color: 1 } }
 		},
-		showcase: [{ cardId: 'cun-khoc-nhe', finish: 'foil' }]
+		showcase: [{ cardId: 'cun-khoc-nhe', finish: 'foil' }],
+		...(known ? { badgesSeen: known } : {})
 	};
 	const pins: string[][] = [];
 	const announced: Record<string, number>[] = [];
@@ -31,7 +34,7 @@ async function open(page: Page, { seen }: { seen?: 'all' } = {}) {
 		const { levels } = route.request().postDataJSON();
 		state.badgesSeen = { ...state.badgesSeen, ...levels };
 		announced.push(levels);
-		return route.fulfill(reply({ fresh: seen === 'all' ? {} : levels }));
+		return route.fulfill(reply({ fresh: levels }));
 	});
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Đăng nhập bằng Discord', exact: true }).click();
@@ -52,30 +55,80 @@ for (const [device, viewport] of [
 	test.describe(`badges on a ${device}`, () => {
 		test.use({ viewport, hasTouch: device === 'phone', isMobile: device === 'phone' });
 
-		test('old activity pops up badge by badge, once, and the rest in one note', async ({ page }) => {
+		const press = (target: Locator) => (device === 'phone' ? target.tap() : target.click());
+
+		test('old activity is shown one by one without getting in the way, and can be skipped', async ({
+			page
+		}) => {
 			const { announced } = await open(page);
 			const news = page.locator('.badge-news');
-			const titles: string[] = [];
 			await expect(news).toBeVisible({ timeout: 25_000 });
-			for (let i = 0; i < 5; i++) {
-				titles.push(await news.locator('small').innerText());
-				await page.getByRole('button', { name: 'Đóng thông báo' }).click();
-				if (i < 4) await expect(news).toBeVisible();
-			}
-			expect(titles.slice(0, 4).join()).toMatch(/^(Nhận huy hiệu (Kim cương|Bạch kim|Vàng),?){4}$/);
-			expect(titles[4]).toMatch(/^Và \d+ huy hiệu khác$/);
+			const names = new Set<string>();
+			await expect
+				.poll(async () => names.add(await news.locator('strong').innerText({ timeout: 3000 })).size, {
+					intervals: [300],
+					timeout: 15_000
+				})
+				.toBeGreaterThan(3);
+			// Announced a few at a time, so leaving now would not lose the rest.
+			expect(announced.every((levels) => Object.keys(levels).length <= 6)).toBe(true);
+			await expect(page.locator('p[role="status"]').filter({ hasText: /huy hiệu mới/ })).toHaveCount(1);
+
+			// Whatever lies under the badge still gets the click, and typing keeps its focus.
+			const under = await news.locator('.badge-news-text').evaluate((element) => {
+				const box = element.getBoundingClientRect();
+				return !!document.elementFromPoint(box.x + 5, box.y + box.height / 2)?.closest('.badge-news');
+			});
+			expect(under).toBe(false);
+			await press(
+				page
+					.getByRole('link', { name: /Tổng quan|Tổng/ })
+					.locator('visible=true')
+					.first()
+			);
+			await expect(page).toHaveURL(/overview/);
+			await expect(news).toBeVisible();
+
+			await press(page.getByRole('button', { name: /^Bỏ qua/ }));
 			await expect(news).toHaveCount(0);
-			await page.waitForTimeout(1500);
-			expect(announced).toHaveLength(1);
-			expect(announced[0]).toMatchObject({ rolls: 3, 'check-ins': 1 });
+			await page.waitForTimeout(2500);
+			await expect(news).toHaveCount(0);
+			const total = new Set(announced.flatMap((levels) => Object.keys(levels))).size;
+			expect(total).toBeGreaterThan(60);
 			await page.reload();
 			await expect(page.locator('.loading-panel')).toHaveCount(0, { timeout: 25_000 });
-			await page.waitForTimeout(4000);
+			await page.waitForTimeout(3500);
 			await expect(news).toHaveCount(0);
-			expect(announced).toHaveLength(1);
 		});
 
-		const press = (target: Locator) => (device === 'phone' ? target.tap() : target.click());
+		test('leaving halfway picks the show up where it stopped', async ({ page }) => {
+			const { announced } = await open(page);
+			const news = page.locator('.badge-news');
+			await expect(news).toBeVisible({ timeout: 25_000 });
+			await page.reload();
+			await expect(news).toBeVisible({ timeout: 25_000 });
+			const ids = announced.flatMap((levels) => Object.keys(levels));
+			expect(ids.length).toBeGreaterThan(6);
+			expect(new Set(ids).size).toBe(ids.length);
+		});
+
+		test('a badge on the wall opens the book at that badge', async ({ page }) => {
+			await open(page, { seen: 'all' });
+			await page.goto('/profile');
+			await expect(board(page).locator('.badge-art')).toHaveCount(5, { timeout: 25_000 });
+			const last = board(page).locator('.pinned-badges button').last();
+			const name = await last.locator('strong').innerText();
+			await press(last);
+			const found = page.locator('.badge-book [data-found]');
+			await expect(found).toHaveCount(1);
+			await expect(found.locator('strong')).toHaveText(name);
+			await expect(found).toBeInViewport({ ratio: 0.9 });
+			await expect(found.locator('> *')).toBeFocused();
+			// Its group is the open tab, scrolled into the row on a phone.
+			const tab = (await page.locator('.badge-tabs [aria-pressed="true"]').boundingBox())!;
+			expect(tab.x).toBeGreaterThanOrEqual(0);
+			expect(tab.x + tab.width).toBeLessThanOrEqual(viewport.width);
+		});
 
 		test('the member picks badges in the book and the board shows them', async ({ page }) => {
 			const { pins } = await open(page, { seen: 'all' });
@@ -83,7 +136,10 @@ for (const [device, viewport] of [
 			await expect(board(page).locator('.badge-art')).toHaveCount(5, { timeout: 25_000 });
 			await press(board(page).getByRole('button', { name: /^Sửa/ }));
 			await expect(slots(page)).toHaveCount(5);
-			await expect(page.locator('.badge-book li')).toHaveCount(100);
+			await expect(page.locator('.badge-tabs button')).toHaveCount(16);
+			const turnTo = (title: string) => press(page.locator('.badge-tabs button').filter({ hasText: title }));
+			await turnTo('Trại chó');
+			await expect(page.locator('.badge-book li')).toHaveCount(18);
 			for (let left = 4; left >= 0; left--) {
 				await press(page.locator('.badge-tray button:not([aria-disabled="true"])').first());
 				await expect(slots(page)).toHaveCount(left);
@@ -95,6 +151,7 @@ for (const [device, viewport] of [
 			await expect(slots(page)).toHaveCount(2);
 			await expect(item('Có mặt!')).toHaveAttribute('aria-pressed', 'true');
 			// Locked badges are only information.
+			await turnTo('Theo lịch');
 			expect(await item('Ăn Tết').evaluate((element) => element.tagName)).toBe('DIV');
 			await press(page.getByRole('button', { name: 'Lưu huy hiệu' }));
 			await expect(page.getByRole('dialog')).toHaveCount(0);

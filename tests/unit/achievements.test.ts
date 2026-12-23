@@ -51,10 +51,10 @@ const entry = (more: Partial<LedgerEntry>): LedgerEntry => ({
 const stats = (bills: Bill[], ledger: LedgerEntry[] = []) => memberStats({ bills, ledger }, 'me');
 
 describe('achievement catalogue', () => {
-	it('has a hundred achievements with their own ids, names and rising levels', () => {
-		expect(ACHIEVEMENTS).toHaveLength(100);
-		expect(new Set(ACHIEVEMENTS.map(({ id }) => id)).size).toBe(100);
-		expect(new Set(ACHIEVEMENTS.map(({ name }) => name)).size).toBe(100);
+	it('has four hundred achievements with their own ids, names and rising levels', () => {
+		expect(ACHIEVEMENTS).toHaveLength(400);
+		expect(new Set(ACHIEVEMENTS.map(({ id }) => id)).size).toBe(400);
+		expect(new Set(ACHIEVEMENTS.map(({ name }) => name)).size).toBe(400);
 		for (const { id, levels, goal } of ACHIEVEMENTS) {
 			expect(levels.length, id).toBeGreaterThan(2);
 			expect(levels, id).toEqual([...new Set(levels)].sort((a, b) => a - b));
@@ -65,9 +65,15 @@ describe('achievement catalogue', () => {
 });
 
 describe('badge levels', () => {
+	it('leaves a clear gap between levels, apart from collections that are complete at the last one', () => {
+		const complete = ['collection', 'dogs', 'foods', 'printings', 'hung'];
+		for (const { id, levels } of ACHIEVEMENTS.filter((item) => !complete.includes(item.id)))
+			for (let index = 1; index < levels.length; index++)
+				expect(levels[index] / levels[index - 1], `${id} level ${index + 1}`).toBeGreaterThanOrEqual(1.4);
+	});
 	it('goes from locked through the tiers and keeps counting after the last one', () => {
 		const at = (value: number) => badgeOf(achievement('meals'), value);
-		expect([0, 1, 10, 30, 75, 150].map((value) => at(value).tier?.name ?? null)).toEqual([
+		expect([0, 1, 20, 100, 365, 1000].map((value) => at(value).tier?.name ?? null)).toEqual([
 			null,
 			'Đồng',
 			'Bạc',
@@ -77,10 +83,10 @@ describe('badge levels', () => {
 		]);
 		expect(counterOf(at(0))).toBeNull();
 		expect(counterOf(at(1234))).toBe('1.234');
-		expect(progressLabel(at(12))).toBe('12 / 30');
+		expect(progressLabel(at(12))).toBe('12 / 20');
 		expect(progressLabel(at(1234))).toBe('1.234');
-		expect(goalOf(at(12))).toBe('Ăn 30 bữa cùng nhóm');
-		expect(goalOf(at(1234))).toBe('Ăn 150 bữa cùng nhóm');
+		expect(goalOf(at(12))).toBe('Ăn 20 bữa cùng nhóm');
+		expect(goalOf(at(1234))).toBe('Ăn 1.000 bữa cùng nhóm');
 	});
 	it('ends on Kim cương even with fewer levels, and shows no count when it is not endless', () => {
 		expect([1, 2, 3, 4].map((value) => badgeOf(achievement('printings'), value).tier?.name)).toEqual([
@@ -123,7 +129,8 @@ describe('what counts', () => {
 			hotpot: 1,
 			bun: 1,
 			beef: 1,
-			variety: 3
+			variety: 4,
+			'full-week': 0
 		});
 		expect(result.saturday).toBeUndefined();
 	});
@@ -147,6 +154,75 @@ describe('what counts', () => {
 			'friday-13': 1,
 			'double-day': 1,
 			holidays: 4
+		});
+	});
+	it('knows Vietnamese festivals, movable days, solar terms and the zodiac', () => {
+		const eaten = (...dates: string[]) => stats(dates.map((date) => bill(date, { me: 1000 })));
+		// Giỗ Tổ 2026 is 26 April, ông Táo is 10 February, and 16 February is the last day before Tết.
+		expect(eaten('2026-04-26', '2026-02-10', '2026-02-16')).toMatchObject({
+			'hung-vuong': 1,
+			'ong-tao': 1,
+			'giao-thua': 1,
+			'thang-chap': 2
+		});
+		expect(eaten('2026-03-28', '2026-05-10', '2026-06-21', '2026-11-27')).toMatchObject({
+			'gio-trai-dat': 1,
+			'ngay-cua-me': 1,
+			'ngay-cua-cha': 1,
+			'black-friday': 1
+		});
+		expect(eaten('2026-09-02', '2026-12-12', '2026-03-09')).toMatchObject({
+			'quoc-khanh': 1,
+			'ngay-pho': 1,
+			miku: 1
+		});
+		// Lập xuân 2026 falls on 4 February and Đông chí on 22 December; the day before still belongs to the last term.
+		expect(eaten('2026-02-03')['lap-xuan']).toBeUndefined();
+		expect(eaten('2026-02-04', '2026-12-22')).toMatchObject({ 'lap-xuan': 1, 'dong-chi': 1 });
+		// 17 February 2026, the first day of Bính Ngọ, was a Nhâm Tuất day.
+		expect(eaten('2026-02-17')).toMatchObject({ 'con-tuat': 1, 'thang-gieng': 1 });
+	});
+	it('does not hold festivals in a leap month', () => {
+		// 2025 had two sixth months; 2028 repeats the fifth, whose Tết Đoan ngọ comes only once.
+		const days = Array.from({ length: 70 }, (_, day) =>
+			new Date(Date.UTC(2028, 4, 20 + day)).toISOString().slice(0, 10)
+		);
+		expect(stats(days.map((day) => bill(day, { me: 1000 })))['doan-ngo']).toBe(1);
+	});
+	it('recognises dishes, places and hobbies by whole phrases', () => {
+		const named = (description: string) => stats([bill('2026-12-01', { me: 1000 }, { description })]);
+		expect(named('Bún đậu mắm tôm Hà Nội')).toMatchObject({ 'bun-dau': 1, 'ha-noi': 1, bun: 1 });
+		expect(named('Vé anime Conan')).toMatchObject({ anime: 1 });
+		const party = named('Sinh nhật Hiếu');
+		expect(party['sinh-nhat']).toBe(1);
+		expect(party.izakaya).toBeUndefined();
+		expect(named('Bánh cuốn')['goi-cuon']).toBeUndefined();
+	});
+	it('reads the digits of a share', () => {
+		const share = (amount: number) => stats([bill('2026-12-01', { me: amount, an: 1 })]);
+		expect(share(168_000)).toMatchObject({ 'so-68': 1 });
+		expect(share(33_333)).toMatchObject({ 'tam-hoa': 1, 'soi-guong': 1 });
+		expect(share(123_000)).toMatchObject({ sanh: 1 });
+		expect(share(50_000)).toMatchObject({ 'to-50': 1 });
+		expect(share(50_000)['tam-hoa']).toBeUndefined();
+		expect(share(0)).toMatchObject({ 'duoc-bao': 1 });
+	});
+	it('counts returns, full weekends and the same company', () => {
+		const crew = { me: 1000, an: 1000, b: 1000 };
+		const result = stats([
+			bill('2026-11-01', crew),
+			bill('2026-11-15', crew),
+			bill('2026-11-21', { ...crew, c: 1000 }),
+			bill('2026-11-22', crew),
+			bill('2026-11-22', crew)
+		]);
+		expect(result).toMatchObject({
+			'tro-ve': 1,
+			'tron-cuoi-tuan': 1,
+			'hai-bua': 1,
+			'chien-huu': 4,
+			'bo-ba': 4,
+			'bo-tu': 1
 		});
 	});
 	it('credits the payer and the recorder of a bill separately', () => {

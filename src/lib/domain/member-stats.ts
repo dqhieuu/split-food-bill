@@ -1,6 +1,7 @@
+import { VIETNAM_ACHIEVEMENTS } from './achievement-vietnam';
 import { individualAllocations } from './calendar';
 import { cancelledEntryIds } from './ledger';
-import { toLunar } from './lunar';
+import { dayBranch, solarTerm, toLunar } from './lunar';
 import type { AppState, Bill } from './types';
 
 /** Counts by achievement id; an id that is missing counts as 0. */
@@ -8,6 +9,8 @@ export type Stats = Record<string, number>;
 
 const DAY_MS = 86_400_000;
 const VIETNAM_MS = 7 * 3_600_000;
+/** Being away this long makes the next meal a return. */
+const AWAY_DAYS = 14;
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 /** Fixed holidays as MM-DD. */
 const HOLIDAYS = new Set(
@@ -66,11 +69,42 @@ const OUTINGS: Record<string, string[]> = {
 	trip: ['chuyến', 'du lịch', 'khách sạn', 'homestay', 'villa', 'resort', 'phượt', 'tour', 'dunes', 'cồn cát']
 };
 
+/** Achievement ids by the value their rule looks for, one map per kind of rule. */
+const rules = new Map<string, Map<string, string[]>>();
+for (const { id, rule } of VIETNAM_ACHIEVEMENTS) {
+	const kind = rules.get(rule.kind) ?? new Map<string, string[]>();
+	rules.set(rule.kind, kind);
+	for (const value of rule.values) kind.set(value, [...(kind.get(value) ?? []), id]);
+}
+const matching = (kind: string, value: string | number) => rules.get(kind)?.get(String(value)) ?? [];
+const WORDS: [id: string, phrases: string[]][] = [
+	...Object.entries(DISHES),
+	...Object.entries(OUTINGS),
+	...VIETNAM_ACHIEVEMENTS.filter(({ rule }) => rule.kind === 'words').map(
+		({ id, rule }): [string, string[]] => [id, rule.values]
+	)
+];
+const KINDS_OF_FOOD = [
+	...Object.keys(DISHES),
+	...VIETNAM_ACHIEVEMENTS.filter(({ group }) => group === 'specialty').map(({ id }) => id)
+];
+const DIGITS = [...(rules.get('digits') ?? [])];
+/** `9` closes a run such as 789; money never starts with 0, so 012 cannot appear on its own. */
+const RUNS = ['123', '234', '345', '456', '567', '678', '789'];
+const isMirror = (digits: string) => digits.length > 2 && digits === [...digits].reverse().join('');
+
 /** Vietnam has no daylight saving, so adding seven hours is exact and far cheaper than Intl for every row. */
 const dayOf = (date: string) => new Date(Date.parse(date) + VIETNAM_MS).toISOString().slice(0, 10);
 const dayNumber = (day: string) => Date.parse(day) / DAY_MS;
 /** Weeks run Monday to Sunday; 1 January 1970 was a Thursday. */
 const weekNumber = (day: string) => Math.floor((dayNumber(day) + 3) / 7);
+
+/** Whether the day with this number is the first day of the lunar year. */
+function isLunarNewYear(number: number): boolean {
+	const [year, month, date] = new Date(number * DAY_MS).toISOString().slice(0, 10).split('-').map(Number);
+	const lunar = toLunar(date, month, year);
+	return !lunar.leap && lunar.month === 1 && lunar.day === 1;
+}
 
 function longestRun(values: Iterable<number>): number {
 	let best = 0;
@@ -112,6 +146,7 @@ export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'
 	const companions = new Tally<string>();
 	const hostMonths = new Tally<string>();
 	const guests = new Set<string>();
+	const companies = new Tally<string>();
 	const dayFacts = new Map<string, string[]>();
 
 	/** Achievements that depend only on the calendar day. */
@@ -137,9 +172,24 @@ export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'
 			['mid-autumn', midAutumn],
 			['halloween', month === 10 && date === 31],
 			['noel', month === 12 && (date === 24 || date === 25)],
-			['year-end', month === 12 && date >= 28]
+			['year-end', month === 12 && date >= 28],
+			['gio-trai-dat', month === 3 && weekday === 6 && date > 24],
+			['ngay-cua-me', month === 5 && weekday === 0 && date > 7 && date < 15],
+			['ngay-cua-cha', month === 6 && weekday === 0 && date > 14 && date < 22],
+			['black-friday', month === 11 && weekday === 5 && date > 22 && date < 30],
+			['mua-anime', month % 3 === 1 && date <= 7],
+			['giao-thua', isLunarNewYear(dayNumber(day) + 1)]
 		];
-		const result = facts.filter(([, applies]) => applies).map(([id]) => id);
+		const lunarDay = `${String(lunar.month).padStart(2, '0')}-${String(lunar.day).padStart(2, '0')}`;
+		const result = [
+			...facts.filter(([, applies]) => applies).map(([id]) => id),
+			...matching('solar', day.slice(5)),
+			// Festivals are held in the regular month, not in the leap month that repeats it.
+			...(lunar.leap ? [] : matching('lunar', lunarDay)),
+			...matching('month', lunar.month),
+			...matching('term', solarTerm(date, month, year)),
+			...matching('branch', dayBranch(date, month, year))
+		];
 		dayFacts.set(day, result);
 		return result;
 	}
@@ -154,6 +204,8 @@ export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'
 		top('big-table', people.size);
 		if (people.size >= 5) stats.add('crowd');
 		if (people.size === 2) stats.add('duo');
+		if (people.size >= 3) companies.add([...people].sort().join());
+		for (const id of matching('people', people.size)) stats.add(id);
 		for (const person of people) if (person !== memberId) companions.add(person);
 
 		stats.add('spent', share);
@@ -163,11 +215,17 @@ export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'
 		if (share >= 300_000) stats.add('pricey');
 		if (share > 0 && share % 100_000 === 0) stats.add('round');
 		if (share % 1000 !== 0) stats.add('odd');
+		if (share === 0) stats.add('duoc-bao');
+		const digits = String(share);
+		for (const [part, ids] of DIGITS) if (digits.includes(part)) ids.forEach((id) => stats.add(id));
+		for (const id of matching('exact', share)) stats.add(id);
+		if (/([1-9])\1\1/.test(digits)) stats.add('tam-hoa');
+		if (RUNS.some((run) => digits.includes(run))) stats.add('sanh');
+		if (isMirror(digits.replace(/0+$/, ''))) stats.add('soi-guong');
 
 		const own = bill.lines.filter((line) => line.memberId === memberId);
 		const words = wordsOf(bill.description, ...own.map((line) => line.description));
-		for (const [id, phrases] of Object.entries({ ...DISHES, ...OUTINGS }))
-			if (mentions(words, phrases)) stats.add(id);
+		for (const [id, phrases] of WORDS) if (mentions(words, phrases)) stats.add(id);
 	}
 
 	function pay(bill: Bill, day: string, people: Set<string>) {
@@ -204,8 +262,14 @@ export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'
 	stats.set('best-month', months.highest);
 	stats.set('friends', companions.size);
 	stats.set('best-friend', companions.highest);
-	stats.set('full-week', WEEKDAYS.filter((day) => stats.has(day)).length);
-	stats.set('variety', Object.keys(DISHES).filter((dish) => stats.has(dish)).length);
+	stats.set('full-week', Math.min(...WEEKDAYS.map((day) => stats.get(day) ?? 0)));
+	stats.set('variety', KINDS_OF_FOOD.filter((dish) => stats.has(dish)).length);
+	const eaten = [...days.keys()].map(dayNumber).sort((a, b) => a - b);
+	stats.set('chien-huu', companies.highest);
+	stats.set('tro-ve', eaten.filter((day, index) => index && day - eaten[index - 1] >= AWAY_DAYS).length);
+	stats.set('hai-bua', [...days.values()].filter((count) => count > 1).length);
+	// Day 0 was a Thursday, so a Saturday is 2 more than a multiple of 7.
+	stats.set('tron-cuoi-tuan', eaten.filter((day) => day % 7 === 2 && eaten.includes(day + 1)).length);
 	stats.set('month-max', spentByMonth.highest);
 	stats.set('host-people', guests.size);
 	stats.set('host-month', hostMonths.highest);

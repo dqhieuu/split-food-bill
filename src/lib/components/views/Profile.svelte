@@ -89,11 +89,13 @@
 	});
 
 	let editing = $state(false);
-	/** All hundred badges are only fetched and drawn once somebody opens the book. */
+	/** The badges are only fetched and drawn once somebody opens the book. */
 	let BadgeBook = $state.raw<typeof import('../profile/BadgeBook.svelte').default | null>(null);
 	let bookOpen = $state(false);
-	async function openBook() {
+	let bookAt = $state<string>();
+	async function openBook(id?: string) {
 		BadgeBook ??= (await import('../profile/BadgeBook.svelte')).default;
+		bookAt = id;
 		bookOpen = true;
 	}
 	let billOpen = $state(false);
@@ -171,6 +173,7 @@
 	{#if isOwn}<ShowcaseEditor bind:open={editing} {store} />{/if}
 	{#if BadgeBook}<BadgeBook
 			bind:open={bookOpen}
+			at={bookAt}
 			{badges}
 			pinned={pinned.map(({ achievement }) => achievement.id)}
 			{isOwn}

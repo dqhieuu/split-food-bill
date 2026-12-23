@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { X } from '@lucide/svelte';
 	import { cardDrag } from '$lib/client/card-drag';
 	import { Button } from '$lib/components/ui/button';
-	import { GROUPS } from '$lib/domain/achievement-list';
+	import { GROUPS, type AchievementGroup } from '$lib/domain/achievement-list';
 	import {
 		BADGE_SLOTS,
 		goalOf,
@@ -21,6 +21,7 @@
 	const TAKE_DOWN = -1;
 	let {
 		open = $bindable(false),
+		at,
 		badges,
 		pinned,
 		isOwn,
@@ -28,6 +29,8 @@
 		onSave
 	}: {
 		open: boolean;
+		/** Id of the badge to turn to; without one the book opens at the start. */
+		at?: string;
 		badges: Badge[];
 		/** Ids shown on the profile now, left to right. */
 		pinned: string[];
@@ -38,18 +41,46 @@
 	let slots = $state.raw<BadgeSlot[]>(toBadgeSlots([]));
 	let saving = $state(false);
 	let error = $state('');
+	/** One group at a time keeps a book of four hundred quick to open. */
+	let group = $state<AchievementGroup>(GROUPS[0].id);
+	let found = $state('');
+	let tabs = $state<HTMLElement>();
+	let list = $state<HTMLElement>();
 	const byId = $derived(new Map(badges.map((badge) => [badge.achievement.id, badge])));
 	const chosen = $derived(slots.filter((slot) => slot !== null));
 	const full = $derived(chosen.length === BADGE_SLOTS);
-	const earnedIn = (list: Badge[]) => list.filter(({ level }) => level).length;
+	const earnedIn = (some: Badge[]) => some.filter(({ level }) => level).length;
+	const chapters = $derived(
+		GROUPS.map(({ id, name }) => ({
+			id,
+			name,
+			badges: badges.filter(({ achievement }) => achievement.group === id)
+		}))
+	);
+	const chapter = $derived(chapters.find(({ id }) => id === group) ?? chapters[0]);
 
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
 			slots = toBadgeSlots(pinned);
 			error = '';
+			found = at ?? '';
+			group = byId.get(found)?.achievement.group ?? GROUPS[0].id;
 		});
 	});
+
+	/** Turns to the badge the member tapped on the wall: brings it to the middle and hands it the focus. */
+	async function reveal(event: Event) {
+		if (!found) return;
+		event.preventDefault();
+		await tick();
+		const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+		const target = list?.querySelector<HTMLElement>('[data-found] > *');
+		target?.focus({ preventScroll: true });
+		target?.scrollIntoView({ block: 'center', behavior });
+		const tab = tabs?.querySelector<HTMLElement>('[aria-pressed="true"]');
+		if (tabs && tab) tabs.scrollLeft = tab.offsetLeft - (tabs.clientWidth - tab.clientWidth) / 2;
+	}
 
 	async function save() {
 		if (saving) return;
@@ -88,6 +119,7 @@
 		: `Đã mở ${earnedIn(badges)}/${badges.length} huy hiệu.`}
 	wide
 	locked={saving}
+	onOpenAutoFocus={reveal}
 >
 	{#if isOwn}
 		<ol class="hook-tray badge-tray" aria-label="Huy hiệu đang treo">
@@ -127,33 +159,41 @@
 						: 'Để trống hết thì trang tự treo những huy hiệu đẹp nhất.'}
 			</p>
 		{/if}
-		{#each GROUPS as group (group.id)}
-			{@const list = badges.filter(({ achievement }) => achievement.group === group.id)}
-			<section aria-labelledby={`badge-group-${group.id}`}>
-				<h3 id={`badge-group-${group.id}`}>{group.name}<small>{earnedIn(list)}/{list.length}</small></h3>
-				<ul>
-					{#each list as badge (badge.achievement.id)}
-						{@const id = badge.achievement.id}
-						<li>
-							{#if isOwn && badge.level}
-								<button
-									type="button"
-									aria-pressed={slots.includes(id)}
-									aria-disabled={full && !slots.includes(id)}
-									disabled={saving}
-									use:cardDrag={{ enabled: !saving, onDrop: (to) => (slots = placeBadge(slots, id, to)) }}
-									onclick={() => (slots = toggleBadge(slots, id))}
-								>
-									{@render details(badge)}
-								</button>
-							{:else}
-								<div>{@render details(badge)}</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
+		<div class="badge-tabs" role="group" aria-label="Nhóm huy hiệu" bind:this={tabs}>
+			{#each chapters as { id, name: title, badges: some } (id)}
+				<button
+					type="button"
+					aria-pressed={id === group}
+					onclick={() => {
+						group = id;
+						found = '';
+					}}
+				>
+					{title}<small>{earnedIn(some)}/{some.length}</small>
+				</button>
+			{/each}
+		</div>
+		<ul bind:this={list} aria-label={chapter.name}>
+			{#each chapter.badges as badge (badge.achievement.id)}
+				{@const id = badge.achievement.id}
+				<li data-found={id === found ? '' : undefined}>
+					{#if isOwn && badge.level}
+						<button
+							type="button"
+							aria-pressed={slots.includes(id)}
+							aria-disabled={full && !slots.includes(id)}
+							disabled={saving}
+							use:cardDrag={{ enabled: !saving, onDrop: (to) => (slots = placeBadge(slots, id, to)) }}
+							onclick={() => (slots = toggleBadge(slots, id))}
+						>
+							{@render details(badge)}
+						</button>
+					{:else}
+						<div tabindex="-1">{@render details(badge)}</div>
+					{/if}
+				</li>
+			{/each}
+		</ul>
 	</div>
 	{#if isOwn}
 		<div class="showcase-actions">
