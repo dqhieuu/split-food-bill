@@ -20,6 +20,8 @@ async function open(page: Page, { seen }: { seen?: 'all' } = {}) {
 	const pins: string[][] = [];
 	const announced: Record<string, number>[] = [];
 	const reply = (more = {}) => ({ json: { state, today, ...more } });
+	// Hung cards make the profile ask the farm for marks; nothing here may reach a real farm.
+	await page.route('**/api/groups/*/farm/**', (route) => route.fulfill({ status: 404, json: {} }));
 	await page.route('**/api/groups/*/gacha', (route) =>
 		route.request().method() === 'GET' ? route.fulfill(reply()) : route.fallback()
 	);

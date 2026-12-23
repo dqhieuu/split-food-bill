@@ -126,8 +126,10 @@
 								<button type="button" onclick={() => show(card)}>
 									<GachaCard {card} finish={bestFinish(owned)} />
 									{#if count > 1}<span class="card-count" aria-hidden="true">×{count}</span>{/if}
-									<span class="card-caption">
-										{card.name}{#if count > 1}<span class="sr-only">, có {count} thẻ</span>{/if}
+									<span class="card-caption" class:muted={!count}>
+										{card.name}{#if !count}<br />Đã từng có{/if}{#if count > 1}<span class="sr-only">
+												, có {count} thẻ
+											</span>{/if}
 									</span>
 								</button>
 							{:else}
@@ -167,7 +169,9 @@
 								disabled={!count}
 								onclick={() => (shown = finish.id)}
 							>
-								<span>{finish.name}</span><small>{count ? `×${count}` : 'chưa có'}</small>
+								<span>{finish.name}</span><small>
+									{count ? `×${count}` : owned && !copiesOf(owned) ? 'không có' : 'chưa có'}
+								</small>
 							</button>
 						</li>
 					{/each}

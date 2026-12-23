@@ -89,6 +89,15 @@
 	pointer-events: none;
 }
 
+/* In front of its fire. */
+.farm-picture {
+	position: relative;
+}
+
+.farm-dog .fire {
+	--unit: calc(var(--size) * 0.01cqi);
+}
+
 .farm-dog-shadow {
 	position: absolute;
 	left: 16%;
@@ -169,36 +178,6 @@
 	.farm-gain i {
 		display: none;
 	}
-}
-
-.farm-tag {
-	position: absolute;
-	font-weight: 800;
-	line-height: 1.25;
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-	pointer-events: none;
-}
-
-.farm-plus {
-	left: 72%;
-	padding: 0 0.3em;
-	border: 1.5px solid #17120f;
-	border-radius: 0.6em;
-	font-size: clamp(0.5625rem, 1.5cqi, 0.9375rem);
-	color: #17120f;
-	background: #ffc83d;
-}
-
-.farm-gain {
-	left: 50%;
-	top: 6%;
-	font-size: clamp(0.5625rem, 1.45cqi, 0.9375rem);
-	color: #fff3c4;
-	opacity: 0;
-	translate: -50% 0;
-	-webkit-text-stroke: 3px #17120f;
-	paint-order: stroke fill;
 }
 
 .farm-tag {

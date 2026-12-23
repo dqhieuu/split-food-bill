@@ -14,6 +14,8 @@ async function openProfile(page: Page) {
 		showcase: hang(DOGS.slice(0, 4))
 	};
 	const saved: string[][] = [];
+	// Hung cards make the profile ask the farm for marks; nothing here may reach a real farm.
+	await page.route('**/api/groups/*/farm/**', (route) => route.fulfill({ status: 404, json: {} }));
 	await page.route('**/api/groups/*/gacha', (route) =>
 		route.request().method() === 'GET' ? route.fulfill({ json: { state, today } }) : route.fallback()
 	);

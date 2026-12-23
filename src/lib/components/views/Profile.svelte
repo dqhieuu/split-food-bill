@@ -2,17 +2,20 @@
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
+	import { loadMarks } from '$lib/client/farm-marks';
 	import type { RunCommand } from '$lib/client/types';
 	import { RECENT_MEALS, memberMeals } from '$lib/domain/meals';
 	import { memberBadges, pinnedBadges } from '$lib/domain/achievements';
 	import { cardStats, type BadgeProfile } from '$lib/domain/card-stats';
 	import type { HungCard } from '$lib/domain/check-in';
+	import type { Marks } from '$lib/domain/farm/marks';
 	import {
 		gachaProfile,
 		hungCards,
 		ownedDogs,
 		placeSlot,
 		toSlots,
+		type DogPrinting,
 		type GachaProfile
 	} from '$lib/domain/showcase';
 	import type { AppState } from '$lib/domain/types';
@@ -88,6 +91,17 @@
 		};
 	});
 
+	/** Hung dogs that were lost at the farm, for the whole group. Asked once, after the first cards are painted. */
+	let marks = $state.raw<Marks>({});
+	let asked = false;
+	const lost = $derived(new Map(marks[memberId]?.map(({ key, how }) => [key, how])));
+	const isLost = ({ card, finish }: DogPrinting) => lost.get(`${card.id}:${finish}`);
+	$effect(() => {
+		if (asked || !hung.length) return;
+		asked = true;
+		requestAnimationFrame(() => setTimeout(async () => (marks = await loadMarks(groupId))));
+	});
+
 	let editing = $state(false);
 	/** The badges are only fetched and drawn once somebody opens the book. */
 	let BadgeBook = $state.raw<typeof import('../profile/BadgeBook.svelte').default | null>(null);
@@ -142,10 +156,11 @@
 {#if member}
 	<div class="profile-stage">
 		<div class="profile-layout">
-			<MemberBadge {member} {profile} {meals} cover={hung[0]?.card} />
+			<MemberBadge {member} {profile} {meals} cover={hung[0]?.card} lost={hung[0] && isLost(hung[0])} />
 			<div class="profile-boards">
 				<DogBoard
 					{hung}
+					{isLost}
 					{isOwn}
 					name={member.name}
 					ready={!!profile}
@@ -170,7 +185,7 @@
 			{#if profile}<PrizedPulls history={profile.history} {isOwn} name={member.name} />{/if}
 		</div>
 	</div>
-	{#if isOwn}<ShowcaseEditor bind:open={editing} {store} />{/if}
+	{#if isOwn}<ShowcaseEditor bind:open={editing} {store} {isLost} />{/if}
 	{#if BadgeBook}<BadgeBook
 			bind:open={bookOpen}
 			at={bookAt}

@@ -62,6 +62,7 @@
 	class="farm-scene"
 	class:moving
 	class:calm
+	class:fire-alive={!calm}
 	data-era={shown}
 	data-wall={wall}
 	role="group"

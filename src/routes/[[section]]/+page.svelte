@@ -599,7 +599,7 @@
 						{:else if section === '/gacha' && gacha}
 							{@const GachaView = loadedViews['/gacha']}
 							{#if GachaView}
-								<GachaView store={gacha} />
+								<GachaView store={gacha} groupId={selectedGroupId} members={appState.members} history={appState} {actor} />
 							{:else}
 								<LoadingSkeleton />
 							{/if}

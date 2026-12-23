@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
 	import type { HungCard } from '$lib/domain/check-in';
+	import type { Loss } from '$lib/domain/farm/marks';
 	import { finishOf } from '$lib/domain/gacha';
 	import {
 		SHOWCASE_SIZE,
@@ -19,10 +20,20 @@
 	} from '$lib/domain/showcase';
 	import GachaCard from '../gacha/GachaCard.svelte';
 	import Modal from '../Modal.svelte';
+	import LostMark, { LOSS_WORDS } from './LostMark.svelte';
 
 	/** Dropping a hung card on the list takes it down. */
 	const TAKE_DOWN = -1;
-	let { open = $bindable(false), store }: { open: boolean; store: GachaStore } = $props();
+	let {
+		open = $bindable(false),
+		store,
+		isLost
+	}: {
+		open: boolean;
+		store: GachaStore;
+		/** How a hung dog was lost, for those the member no longer holds. */
+		isLost: (printing: DogPrinting) => Loss | undefined;
+	} = $props();
 	let slots = $state.raw<Slot[]>(toSlots([]));
 	let list = $state<HTMLElement>();
 	let saving = $state(false);
@@ -74,6 +85,7 @@
 	<ol class="hook-tray" aria-label="Thẻ đang treo">
 		{#each slots as slot, index}
 			{@const printing = slot && hungCards([slot])[0]}
+			{@const how = printing && isLost(printing)}
 			<li data-hook={index}>
 				<button
 					type="button"
@@ -84,7 +96,7 @@
 						}
 					}}
 					aria-label={printing
-						? `Gỡ ${printing.card.name}, bản ${finishOf(printing.finish).name}`
+						? `Gỡ ${printing.card.name}, bản ${finishOf(printing.finish).name}${how ? `, ${LOSS_WORDS[how]}` : ''}`
 						: `Móc ${index + 1} đang trống`}
 					aria-disabled={!printing}
 					disabled={saving}
@@ -92,7 +104,9 @@
 						if (slot) slots = toggleSlot(slots, slot);
 					}}
 				>
-					{#if printing}<GachaCard card={printing.card} finish={printing.finish} eager /><span
+					{#if printing}<GachaCard card={printing.card} finish={printing.finish} eager />{#if how}<LostMark
+								{how}
+							/>{/if}<span
 							class="hook-remove"
 							aria-hidden="true"
 						>

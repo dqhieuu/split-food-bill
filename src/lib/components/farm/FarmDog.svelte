@@ -4,6 +4,7 @@
 	import type { CardKey } from '$lib/domain/farm/types';
 	import { isColored } from '$lib/domain/gacha';
 	import { bodyOf, WEAR_FILE, type Place } from './art';
+	import Fire from './Fire.svelte';
 
 	let {
 		dog,
@@ -28,6 +29,9 @@
 	} = $props();
 
 	const printing = $derived(parseKey(dog.key));
+	const picture = $derived(
+		printing ? `/gacha/${printing.card.id}${isColored(printing.finish) ? '-color' : ''}.webp` : ''
+	);
 	const body = $derived(bodyOf(printing?.card.id ?? ''));
 	const name = $derived(dog.name || printing?.card.name || 'Chó');
 	const hourly = $derived(Math.floor((dog.income ?? 0) / 24));
@@ -82,6 +86,7 @@
 		style:--time={`${place.time}s`}
 		style:--late={`${-place.late}s`}
 		style:--sink={`${100 - body.feet}%`}
+		style:--head={`${body.top}%`}
 		aria-label={label}
 		onclick={pick}
 	>
@@ -89,8 +94,10 @@
 			<span class="farm-dog-shadow"></span>
 			<span class="farm-dog-figure" bind:this={figure}>
 				<span class="farm-dog-hop">
+					<Fire plus={dog.plus} {picture} />
 					<img
-						src={`/gacha/${printing.card.id}${isColored(printing.finish) ? '-color' : ''}.webp`}
+						class="farm-picture"
+						src={picture}
 						alt=""
 						width="360"
 						height="480"
