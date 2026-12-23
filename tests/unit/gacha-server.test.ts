@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	gachaCheckIn,
 	gachaHang,
+	gachaPinBadges,
 	gachaPull,
 	gachaRoute,
+	gachaSeeBadges,
 	readGacha,
 	readGachaProfile
 } from '../../worker/src/gacha';
@@ -240,5 +242,74 @@ describe('throttle', () => {
 
 	it('cools down to idle when left alone', () => {
 		expect(run(false, 10_000, run(true, 1000))).toEqual(idleThrottle);
+	});
+});
+
+describe('badges on the server', () => {
+	it('pins badges without touching rolls, cards or the board', async () => {
+		const { store, documents, written } = fixture();
+		await gachaCheckIn(store, 'lunch', uid, lateEvening);
+		const before = documents.get(path);
+		const reply = await gachaPinBadges(store, 'lunch', uid, { badges: ['meals', 'pho'] }, lateEvening);
+		expect(reply.state.badges).toEqual(['meals', 'pho']);
+		expect(documents.get(path)).toEqual({ ...before, badges: ['meals', 'pho'] });
+		await gachaPull(store, 'lunch', uid, { count: 1, requestId: first }, lateEvening);
+		expect(documents.get(path)).toMatchObject({ badges: ['meals', 'pho'], totalRolls: 1 });
+		expect(new Set(written)).toEqual(new Set([path]));
+	});
+
+	it.each([
+		{ badges: ['meals', 'meals'] },
+		{ badges: ['a', 'b', 'c', 'd', 'e', 'f'] },
+		{ badges: ['../meals'] },
+		{ badges: ['meals'], uid: other },
+		{}
+	])('refuses malformed pins: %o', async (input) => {
+		const { store, written } = fixture();
+		await expect(gachaPinBadges(store, 'lunch', uid, input)).rejects.toThrow();
+		expect(written).toEqual([]);
+	});
+
+	it('announces each level once, however many tabs ask at the same time', async () => {
+		const { store, documents, written } = fixture();
+		const ask = (levels: Record<string, number>) => gachaSeeBadges(store, 'lunch', uid, { levels });
+		const replies = await Promise.all([ask({ meals: 2, pho: 1 }), ask({ meals: 2, pho: 1 })]);
+		expect(replies.map(({ fresh }) => fresh)).toEqual([{ meals: 2, pho: 1 }, {}]);
+		expect((await ask({ meals: 3, pho: 1 })).fresh).toEqual({ meals: 3 });
+		// A level lost to an undone bill and earned again is not news.
+		expect((await ask({ meals: 1 })).fresh).toEqual({});
+		expect(documents.get(path)).toMatchObject({ badgesSeen: { meals: 3, pho: 1 } });
+		expect(written).toHaveLength(2);
+	});
+
+	it('refuses impossible levels and people outside the group', async () => {
+		const { store, written } = fixture();
+		await expect(gachaSeeBadges(store, 'lunch', uid, { levels: { meals: 6 } })).rejects.toThrow();
+		await expect(gachaSeeBadges(store, 'lunch', other, { levels: { meals: 1 } })).rejects.toMatchObject({
+			status: 403
+		});
+		await expect(gachaPinBadges(store, 'lunch', other, { badges: [] })).rejects.toMatchObject({
+			status: 403
+		});
+		expect(written).toEqual([]);
+	});
+
+	it('shows the group pins and totals, never the collection or what was announced', async () => {
+		const { store, documents } = fixture();
+		documents.set(path, {
+			...emptyGachaState(),
+			checkIns: ['2026-12-20', '2026-12-21', '2026-12-25'],
+			totalRolls: 3,
+			cards: { [CARDS[0].id]: { first: '2026-12-20', copies: { plain: 2, foil: 1 } } },
+			badges: ['rolls'],
+			badgesSeen: { rolls: 1 }
+		});
+		const profile = await readGachaProfile(store, 'lunch', uid, uid, lateEvening);
+		expect(profile).toMatchObject({
+			badges: ['rolls'],
+			cardStats: { rolls: 3, cards: 1, duplicate: 3, foil: 1, printings: 2, bestStreak: 2, comebacks: 1 }
+		});
+		expect(profile).not.toHaveProperty('cards');
+		expect(profile).not.toHaveProperty('badgesSeen');
 	});
 });

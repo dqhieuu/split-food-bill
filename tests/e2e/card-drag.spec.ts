@@ -23,6 +23,12 @@ async function openProfile(page: Page) {
 		saved.push(state.showcase.map(({ cardId }) => cardId));
 		return route.fulfill({ json: { state, today } });
 	});
+	// Answers the badge news too, which would otherwise save to the real record.
+	await page.route('**/api/groups/*/gacha/badges-seen', (route) =>
+		route.request().method() === 'POST'
+			? route.fulfill({ json: { state: { ...state, showcase: [] }, today, fresh: {} } })
+			: route.fallback()
+	);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Đăng nhập bằng Discord', exact: true }).click();
 	await page.waitForURL('**/auth/mock**');
