@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { FINISH_IDS, checkIn, emptyGachaState, type GachaState } from '../../src/lib/domain/check-in';
+import {
+	FINISH_IDS,
+	checkIn,
+	emptyGachaState,
+	settleChristmas,
+	type GachaState
+} from '../../src/lib/domain/check-in';
 import { badgeProfile, newLevels, type BadgeProfile } from '../../src/lib/domain/card-stats';
 import { pull, secureRandom, toPulledCard, type PulledCard } from '../../src/lib/domain/gacha';
 import { DomainError, localDate } from '../../src/lib/domain/ledger';
@@ -40,6 +46,8 @@ const seenRequest = z
 			.refine((levels) => Object.keys(levels).length <= 200)
 	})
 	.strict();
+/** Every read goes through here, so late Christmas rolls show at once and are saved with the next change. */
+const settled = (saved: SavedGacha | null): SavedGacha => settleChristmas(saved ?? emptyGachaState());
 const visible = ({ lastPull: _, ...state }: SavedGacha): GachaState => state;
 
 /** The server owns the date, the rolls and the draw; `now` and `random` are parameters for tests only. */
@@ -50,8 +58,8 @@ export async function readGacha(
 	now = new Date()
 ): Promise<GachaReply> {
 	await requireGroup(store, groupId, uid);
-	const saved = await store.get<SavedGacha>(pathOf(groupId, uid));
-	return { state: visible(saved ?? emptyGachaState()), today: localDate(now) };
+	const saved = settled(await store.get<SavedGacha>(pathOf(groupId, uid)));
+	return { state: visible(saved), today: localDate(now) };
 }
 
 /** A second tap or tab on the same day earns 0: the serializable transaction sees the first one. */
@@ -64,7 +72,7 @@ export async function gachaCheckIn(
 	const today = localDate(now);
 	return store.transaction(async (tx, writes) => {
 		await requireGroup(store, groupId, uid, false, tx);
-		const saved: SavedGacha = (await store.get<SavedGacha>(pathOf(groupId, uid), tx)) ?? emptyGachaState();
+		const saved = settled(await store.get<SavedGacha>(pathOf(groupId, uid), tx));
 		const result = checkIn(saved, today);
 		if (!result) return { state: visible(saved), today, reward: 0 };
 		const next: SavedGacha = { ...saved, ...result.state };
@@ -86,7 +94,7 @@ export async function gachaPull(
 	const today = localDate(now);
 	return store.transaction(async (tx, writes) => {
 		await requireGroup(store, groupId, uid, false, tx);
-		const saved: SavedGacha = (await store.get<SavedGacha>(pathOf(groupId, uid), tx)) ?? emptyGachaState();
+		const saved = settled(await store.get<SavedGacha>(pathOf(groupId, uid), tx));
 		if (saved.lastPull?.id === requestId)
 			return { state: visible(saved), today, pulled: saved.lastPull.pulled };
 		if (saved.rolls < count) throw new DomainError('Không đủ lượt quay.', 409);
@@ -110,7 +118,7 @@ export async function gachaHang(
 	const { cards } = hangRequest.parse(input);
 	return store.transaction(async (tx, writes) => {
 		await requireGroup(store, groupId, uid, false, tx);
-		const saved: SavedGacha = (await store.get<SavedGacha>(pathOf(groupId, uid), tx)) ?? emptyGachaState();
+		const saved = settled(await store.get<SavedGacha>(pathOf(groupId, uid), tx));
 		if (!canHang(saved, cards)) throw new DomainError('Chỉ treo được thẻ chó bạn đang có.', 409);
 		const next: SavedGacha = { ...saved, showcase: cards };
 		writes.push(store.write(pathOf(groupId, uid), next));
@@ -132,7 +140,7 @@ export async function gachaPinBadges(
 	const { badges } = pinRequest.parse(input);
 	return store.transaction(async (tx, writes) => {
 		await requireGroup(store, groupId, uid, false, tx);
-		const saved: SavedGacha = (await store.get<SavedGacha>(pathOf(groupId, uid), tx)) ?? emptyGachaState();
+		const saved = settled(await store.get<SavedGacha>(pathOf(groupId, uid), tx));
 		const next: SavedGacha = { ...saved, badges };
 		writes.push(store.write(pathOf(groupId, uid), next));
 		return { state: visible(next), today: localDate(now) };
@@ -150,7 +158,7 @@ export async function gachaSeeBadges(
 	const { levels } = seenRequest.parse(input);
 	return store.transaction(async (tx, writes) => {
 		await requireGroup(store, groupId, uid, false, tx);
-		const saved: SavedGacha = (await store.get<SavedGacha>(pathOf(groupId, uid), tx)) ?? emptyGachaState();
+		const saved = settled(await store.get<SavedGacha>(pathOf(groupId, uid), tx));
 		const fresh = newLevels(saved.badgesSeen, levels);
 		if (!Object.keys(fresh).length) return { state: visible(saved), today: localDate(now), fresh };
 		const next: SavedGacha = { ...saved, badgesSeen: { ...saved.badgesSeen, ...fresh } };
