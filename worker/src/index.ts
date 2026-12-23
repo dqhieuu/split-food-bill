@@ -24,6 +24,7 @@ import type { GlobalUser } from '../../src/lib/domain/types';
 import { deliverBillNotifications } from './notifications';
 import { saveUserPreferences } from './preferences';
 import { gachaRoute } from './gacha';
+import { farmRoute } from './farm';
 export { AuthSessions } from './sessions';
 
 async function route(request: Request, env: Env, store: DataStore): Promise<Response> {
@@ -103,6 +104,8 @@ async function route(request: Request, env: Env, store: DataStore): Promise<Resp
 	}
 	const gacha = url.pathname.match(/^\/api\/groups\/([\w-]+)\/gacha(?:\/([\w-]+))?$/);
 	if (gacha) return Response.json(await gachaRoute(store, gacha[1], user.id, gacha[2], request));
+	const farm = url.pathname.match(/^\/api\/groups\/([\w-]+)\/farm(?:\/([\w-]+))?$/);
+	if (farm) return Response.json(await farmRoute(store, farm[1], user.id, farm[2], request));
 	const imageUpload = url.pathname.match(/^\/api\/groups\/([\w-]+)\/images$/);
 	if (imageUpload && request.method === 'POST')
 		return Response.json(await uploadBillImage(store, env, imageUpload[1], user.id, request), {
