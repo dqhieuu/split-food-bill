@@ -52,10 +52,23 @@ function writeCachedConfig(base: string, config: AuthConfig) {
 	}
 }
 
+// Firebase keeps the stored user after an invalid refresh token, so the app has to end that session itself.
+const EXPIRED_SESSION_CODES = ['auth/invalid-refresh-token', 'auth/user-token-expired'];
+
+async function currentToken(): Promise<string | undefined> {
+	try {
+		return await auth?.currentUser?.getIdToken();
+	} catch (cause) {
+		if (EXPIRED_SESSION_CODES.includes((cause as { code?: string }).code ?? ''))
+			throw new ApiError('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.', 401);
+		throw cause;
+	}
+}
+
 async function request(path: string, options: RequestInit = {}, authenticated = true) {
 	const base = apiBase();
 	if (!base) throw new Error('Chưa cấu hình địa chỉ Cloudflare Worker.');
-	const token = authenticated ? await auth?.currentUser?.getIdToken() : undefined;
+	const token = authenticated ? await currentToken() : undefined;
 	const hasStringBody = typeof options.body === 'string';
 	const response = await fetch(`${base}${path}`, {
 		...options,
