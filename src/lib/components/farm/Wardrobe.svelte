@@ -41,6 +41,8 @@
 	);
 	let picked = $state<CardKey | null>(null);
 	let part = $state<Part>('hat');
+	/** The last tab is about the farm itself, not about a dog. */
+	let place = $state(false);
 	let title = $state('');
 	/** Tried on but not paid for. */
 	let trial = $state.raw<{ part: Part; item: StyleItem } | null>(null);
@@ -113,14 +115,9 @@
 	const star = $derived(trophyPrice(farm.trophies));
 </script>
 
-<section class="farm-block" aria-labelledby="style-dogs">
-	<h3 id="style-dogs">Tên và quần áo</h3>
-	{#if farm.level < UNLOCK.dress}
-		<p class="farm-locked">
-			<Lock size={16} aria-hidden="true" /> Đặt tên và mặc đồ mở từ cấp {UNLOCK.dress}, nhuộm lông từ cấp {UNLOCK.dye}
-		</p>
-	{:else if dog}
-		<div class="style-room">
+<div class="style-room">
+	<div class="style-view">
+		{#if dog}
 			<div class="style-stage">
 				<FarmDog
 					dog={{ key: dog, plus: farm.plus[dog] ?? 0, name: farm.names[dog], wear: shown }}
@@ -129,237 +126,255 @@
 					onpick={() => {}}
 				/>
 			</div>
-			<div class="style-choices">
-				<form
-					class="style-name"
-					onsubmit={(event) => {
-						event.preventDefault();
-						if (dog)
-							void attempt(
-								store.post('name', { key: dog, name: title.trim(), price: namePrice(farm.level) }),
-								title.trim() ? `Từ nay nó tên là ${title.trim()}.` : 'Nó lấy lại tên cũ.'
-							);
+			<h3>{dogName(farm, dog)}</h3>
+			<ul class="style-dogs" aria-label="Chọn chó">
+				{#each all ? dogs : dogs.slice(0, 12) as key (key)}
+					<li>
+						<DogCard
+							cardKey={key}
+							name={farm.names[key]}
+							plus={farm.plus[key]}
+							pressed={key === dog}
+							onclick={() => (picked = key)}
+						/>
+					</li>
+				{/each}
+				{#if !all && dogs.length > 12}
+					<li><Button variant="outline" onclick={() => (all = true)}>Xem hết {dogs.length} con</Button></li>
+				{/if}
+			</ul>
+		{:else}<p class="farm-empty">Chưa có con chó nào để mặc đồ.</p>{/if}
+	</div>
+
+	<div class="style-choices">
+		<div class="segmented-control" role="group" aria-label="Loại đồ">
+			{#each PARTS as { id, name } (id)}
+				<button
+					type="button"
+					class:active={!place && part === id}
+					aria-pressed={!place && part === id}
+					onclick={() => {
+						place = false;
+						part = id;
+						trial = null;
 					}}
 				>
-					<label for="dog-name">Tên riêng</label>
-					<div>
-						<Input id="dog-name" bind:value={title} maxlength={NAME_LENGTH} placeholder={cardName(dog)} />
-						<Button
-							type="submit"
-							variant="outline"
-							disabled={store.busy ||
-								title.trim() === (farm.names[dog] ?? '') ||
-								(!!title.trim() && farm.bones < namePrice(farm.level))}
-						>
-							{#if title.trim() || !farm.names[dog]}Đặt tên <Bones n={namePrice(farm.level)} />{:else}Bỏ tên
-								riêng{/if}
-						</Button>
-					</div>
-					{#if isShort(namePrice(farm.level))}
-						<small class="farm-hint">Đặt tên giá <Bones n={namePrice(farm.level)} full /></small>
-					{/if}
-				</form>
-				<div class="segmented-control" role="group" aria-label="Loại đồ">
-					{#each PARTS as { id, name } (id)}
-						<button
-							type="button"
-							class:active={part === id}
-							aria-pressed={part === id}
-							onclick={() => {
-								part = id;
-								trial = null;
-							}}
-						>
-							{name}
-						</button>
-					{/each}
-				</div>
-				{#if part === 'dye' && farm.level < UNLOCK.dye}
-					<p class="farm-locked"><Lock size={16} aria-hidden="true" /> Tiệm nhuộm mở từ cấp {UNLOCK.dye}</p>
+					{name}
+				</button>
+			{/each}
+			<button type="button" class:active={place} aria-pressed={place} onclick={() => (place = true)}>
+				Cảnh trại
+			</button>
+		</div>
+		{#if place}
+			<section class="farm-block" aria-labelledby="style-scene">
+				<h3 id="style-scene">Cảnh trại</h3>
+				{#if farm.level < UNLOCK.era}
+					<p class="farm-locked">
+						<Lock size={16} aria-hidden="true" /> Đổi qua lại giữa các thời kỳ mở từ cấp {UNLOCK.era}
+					</p>
 				{:else}
-					<ul class="style-shelf">
-						{#each shelf as item (item.id)}
-							<li>
+					<div class="farm-chips" role="group" aria-label="Thời kỳ">
+						{#each ERAS as { id, name, from } (id)}
+							{#if farm.level >= from}
 								<button
 									type="button"
-									aria-pressed={shown[part] === item.id}
-									onclick={() => (trial = worn[part] === item.id ? null : { part, item })}
+									class="farm-chip"
+									aria-pressed={shownEra(farm.level, farm.era) === id}
+									disabled={store.busy}
+									onclick={() => attempt(store.post('era', { era: id }), `Trại quay về thời ${name}.`)}
 								>
-									{#if 'color' in item}<i style:background={String(item.color)}></i>
-									{:else}<svg viewBox={part === 'hat' ? '0 0 64 48' : '0 0 64 32'} aria-hidden="true">
-											<use href={`${WEAR_FILE}#${item.id}`} />
-										</svg>{/if}
-									<span>{item.name}</span>
-									{#if worn[part] === item.id}<small>Đang dùng</small>
-									{:else}<small><Bones n={stylePrice(farm.level, item)} /></small>{/if}
+									{name}
 								</button>
-							</li>
+							{/if}
 						{/each}
-					</ul>
+					</div>
 				{/if}
-				{#if trial}
-					{@const price = stylePrice(farm.level, trial.item)}
-					{#if worn[trial.part]}
-						<p class="farm-warning">
-							{trial.part === 'dye' ? 'Nhuộm màu này' : 'Lấy món này'} là mất luôn {wornName(trial.part)} đang dùng,
-							muốn dùng lại phải mua lại.
-						</p>
-					{/if}
-					{#if isShort(price)}<p class="farm-hint">Giá <Bones n={price} full /></p>{/if}
-				{/if}
-				<div class="farm-confirm">
-					{#if worn[part]}
-						<Button variant="outline" disabled={store.busy} onclick={() => (leaving = true)}>
-							{part === 'dye' ? 'Tẩy màu' : 'Cởi ra'}
-						</Button>
-					{/if}
-					{#if trial}
-						{@const price = stylePrice(farm.level, trial.item)}
-						<Button disabled={store.busy || price > farm.bones} onclick={pay}>
-							{price > farm.bones ? 'Chưa đủ xương' : `Lấy ${trial.item.name}`}
-							<Bones n={price} />
-						</Button>
-					{/if}
-				</div>
-			</div>
-		</div>
-		<ul class="kennel-grid style-dogs" aria-label="Chọn chó">
-			{#each all ? dogs : dogs.slice(0, 12) as key (key)}
-				<li>
-					<DogCard
-						cardKey={key}
-						name={farm.names[key]}
-						plus={farm.plus[key]}
-						pressed={key === dog}
-						onclick={() => (picked = key)}
-					/>
-				</li>
-			{/each}
-		</ul>
-		{#if !all && dogs.length > 12}
-			<Button variant="outline" onclick={() => (all = true)}>Xem hết {dogs.length} con</Button>
-		{/if}
-	{:else}<p class="farm-empty">Chưa có con chó nào để mặc đồ.</p>{/if}
-</section>
-
-<section class="farm-block" aria-labelledby="style-scene">
-	<h3 id="style-scene">Cảnh trại</h3>
-	{#if farm.level < UNLOCK.era}
-		<p class="farm-locked">
-			<Lock size={16} aria-hidden="true" /> Đổi qua lại giữa các thời kỳ mở từ cấp {UNLOCK.era}
-		</p>
-	{:else}
-		<div class="farm-chips" role="group" aria-label="Thời kỳ">
-			{#each ERAS as { id, name, from } (id)}
-				{#if farm.level >= from}
+				<h4>Cảnh của Đình làng</h4>
+				<div class="farm-chips" role="group" aria-label="Cảnh của Đình làng">
 					<button
 						type="button"
 						class="farm-chip"
-						aria-pressed={shownEra(farm.level, farm.era) === id}
+						aria-pressed={!farm.wall}
 						disabled={store.busy}
-						onclick={() => attempt(store.post('era', { era: id }), `Trại quay về thời ${name}.`)}
+						onclick={() => attempt(store.post('era', { era: farm.era, wall: null }), 'Đã cất cảnh đình.')}
 					>
-						{name}
+						Không dùng
 					</button>
+					{#each WALLS as wall, index (wall.id)}
+						{@const isOpen = walls.includes(wall)}
+						<button
+							type="button"
+							class="farm-chip"
+							aria-pressed={farm.wall === wall.id}
+							disabled={store.busy || !isOpen}
+							onclick={() =>
+								attempt(
+									store.post('era', { era: farm.era, wall: wall.id }),
+									`Phía sau trại giờ là ${wall.name}.`
+								)}
+						>
+							{wall.name}
+							{#if !isOpen}<small>
+									<Lock size={12} aria-hidden="true" />
+									<Bones n={TEMPLE_GOALS[index]} />
+								</small>{/if}
+						</button>
+					{/each}
+				</div>
+			</section>
+
+			<section class="farm-block" aria-labelledby="style-temple">
+				<h3 id="style-temple"><Landmark size={16} aria-hidden="true" /> Đình làng cún</h3>
+				{#if store.group}
+					<p>Cả nhóm đã góp <Bones n={given} />.</p>
+					{#if goal >= 0}
+						<div
+							class="farm-bar"
+							role="progressbar"
+							aria-label="Tới mốc kế tiếp"
+							aria-valuemin={0}
+							aria-valuemax={100}
+							aria-valuenow={Math.floor((given / TEMPLE_GOALS[goal]) * 100)}
+						>
+							<i style:--done={given / TEMPLE_GOALS[goal]}></i>
+						</div>
+						<p class="farm-hint">
+							Đủ <Bones n={TEMPLE_GOALS[goal]} /> thì cả nhóm được dùng cảnh {WALLS[goal].name}.
+						</p>
+					{:else}<p class="farm-hint">Đình đã xây xong hết. Góp thêm để lấy phúc.</p>{/if}
+					<div class="farm-confirm farm-start">
+						{#each gifts as gift (gift)}
+							<Button
+								variant="outline"
+								disabled={store.busy || gift > farm.bones}
+								onclick={async () => {
+									if (
+										await attempt(
+											store.post('temple', { bones: gift }),
+											'Đã góp. Cụ từ gật đầu, đàn chó gật theo.'
+										)
+									)
+										void loadGroup();
+								}}
+							>
+								Góp <Bones n={gift} />
+							</Button>
+						{/each}
+					</div>
+					{#if gifts.some(isShort)}
+						<p class="farm-hint">
+							Các mức góp:
+							{#each gifts as gift, index (gift)}{index ? ', ' : ''}<Bones n={gift} full />{/each}
+						</p>
+					{/if}
+				{:else if groupError}
+					<div class="farm-empty">
+						<p>{groupError}</p>
+						<Button variant="outline" onclick={loadGroup}>Thử lại</Button>
+					</div>
+				{:else}<p class="farm-empty" role="status">Đang hỏi cụ từ…</p>{/if}
+			</section>
+
+			<section class="farm-block" aria-labelledby="style-stars">
+				<h3 id="style-stars"><Star size={16} aria-hidden="true" /> Sao</h3>
+				{#if farm.level < UNLOCK.trophy}
+					<p class="farm-locked"><Lock size={16} aria-hidden="true" /> Gắn Sao mở từ cấp {UNLOCK.trophy}</p>
+				{:else}
+					<p>Bạn có {farm.trophies} Sao. Sao không làm gì cả, chỉ để hàng xóm nhìn.</p>
+					<Button
+						disabled={store.busy || star > farm.bones}
+						onclick={() => attempt(store.post('trophy', { price: star }), 'Thêm một Sao lên cổng!')}
+					>
+						<Star /> Gắn 1 Sao <Bones n={star} />
+					</Button>
+					<p class="farm-hint">Giá <Bones n={star} full /></p>
 				{/if}
-			{/each}
-		</div>
-	{/if}
-	<h4>Cảnh của Đình làng</h4>
-	<div class="farm-chips" role="group" aria-label="Cảnh của Đình làng">
-		<button
-			type="button"
-			class="farm-chip"
-			aria-pressed={!farm.wall}
-			disabled={store.busy}
-			onclick={() => attempt(store.post('era', { era: farm.era, wall: null }), 'Đã cất cảnh đình.')}
-		>
-			Không dùng
-		</button>
-		{#each WALLS as wall, index (wall.id)}
-			{@const isOpen = walls.includes(wall)}
-			<button
-				type="button"
-				class="farm-chip"
-				aria-pressed={farm.wall === wall.id}
-				disabled={store.busy || !isOpen}
-				onclick={() =>
-					attempt(store.post('era', { era: farm.era, wall: wall.id }), `Phía sau trại giờ là ${wall.name}.`)}
+			</section>
+		{:else if farm.level < UNLOCK.dress}
+			<p class="farm-locked">
+				<Lock size={16} aria-hidden="true" /> Đặt tên và mặc đồ mở từ cấp {UNLOCK.dress}, nhuộm lông từ cấp {UNLOCK.dye}
+			</p>
+		{:else if dog}
+			<form
+				class="style-name"
+				onsubmit={(event) => {
+					event.preventDefault();
+					if (dog)
+						void attempt(
+							store.post('name', { key: dog, name: title.trim(), price: namePrice(farm.level) }),
+							title.trim() ? `Từ nay nó tên là ${title.trim()}.` : 'Nó lấy lại tên cũ.'
+						);
+				}}
 			>
-				{wall.name}
-				{#if !isOpen}<small>
-						<Lock size={12} aria-hidden="true" />
-						<Bones n={TEMPLE_GOALS[index]} />
-					</small>{/if}
-			</button>
-		{/each}
-	</div>
-</section>
-
-<section class="farm-block" aria-labelledby="style-temple">
-	<h3 id="style-temple"><Landmark size={16} aria-hidden="true" /> Đình làng cún</h3>
-	{#if store.group}
-		<p>Cả nhóm đã góp <Bones n={given} />.</p>
-		{#if goal >= 0}
-			<div
-				class="farm-bar"
-				role="progressbar"
-				aria-label="Tới mốc kế tiếp"
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={Math.floor((given / TEMPLE_GOALS[goal]) * 100)}
-			>
-				<i style:--done={given / TEMPLE_GOALS[goal]}></i>
+				<label for="dog-name">Tên riêng</label>
+				<div>
+					<Input id="dog-name" bind:value={title} maxlength={NAME_LENGTH} placeholder={cardName(dog)} />
+					<Button
+						type="submit"
+						variant="outline"
+						disabled={store.busy ||
+							title.trim() === (farm.names[dog] ?? '') ||
+							(!!title.trim() && farm.bones < namePrice(farm.level))}
+					>
+						{#if title.trim() || !farm.names[dog]}Đặt tên <Bones n={namePrice(farm.level)} />{:else}Bỏ tên
+							riêng{/if}
+					</Button>
+				</div>
+				{#if isShort(namePrice(farm.level))}
+					<small class="farm-hint">Đặt tên giá <Bones n={namePrice(farm.level)} full /></small>
+				{/if}
+			</form>
+			{#if part === 'dye' && farm.level < UNLOCK.dye}
+				<p class="farm-locked"><Lock size={16} aria-hidden="true" /> Tiệm nhuộm mở từ cấp {UNLOCK.dye}</p>
+			{:else}
+				<ul class="style-shelf">
+					{#each shelf as item (item.id)}
+						<li>
+							<button
+								type="button"
+								aria-pressed={shown[part] === item.id}
+								onclick={() => (trial = worn[part] === item.id ? null : { part, item })}
+							>
+								{#if 'color' in item}<i style:background={String(item.color)}></i>
+								{:else}<svg viewBox={part === 'hat' ? '0 0 64 48' : '0 0 64 32'} aria-hidden="true">
+										<use href={`${WEAR_FILE}#${item.id}`} />
+									</svg>{/if}
+								<span>{item.name}</span>
+								{#if worn[part] === item.id}<small>Đang dùng</small>
+								{:else}<small><Bones n={stylePrice(farm.level, item)} /></small>{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if trial}
+				{@const price = stylePrice(farm.level, trial.item)}
+				{#if worn[trial.part]}
+					<p class="farm-warning">
+						{trial.part === 'dye' ? 'Nhuộm màu này' : 'Lấy món này'} là mất luôn {wornName(trial.part)} đang dùng,
+						muốn dùng lại phải mua lại.
+					</p>
+				{/if}
+				{#if isShort(price)}<p class="farm-hint">Giá <Bones n={price} full /></p>{/if}
+			{/if}
+			<div class="farm-confirm">
+				{#if worn[part]}
+					<Button variant="outline" disabled={store.busy} onclick={() => (leaving = true)}>
+						{part === 'dye' ? 'Tẩy màu' : 'Cởi ra'}
+					</Button>
+				{/if}
+				{#if trial}
+					{@const price = stylePrice(farm.level, trial.item)}
+					<Button disabled={store.busy || price > farm.bones} onclick={pay}>
+						{price > farm.bones ? 'Chưa đủ xương' : `Lấy ${trial.item.name}`}
+						<Bones n={price} />
+					</Button>
+				{/if}
 			</div>
-			<p class="farm-hint">
-				Đủ <Bones n={TEMPLE_GOALS[goal]} /> thì cả nhóm được dùng cảnh {WALLS[goal].name}.
-			</p>
-		{:else}<p class="farm-hint">Đình đã xây xong hết. Góp thêm để lấy phúc.</p>{/if}
-		<div class="farm-confirm farm-start">
-			{#each gifts as gift (gift)}
-				<Button
-					variant="outline"
-					disabled={store.busy || gift > farm.bones}
-					onclick={async () => {
-						if (
-							await attempt(store.post('temple', { bones: gift }), 'Đã góp. Cụ từ gật đầu, đàn chó gật theo.')
-						)
-							void loadGroup();
-					}}
-				>
-					Góp <Bones n={gift} />
-				</Button>
-			{/each}
-		</div>
-		{#if gifts.some(isShort)}
-			<p class="farm-hint">
-				Các mức góp:
-				{#each gifts as gift, index (gift)}{index ? ', ' : ''}<Bones n={gift} full />{/each}
-			</p>
 		{/if}
-	{:else if groupError}
-		<div class="farm-empty">
-			<p>{groupError}</p>
-			<Button variant="outline" onclick={loadGroup}>Thử lại</Button>
-		</div>
-	{:else}<p class="farm-empty" role="status">Đang hỏi cụ từ…</p>{/if}
-</section>
-
-<section class="farm-block" aria-labelledby="style-stars">
-	<h3 id="style-stars"><Star size={16} aria-hidden="true" /> Sao</h3>
-	{#if farm.level < UNLOCK.trophy}
-		<p class="farm-locked"><Lock size={16} aria-hidden="true" /> Gắn Sao mở từ cấp {UNLOCK.trophy}</p>
-	{:else}
-		<p>Bạn có {farm.trophies} Sao. Sao không làm gì cả, chỉ để hàng xóm nhìn.</p>
-		<Button
-			disabled={store.busy || star > farm.bones}
-			onclick={() => attempt(store.post('trophy', { price: star }), 'Thêm một Sao lên cổng!')}
-		>
-			<Star /> Gắn 1 Sao <Bones n={star} />
-		</Button>
-		<p class="farm-hint">Giá <Bones n={star} full /></p>
-	{/if}
-</section>
+	</div>
+</div>
 
 <Modal
 	bind:open={leaving}

@@ -51,11 +51,14 @@ const panel = (page: Page) => page.getByRole('region', { name: 'Khu trại', exa
 const room = (page: Page) => page.locator('#farm-room');
 const notice = (page: Page) => page.locator('.farm-notice');
 const wallet = (page: Page) => page.locator('.farm-wallet');
-const hasBones = (page: Page, bones: number) =>
-	expect(wallet(page)).toHaveAttribute(
+async function hasBones(page: Page, bones: number) {
+	// Scenes and books cover the wallet of the island.
+	if (!(await wallet(page).count())) await home(page);
+	await expect(wallet(page)).toHaveAttribute(
 		'aria-label',
 		new RegExp(`^Bạn có ${bones.toLocaleString('vi-VN').replaceAll('.', '\\.')} xương`)
 	);
+}
 /** A phone's sidebar swipe swallows mouse clicks, so fingers tap. */
 const press = (page: Page, target: Locator) =>
 	page.viewportSize()!.width < 1000 ? target.tap() : target.click();
@@ -67,11 +70,18 @@ async function open(page: Page, motion: 'reduce' | 'no-preference' = 'reduce') {
 	await server.install(page);
 	await expect(panel(page).locator('h2').first()).toBeVisible({ timeout: 25_000 });
 }
+/** Back on the island, whatever room is open. */
+async function home(page: Page) {
+	if (await room(page).count()) await press(page, button(room(page), /^Đóng /));
+	await expect(room(page)).toHaveCount(0);
+}
+const door = (page: Page, tab: string) =>
+	panel(page)
+		.locator('[data-open]:visible', { hasText: new RegExp(`^\\s*${tab}`) })
+		.first();
 async function enter(page: Page, tab: string) {
-	await press(
-		page,
-		page.getByRole('group', { name: 'Việc ở trại' }).getByRole('button', { name: new RegExp(`^${tab}`) })
-	);
+	await home(page);
+	await press(page, door(page, tab));
 	await expect(room(page)).toBeVisible();
 }
 /** A farm far enough for every room, with spare cards to play with. */
@@ -191,7 +201,7 @@ test('what happened while away is told, marked unread in the diary and can be av
 	await expect(button(report, 'Trả thù')).toBeVisible();
 	await expect(panel(page).locator('.farm-effects')).toContainText('Được bảo vệ');
 
-	const diary = page.getByRole('group', { name: 'Việc ở trại' }).getByRole('button', { name: /^Nhật ký/ });
+	const diary = door(page, 'Nhật ký');
 	await expect(diary).toHaveAccessibleName(/có tin mới/);
 	await expect(diary.locator('.farm-dot')).toBeVisible();
 	await enter(page, 'Nhật ký');
@@ -204,6 +214,7 @@ test('what happened while away is told, marked unread in the diary and can be av
 	await press(page, button(room(page), /^Loa phường/));
 	await expect(room(page).locator('.diary-day li').first()).toContainText('Bình');
 	await press(page, button(room(page), /^Trại của tôi/));
+	await home(page);
 	await expect(diary).not.toHaveAccessibleName(/có tin mới/);
 
 	await enter(page, 'Hàng xóm');
@@ -234,7 +245,7 @@ test('a box, an item, the shop and a dish', async ({ page }) => {
 	await enter(page, 'Kho đồ');
 	const before = server.farm().items.banana!;
 	await press(page, room(page).locator('.item-card', { hasText: ITEMS.banana.name }));
-	await press(page, button(page.getByRole('dialog'), 'Dùng 1 cái'));
+	await press(page, button(room(page), 'Dùng 1 cái'));
 	await expect.poll(() => server.farm().traps).toEqual(['banana']);
 	expect(server.farm().items.banana ?? 0).toBe(before - 1);
 
@@ -242,6 +253,7 @@ test('a box, an item, the shop and a dish', async ({ page }) => {
 	await press(page, button(room(page), `Dọn ${nameOf(FOOD)}`));
 	await expect(notice(page)).toContainText('Cả đàn chén sạch');
 	expect(server.count(FOOD)).toBe(3);
+	await home(page);
 	await expect(panel(page).locator('.farm-effects')).toContainText('Kiếm thêm 10%');
 });
 
@@ -409,6 +421,7 @@ test('the market: an offer that is accepted, and one that comes in', async ({ pa
 	await press(page, button(idea, /^Mời đổi/));
 	await expect(room(page).locator('.play-done')).toContainText('Đã gửi lời mời cho Bình');
 	const offer = server.sent.at(-1)!.result as { offer: { id: string; give: CardKey } };
+	await press(page, button(room(page), /^Lời mời/));
 	await expect(room(page).locator('.offers li', { hasText: 'Mời Bình' })).toBeVisible();
 	await server.act(BINH, 'accept', { id: offer.offer.id });
 	await press(page, button(room(page), 'Tải lại chợ'));
@@ -464,14 +477,20 @@ test('without the farm API the rest of the page still works, and the farm can be
 const unreachable = (page: Page) =>
 	panel(page)
 		.page()
-		.evaluate(() => {
+		.evaluate(async () => {
+			// A room that is still sliding in is not where it will be.
+			await Promise.all(
+				[...document.querySelectorAll('#farm-room')].flatMap((room) =>
+					room.getAnimations().map((animation) => animation.finished)
+				)
+			);
 			const found: string[] = [];
 			const controls = document.querySelectorAll<HTMLElement>(
 				'.farm-panel button:enabled, .farm-panel select, .farm-panel summary, .farm-panel input'
 			);
 			for (const control of controls) {
 				// The dogs in the picture overlap one another; each is also a card in the list.
-				if (control.closest('.farm-scene') || !control.checkVisibility()) continue;
+				if (control.closest('.farm-scene, [aria-hidden="true"]') || !control.checkVisibility()) continue;
 				control.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
 				const box = control.getBoundingClientRect();
 				const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
@@ -482,7 +501,13 @@ const unreachable = (page: Page) =>
 		});
 const sideways = (page: Page) =>
 	page.evaluate(() =>
-		[document.documentElement, document.querySelector('.farm-panel')!, document.querySelector('#farm-room')!]
+		[
+			document.documentElement,
+			// The island itself may be wider than a phone: it is there to be dragged.
+			...document.querySelectorAll(
+				'#farm-room, .room-body, .slip-paper, .focus-card, .farm-daily, .farm-round'
+			)
+		]
 			.filter((element) => element.scrollWidth > element.clientWidth + 1)
 			.map((element) => `${element.id || element.className}: ${element.scrollWidth}`)
 	);
@@ -518,13 +543,20 @@ for (const [width, height, motion] of [
 				['Hàng xóm', '.street'],
 				['Trao đổi', '.wish-row, .market .play-buttons'],
 				['Làm đẹp', 'button'],
-				['Nhật ký', '.diary-day']
+				['Nhật ký', '.diary-day'],
+				['Điểm danh', '.checkin-calendar'],
+				['Quay thẻ', '.rate-matrix'],
+				['Bộ sưu tập', '.collection-grid'],
+				['Thành tựu', '.trophy-grid'],
+				['67 cấp', '.farm-road']
 			]) {
 				await enter(page, tab);
 				await expect(room(page).locator(ready).first()).toBeVisible();
 				expect(await sideways(page), tab).toEqual([]);
 				expect(await unreachable(page), tab).toEqual([]);
 			}
+			// Only the island in full view moves; behind a room it stands still.
+			await home(page);
 			const moving = page.locator('.farm-stage .farm-scene');
 			await moving.scrollIntoViewIfNeeded();
 			if (motion === 'reduce')
@@ -875,7 +907,7 @@ test.describe('main page fixes', () => {
 
 		await enter(page, 'Kho đồ');
 		await press(page, room(page).locator('.item-card', { hasText: ITEMS.fence.name }));
-		const sheet = page.getByRole('dialog');
+		const sheet = room(page).locator('.bag-foot');
 		await expect(sheet).toContainText('Đang có tác dụng, còn 5 giờ');
 		await expect(button(sheet, 'Dùng 1 cái')).toBeDisabled();
 	});
@@ -884,6 +916,7 @@ test.describe('main page fixes', () => {
 		standard({ level: 40, bones: 2_345_678 });
 		await open(page);
 		const price = LEVELS[40].price;
+		await enter(page, '67 cấp');
 		const card = panel(page).locator('.upgrade-action');
 		await expect(card).toContainText(`Giá ${price.toLocaleString('vi-VN')} xương`);
 		const missing = card.locator('button.bones');
@@ -920,7 +953,8 @@ test.describe('main page fixes', () => {
 		// Every badge was announced once, but two copies of a card reach only the first level of one.
 		server.settle(AN, { [C[0]]: 2 }, { dogs: [C[0]] });
 		await open(page);
-		const banner = panel(page).locator('.farm-banner', { hasText: 'Có thưởng thành tựu' });
+		await enter(page, 'Thành tựu');
+		const banner = room(page).locator('.farm-banner', { hasText: 'Có thưởng thành tựu' });
 		await expect(banner).toContainText('hôm nay nhận được 1 cấp');
 		await press(page, button(banner, 'Nhận thưởng'));
 		await expect(banner).toHaveCount(0);
@@ -940,5 +974,106 @@ test.describe('main page fixes', () => {
 		await expect(
 			page.getByRole('region', { name: /Trong lúc bạn đi vắng|Ở trại vừa có chuyện/ })
 		).toContainText(`Mất ${nameOf(U[0])}`);
+	});
+});
+
+test.describe('the island', () => {
+	test('every button opens its own room, Escape closes it and hands the focus back', async ({ page }) => {
+		standard();
+		await open(page);
+		const doors = panel(page).locator('[data-open]:visible');
+		const ids = await doors.evaluateAll((buttons) =>
+			buttons.map((button) => (button as HTMLElement).dataset.open!)
+		);
+		expect(ids.toSorted()).toEqual(
+			[
+				'album',
+				'bag',
+				'checkin',
+				'diary',
+				'dogs',
+				'forge',
+				'kitchen',
+				'market',
+				'road',
+				'roll',
+				'shop',
+				'style'
+			]
+				.concat('trophies', 'village')
+				.toSorted()
+		);
+		for (const id of ids) {
+			const opener = panel(page).locator(`[data-open="${id}"]:visible`);
+			await opener.click();
+			await expect(room(page)).toHaveAttribute('data-room', id);
+			await expect(room(page)).toBeFocused();
+			await page.keyboard.press('Escape');
+			await expect(room(page)).toHaveCount(0);
+			await expect(opener).toBeFocused();
+		}
+		// What the farm covers cannot be reached by keyboard either.
+		await expect(page.locator('#main-sidebar')).toBeHidden();
+		await expect(page.locator('.topbar')).toBeHidden();
+	});
+
+	test('a dog is looked at up close, turned to the next one and managed', async ({ page }) => {
+		standard({ dogs: C.slice(0, 2), autoFill: false });
+		await open(page);
+		await button(panel(page), new RegExp(`^${nameOf(C[0])}`)).click();
+		const card = page.getByRole('region', { name: 'Chó đang xem' });
+		await expect(card).toContainText(nameOf(C[0]));
+		await button(page, 'Con sau').click();
+		await expect(card).toContainText(nameOf(C[1]));
+		await button(page, 'Con sau').click();
+		await expect(card).toContainText(nameOf(C[0]));
+		await button(card, 'Quản lý').click();
+		await expect(page.getByRole('dialog')).toContainText('Đang làm gì');
+		await page.keyboard.press('Escape');
+		await expect(room(page)).toHaveAttribute('data-room', 'dogs');
+		await page.keyboard.press('Escape');
+		await expect(room(page)).toHaveCount(0);
+	});
+
+	test('the buttons can be put away, and the way out leads to the overview', async ({ page }) => {
+		standard();
+		await open(page);
+		await button(page, 'Ẩn các nút').click();
+		await expect(panel(page).locator('[data-open]')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(door(page, 'Kho đồ')).toBeVisible();
+		await page.locator('.farm-daily a').click();
+		await expect(page).toHaveURL(/\/overview$/);
+		await expect(page.locator('#main-sidebar')).toBeVisible();
+	});
+
+	test('checking in, rolling and the album live in the farm', async ({ page }) => {
+		standard();
+		await open(page);
+		await enter(page, 'Điểm danh');
+		await button(room(page), /^Điểm danh, nhận/).click();
+		await expect(button(room(page), 'Hôm nay đã điểm danh')).toBeVisible();
+		await enter(page, 'Quay thẻ');
+		await button(room(page), 'Quay 1 thẻ').click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await enter(page, 'Bộ sưu tập');
+		await button(room(page), /^Uncommon/).click();
+		await expect(room(page).locator('.collection-grid li').first()).toBeVisible();
+	});
+
+	test.describe('on a phone', () => {
+		test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+		test('the button at the very edge is not taken for a swipe', async ({ page }) => {
+			standard();
+			await open(page);
+			await page.touchscreen.tap(24, 795);
+			await expect(room(page)).toHaveAttribute('data-room', 'dogs');
+			// A tap on the wallet of a scene, then back out again.
+			await enter(page, 'Lò');
+			await expect(room(page)).toHaveAttribute('data-kind', 'scene');
+			await home(page);
+			await expect(door(page, 'Làm đẹp')).toBeVisible();
+		});
 	});
 });

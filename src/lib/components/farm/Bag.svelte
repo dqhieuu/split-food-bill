@@ -204,6 +204,7 @@
 								type="button"
 								class="item-card"
 								data-tier={tier}
+								aria-pressed={merging ? undefined : chosen === item}
 								disabled={!!full}
 								onclick={() => (merging ? put(item) : (chosen = item))}
 							>
@@ -249,46 +250,44 @@
 	</div>
 </Modal>
 
-<Modal
-	bind:open={() => chosen !== null, (next) => next || ((chosen = null), (collar = false))}
-	title={chosen ? ITEMS[chosen].name : ''}
-	description={chosen ? ITEMS[chosen].text : ''}
-	compact={!collar}
-	wide={collar}
->
-	{#if chosen}
-		{@const item = chosen}
+{#if chosen && have(chosen) && !merging}
+	{@const item = chosen}
+	<section class="bag-foot" aria-label={ITEMS[item].name}>
+		<ItemArt id={item} size={64} />
+		<div role="status">
+			<strong>{ITEMS[item].name}</strong> <small>Có {have(item)} cái</small>
+			<p>{ITEMS[item].text}</p>
+			{#if ELSEWHERE[item]}<p class="farm-hint">{ELSEWHERE[item]}</p>
+			{:else if blocked(item)}<p class="farm-warning">{blocked(item)}</p>{/if}
+		</div>
+		{#if !ELSEWHERE[item]}
+			<Button
+				disabled={store.busy || !!blocked(item)}
+				onclick={() => (item === 'gps' ? (collar = true) : use(item))}
+			>
+				{store.doing === 'use' ? 'Đang dùng…' : item === 'gps' ? 'Chọn chó' : 'Dùng 1 cái'}
+			</Button>
+		{/if}
+	</section>
+{/if}
+
+<Modal bind:open={collar} title="Đeo cho con nào?" description={ITEMS.gps.text} wide>
+	{#if collar}
 		<div class="farm-sheet item-sheet">
-			{#if collar}
-				<p>Đeo cho con nào?</p>
-				<ul class="kennel-grid">
-					{#each heldKeys(collection, farm, 'dog') as key (key)}
-						<li>
-							<DogCard
-								cardKey={key}
-								name={farm.names[key]}
-								plus={farm.plus[key]}
-								tag={farm.gps === key ? 'Đang đeo' : farm.dogs.includes(key) ? 'Ngoài trại' : ''}
-								disabled={store.busy}
-								onclick={() => use(item, key)}
-							/>
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<ItemArt id={item} size={96} />
-				<p>Bạn có {have(item)} cái.</p>
-				{#if ELSEWHERE[item]}<p class="farm-hint">{ELSEWHERE[item]}</p>
-				{:else}
-					{#if blocked(item)}<p class="farm-warning">{blocked(item)}</p>{/if}
-					<Button
-						disabled={store.busy || !have(item) || !!blocked(item)}
-						onclick={() => (item === 'gps' ? (collar = true) : use(item))}
-					>
-						{store.doing === 'use' ? 'Đang dùng…' : item === 'gps' ? 'Chọn chó để đeo' : 'Dùng 1 cái'}
-					</Button>
-				{/if}
-			{/if}
+			<ul class="kennel-grid">
+				{#each heldKeys(collection, farm, 'dog') as key (key)}
+					<li>
+						<DogCard
+							cardKey={key}
+							name={farm.names[key]}
+							plus={farm.plus[key]}
+							tag={farm.gps === key ? 'Đang đeo' : farm.dogs.includes(key) ? 'Ngoài trại' : ''}
+							disabled={store.busy}
+							onclick={() => use('gps', key)}
+						/>
+					</li>
+				{/each}
+			</ul>
 		</div>
 	{/if}
 </Modal>

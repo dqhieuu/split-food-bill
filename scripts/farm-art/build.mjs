@@ -13,7 +13,9 @@ import {
 } from '../../src/lib/domain/farm/style.ts';
 import { MAX_LEVEL } from '../../src/lib/domain/farm/config.ts';
 import { LIT, propsAt } from '../../src/lib/components/farm/art.ts';
+import { ISLAND } from '../../src/lib/components/farm/island.ts';
 import { INK } from '../badge-art/pen.mjs';
+import { island } from './island.mjs';
 import { ITEMS } from './items.mjs';
 import { WALLS, WALL_LIGHTS } from './walls.mjs';
 import { COLLARS, HATS } from './wear.mjs';
@@ -29,8 +31,10 @@ const tidy = (svg) =>
 		)
 		.replace(/ stroke="none"\/>/g, ' stroke="none"/>');
 const group = (id, body) => `<g id="${id}" ${line}>${body}</g>`;
-async function save(name, parts) {
-	const svg = tidy(`<svg xmlns="http://www.w3.org/2000/svg"><defs>${parts.join('\n')}</defs></svg>\n`);
+async function save(name, parts, picture) {
+	const svg = tidy(
+		picture ?? `<svg xmlns="http://www.w3.org/2000/svg"><defs>${parts.join('\n')}</defs></svg>\n`
+	);
 	await writeFile(fileURLToPath(new URL(`${name}.svg`, folder)), svg);
 	console.log(name, (svg.length / 1024).toFixed(1), 'KB');
 	return svg.length;
@@ -75,6 +79,18 @@ for (let era = 1; era <= 8; era++) {
 		group('night', art.NIGHT),
 		...Object.entries(art.LIGHTS).map(([level, body]) => group(`n${level}`, body))
 	]);
+}
+for (let era = 1; era <= 8; era++) {
+	const { ground, parts } = island(era);
+	total += await save(
+		`ground-${era}`,
+		[],
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ISLAND.width} ${ISLAND.height}">${group('ground', ground)}</svg>\n`
+	);
+	total += await save(
+		`island-${era}`,
+		parts.map(([id, body]) => group(id, body))
+	);
 }
 total += await save('items', symbols(roomy(ITEMS), 64, 64));
 total += await save('wear', [...symbols(HATS, 64, 48), ...symbols(COLLARS, 64, 32)]);

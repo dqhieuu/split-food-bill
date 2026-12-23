@@ -10,6 +10,8 @@ export function sidebarSwipe(node: HTMLElement, open: () => void) {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
 		if (target.closest('input, select, textarea, [contenteditable], [role="slider"]')) return;
+		// The farm covers the sidebar and has buttons of its own along the edge.
+		if (target.closest('.farm-world')) return;
 		if (document.querySelector('[role="dialog"], [role="menu"]')) return;
 		for (let element: Element | null = target; element && element !== node; element = element.parentElement) {
 			if (

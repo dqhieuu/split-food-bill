@@ -1,22 +1,35 @@
 <script lang="ts">
 	import '$lib/styles/views/farm.css';
-	import { onDestroy, untrack } from 'svelte';
+	import '$lib/styles/views/farm-world.css';
+	import '$lib/styles/views/farm-rooms.css';
+	import { onDestroy, tick, untrack, type Component } from 'svelte';
 	import { Tween, prefersReducedMotion } from 'svelte/motion';
 	import {
 		ArrowLeftRight,
 		Backpack,
+		Bone,
+		CalendarCheck,
+		Dices,
+		Eye,
+		EyeOff,
 		Flame,
+		Library,
 		Lock,
+		MailOpen,
+		Map as MapIcon,
 		PawPrint,
 		Pause,
 		Play,
 		RefreshCw,
 		ScrollText,
+		Shield,
 		Shirt,
 		Soup,
+		Sparkles,
 		Store,
 		Trophy,
-		Users
+		Users,
+		X
 	} from '@lucide/svelte';
 	import type { FarmStore } from '$lib/client/farm-store.svelte';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
@@ -24,34 +37,29 @@
 	import { memberBadges } from '$lib/domain/achievements';
 	import { cardStats } from '$lib/domain/card-stats';
 	import { boxesReady } from '$lib/domain/farm/boxes';
-	import { held, heldKeys, parseKey } from '$lib/domain/farm/cards';
+	import { held, heldKeys, parseKey, shownCollection } from '$lib/domain/farm/cards';
 	import { BADGES_PER_DAY, BADGE_BONES, HOUR_MS, UNLOCK } from '$lib/domain/farm/config';
 	import { dogIncome, farmRate, ready, settle } from '$lib/domain/farm/income';
 	import { bestLayout, isValuable, suggestion } from '$lib/domain/farm/layout';
-	import { LEVELS, storageHours, walletCap } from '$lib/domain/farm/levels';
+	import { LEVELS, shortBones, slotsAt, storageHours, walletCap } from '$lib/domain/farm/levels';
 	import type { BoxKind, CardKey, FarmState, LogEntry, LogTab } from '$lib/domain/farm/types';
+	import { isColored } from '$lib/domain/gacha';
 	import { localDate } from '$lib/domain/ledger';
 	import type { AppState, Member } from '$lib/domain/types';
 	import AwayReport from './AwayReport.svelte';
-	import Bag from './Bag.svelte';
 	import Bones from './Bones.svelte';
-	import Diary from './Diary.svelte';
+	import CheckInPanel from '../gacha/CheckInPanel.svelte';
+	import CollectionPanel from '../gacha/CollectionPanel.svelte';
+	import RollPanel from '../gacha/RollPanel.svelte';
+	import DogFocus from './DogFocus.svelte';
 	import FarmScene from './FarmScene.svelte';
+	import Island from './Island.svelte';
+	import ItemArt from './ItemArt.svelte';
+	import LevelUp from './LevelUp.svelte';
 	import Kennel from './Kennel.svelte';
-	import Kitchen from './Kitchen.svelte';
-	import Shop from './Shop.svelte';
-	import Upgrade from './Upgrade.svelte';
-	import Wardrobe from './Wardrobe.svelte';
-	import {
-		BOX_NAMES,
-		dogName,
-		happened,
-		isShort,
-		knownCards,
-		percent,
-		timeLeft,
-		type Attempt
-	} from './words';
+	import Room from './Room.svelte';
+	import { ISLAND_GUARDS, LOOK, islandDogs, lookAt } from './island';
+	import { BOX_NAMES, dogName, happened, knownCards, percent, timeLeft, type Attempt } from './words';
 
 	let {
 		store,
@@ -70,26 +78,74 @@
 		groupId: string;
 	} = $props();
 
-	type TabId = 'dogs' | 'bag' | 'shop' | 'kitchen' | 'forge' | 'village' | 'market' | 'style' | 'diary';
-	const TABS: { id: TabId; name: string; icon: typeof PawPrint; from?: number }[] = [
-		{ id: 'dogs', name: 'Đàn chó', icon: PawPrint },
-		{ id: 'bag', name: 'Kho đồ', icon: Backpack },
-		{ id: 'kitchen', name: 'Bếp', icon: Soup },
-		{ id: 'forge', name: 'Lò', icon: Flame, from: UNLOCK.forge },
-		{ id: 'shop', name: 'Tiệm', icon: Store, from: UNLOCK.shop },
-		{ id: 'village', name: 'Hàng xóm', icon: Users, from: UNLOCK.raid },
-		{ id: 'market', name: 'Trao đổi', icon: ArrowLeftRight, from: UNLOCK.trade },
-		{ id: 'style', name: 'Làm đẹp', icon: Shirt },
-		{ id: 'diary', name: 'Nhật ký', icon: ScrollText }
-	];
-	/** Fetched when their tab is first opened. */
-	const ROOMS = {
+	type RoomId =
+		| 'dogs'
+		| 'bag'
+		| 'kitchen'
+		| 'shop'
+		| 'diary'
+		| 'forge'
+		| 'village'
+		| 'style'
+		| 'roll'
+		| 'market'
+		| 'checkin'
+		| 'album'
+		| 'trophies'
+		| 'road';
+	type RoomInfo = {
+		name: string;
+		icon: typeof PawPrint;
+		kind: 'sheet' | 'scene' | 'book';
+		/** The level that opens it. */
+		from?: number;
+	};
+	const ROOMS: Record<RoomId, RoomInfo> = {
+		dogs: { name: 'Đàn chó', icon: PawPrint, kind: 'sheet' },
+		bag: { name: 'Kho đồ', icon: Backpack, kind: 'sheet' },
+		kitchen: { name: 'Bếp', icon: Soup, kind: 'sheet' },
+		shop: { name: 'Tiệm tạp hóa', icon: Store, kind: 'sheet', from: UNLOCK.shop },
+		diary: { name: 'Nhật ký', icon: ScrollText, kind: 'sheet' },
+		forge: { name: 'Lò đập phôi', icon: Flame, kind: 'scene', from: UNLOCK.forge },
+		village: { name: 'Hàng xóm', icon: Users, kind: 'scene', from: UNLOCK.raid },
+		style: { name: 'Làm đẹp', icon: Shirt, kind: 'scene' },
+		roll: { name: 'Quay thẻ', icon: Dices, kind: 'scene' },
+		market: { name: 'Trao đổi thẻ', icon: ArrowLeftRight, kind: 'book', from: UNLOCK.trade },
+		checkin: { name: 'Điểm danh', icon: CalendarCheck, kind: 'book' },
+		album: { name: 'Bộ sưu tập', icon: Library, kind: 'book' },
+		trophies: { name: 'Thành tựu', icon: Trophy, kind: 'book' },
+		road: { name: 'Đường lên cấp 67', icon: MapIcon, kind: 'book' }
+	};
+	/** Round buttons, paper strips with a sticker, and what a member does every day. */
+	const ROUND = ['dogs', 'bag', 'kitchen', 'village', 'style'] as const;
+	const STRIPS = [
+		{ id: 'forge', art: 'core', note: 'Cộng cấp cho chó' },
+		{ id: 'shop', art: 'feed', note: 'Hàng mới mỗi ngày' },
+		{ id: 'market', art: 'flyer', note: 'Đổi với người trong nhóm' }
+	] as const;
+	const DAILY = ['checkin', 'roll', 'album', 'trophies', 'diary'] as const;
+	/** Shorter names where there is little room. */
+	const SHORT: Partial<Record<RoomId, string>> = {
+		forge: 'Lò',
+		shop: 'Tiệm',
+		market: 'Trao đổi',
+		village: 'Xóm'
+	};
+	/** Fetched when they are first opened. */
+	const LAZY = {
+		bag: () => import('./Bag.svelte'),
+		kitchen: () => import('./Kitchen.svelte'),
+		shop: () => import('./Shop.svelte'),
+		diary: () => import('./Diary.svelte'),
 		forge: () => import('./Forge.svelte'),
 		village: () => import('./Village.svelte'),
-		market: () => import('./Market.svelte')
+		style: () => import('./Wardrobe.svelte'),
+		market: () => import('./Market.svelte'),
+		trophies: () => import('./Trophies.svelte'),
+		road: () => import('./Road.svelte')
 	};
 
-	let tab = $state<TabId | null>(null);
+	let tab = $state<RoomId | null>(null);
 	let picked = $state.raw<CardKey | null>(null);
 	let sheet = $state.raw<CardKey | null>(null);
 	let fullWallet = $state(false);
@@ -97,12 +153,17 @@
 	let notice = $state.raw<{ text: string; bad: boolean } | null>(null);
 	let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 	let gain = $state.raw<{ bones: number } | null>(null);
-	let body = $state<HTMLElement>();
+	/** Every button is put away to look at the farm. */
+	let bare = $state(false);
+	/** The slip with what waits for an answer. */
+	let slip = $state(false);
+	let world = $state<HTMLElement>();
+	let screen = $state({ width: 0, height: 0 });
 	onDestroy(() => clearTimeout(noticeTimer));
 
 	const farm = $derived(store.farm);
 	const level = $derived(farm ? (LEVELS[farm.level - 1] ?? LEVELS[LEVELS.length - 1]) : LEVELS[0]);
-	const current = $derived(TABS.find(({ id }) => id === tab));
+	const current = $derived(tab ? ROOMS[tab] : null);
 	const names = $derived(new Map(members.map(({ id, name }) => [id, name])));
 	const nameOf = (uid: string) => (uid === actor ? 'bạn' : (names.get(uid) ?? 'Người đã rời nhóm'));
 
@@ -284,20 +345,109 @@
 		farm.revenge.key === entry.key &&
 		farm.revenge.until > store.clock;
 
-	function openTab(id: TabId) {
+	function openRoom(id: RoomId) {
 		tab = id;
-		requestAnimationFrame(() => {
-			body?.focus({ preventScroll: true });
-			body?.scrollIntoView({
-				block: 'nearest',
-				behavior: prefersReducedMotion.current ? 'instant' : 'smooth'
-			});
-		});
+		bare = false;
+		picked = null;
 	}
+	/** Back on the island, on the button the room was opened with. */
+	async function closeRoom() {
+		const id = tab;
+		tab = null;
+		sheet = null;
+		await tick();
+		const opener = world?.querySelector<HTMLElement>(`[data-open="${id}"]`);
+		(opener ?? world)?.focus({ preventScroll: true });
+	}
+	function onkeydown(event: KeyboardEvent) {
+		if (
+			event.key !== 'Escape' ||
+			event.defaultPrevented ||
+			document.querySelector('[role="dialog"][data-state="open"]')
+		)
+			return;
+		if (tab) void closeRoom();
+		else if (picked) picked = null;
+		else bare = false;
+	}
+
+	/* The dogs on the island, in the order the arrows of the close view go through them. */
+	const visible = $derived(farm ? [...farm.dogs, ...farm.guards] : []);
+	const focus = $derived(picked && visible.includes(picked) ? picked : null);
+	function turn(step: 1 | -1) {
+		if (focus) picked = visible[(visible.indexOf(focus) + step + visible.length) % visible.length];
+	}
+	const view = $derived.by(() => {
+		if (tab && tab in LOOK) return LOOK[tab as keyof typeof LOOK];
+		if (!farm || !focus || tab) return null;
+		const at = farm.dogs.indexOf(focus);
+		return lookAt(at >= 0 ? islandDogs(farm.dogs)[at] : ISLAND_GUARDS[farm.guards.indexOf(focus)]);
+	});
+	/** The middle of what a sheet leaves free: beside it, or above it on a phone. */
+	const narrow = $derived(screen.width < 768);
+	const aim = $derived(
+		tab
+			? narrow
+				? { x: 0.5, y: Math.max(0.12, 1 - (600 + 90) / Math.max(700, screen.height)) }
+				: { x: Math.max(0.2, (screen.width - 560) / 2 / Math.max(1, screen.width)), y: 0.55 }
+			: { x: 0.5, y: 0.5 }
+	);
+	const slots = $derived(farm ? slotsAt(farm.level) : 0);
+	const free = $derived(farm ? Math.max(0, slots - farm.dogs.length) : 0);
+	const capacity = $derived(farm ? (rate * storageHours(farm.level, farm.clockUntil > store.clock)) / 24 : 0);
+	const filled = $derived(capacity ? Math.min(1, waiting / capacity) : 0);
+	/** The dog that earns most lends its face to the member. */
+	const face = $derived.by(() => {
+		const best = [...scene].sort((a, b) => b.income - a.income)[0];
+		const printing = best && parseKey(best.key);
+		return printing ? `/gacha/${printing.card.id}${isColored(printing.finish) ? '-color' : ''}.webp` : null;
+	});
+	const waits = $derived(
+		Number(news.length > 0 || (longAway && (waiting > 0 || boxes > 0))) +
+			Number(ask.length > 0) +
+			Number(!!tip)
+	);
+	// News and a question open the slip by themselves; a tip only waits under its button.
+	let answered = 0;
+	$effect(() => {
+		const urgent = waits - Number(!!tip);
+		if (urgent > answered) slip = true;
+		answered = urgent;
+	});
+	const upgrade = () => {
+		const next = farm && LEVELS[farm.level];
+		if (next)
+			void attempt(
+				store.post('upgrade', { level: next.level }),
+				`Trại lên cấp ${next.level}, có thêm ${next.prop}!${next.unlock ? ` Mở khóa: ${next.unlock}.` : ''}`
+			);
+	};
+	/** Everything the rooms that are fetched late may ask for; each takes what it knows. */
+	const inside = $derived({
+		store,
+		farm,
+		gacha,
+		collection: gacha.state,
+		members,
+		actor,
+		attempt,
+		name: nameOf,
+		seen,
+		onSeen,
+		canRevenge,
+		onRevenge: () => openRoom('village'),
+		badges,
+		rewards,
+		claimsLeft,
+		walletFull,
+		onclaim: () => void claim(),
+		onupgrade: upgrade
+	});
+
 	const goDiary = () => {
 		store.clearNews();
 		away = false;
-		openTab('diary');
+		openRoom('diary');
 	};
 
 	/** The team fills itself on the server, so new cards ask for a visit. */
@@ -348,10 +498,28 @@
 </script>
 
 <svelte:document onvisibilitychange={wake} />
+<svelte:window {onkeydown} bind:innerWidth={screen.width} bind:innerHeight={screen.height} />
 
-<section class="panel farm-panel" aria-label="Khu trại">
-	{#if !store.ready}
-		<div class="farm-closed" class:known={store.known && !store.error}>
+{#snippet mark(id: RoomId)}
+	{#if locked(ROOMS[id].from)}<i class="farm-lock"><Lock size={12} aria-hidden="true" /></i>
+		<span class="sr-only">, mở từ cấp {ROOMS[id].from}</span>
+	{:else if id === 'bag' && boxes}<b class="farm-count" aria-hidden="true">{boxes}</b>
+		<span class="sr-only">, {boxes} thùng chờ mở</span>
+	{:else if id === 'diary' && unread}<i class="farm-dot"></i><span class="sr-only">, có tin mới</span>
+	{:else if id === 'village' && farm?.revenge}<i class="farm-dot"></i><span class="sr-only">
+			, có thù chưa trả
+		</span>
+	{:else if id === 'checkin' && gacha.due}<i class="farm-dot"></i><span class="sr-only">
+			, chưa điểm danh
+		</span>
+	{:else if id === 'trophies' && rewards > 0 && claimsLeft}<i class="farm-dot"></i><span class="sr-only">
+			, có thưởng chờ nhận
+		</span>{/if}
+{/snippet}
+
+{#if !store.ready}
+	<section class="panel farm-panel" class:farm-whole={store.known && !store.error} aria-label="Khu trại">
+		<div class="farm-closed">
 			{#if store.error}
 				<h2>Cổng trại đang kẹt</h2>
 				<p role="alert">{store.error} Điểm danh, quay thẻ và bộ sưu tập bên dưới vẫn dùng bình thường.</p>
@@ -360,9 +528,11 @@
 				<p role="status">Đang gọi đàn chó dậy…</p>
 			{/if}
 		</div>
-	{:else if !farm}
+	</section>
+{:else if !farm}
+	<section class="panel farm-panel" aria-label="Khu trại">
 		<div class="farm-first">
-			<div class="farm-stage">
+			<div class="farm-hut">
 				<FarmScene
 					level={1}
 					era={null}
@@ -396,254 +566,366 @@
 				</Button>
 			</div>
 		</div>
-	{:else}
-		<div class="farm-layout">
-			<header class="farm-head">
+	</section>
+{:else}
+	<section
+		class="farm-panel farm-world"
+		class:night={farm.wall === 'dem-hoa-dang'}
+		aria-label="Khu trại"
+		tabindex="-1"
+		bind:this={world}
+	>
+		<Island
+			level={farm.level}
+			era={farm.era}
+			wall={farm.wall}
+			dogs={scene}
+			guards={farm.guards}
+			{boxes}
+			ready={waiting >= 1}
+			glitter={farm.glitterUntil > store.clock}
+			{calm}
+			{view}
+			{aim}
+			dim={!!focus || current?.kind === 'book'}
+			onpick={(key) => {
+				if (tab) sheet = key;
+				else picked = key;
+			}}
+			onboxes={() => openRoom('bag')}
+			oncollect={collect}
+		/>
+
+		{#if !bare && (!current || current.kind === 'sheet')}
+			<header class="farm-plate" class:beside={!!tab}>
+				<span class="plate-face" aria-hidden="true">
+					{#if face}<img src={face} alt="" width="360" height="480" />{:else}<PawPrint size={36} />{/if}
+				</span>
 				<div class="farm-title">
-					<h2>{level.eraName}</h2>
-					<span class="gacha-pill active">Cấp {farm.level}</span>
-					{#if farm.trophies}<span class="gacha-pill">{farm.trophies} Sao</span>{/if}
+					<div>
+						<h2>Trại của {names.get(actor) ?? 'bạn'}</h2>
+						<span class="plate-level">Cấp {farm.level}</span>
+					</div>
+					<div class="plate-road" aria-hidden="true"><i style:--done={farm.level / 67}></i></div>
+					<div>
+						<span class="plate-era">
+							{level.eraName}{#if farm.trophies}, {farm.trophies} Sao{/if}
+						</span>
+						<button
+							type="button"
+							class="farm-wallet"
+							aria-label={`Bạn có ${farm.bones.toLocaleString('vi-VN')} xương. Bấm để xem số ${fullWallet ? 'gọn' : 'đầy đủ'}`}
+							onclick={() => (fullWallet = !fullWallet)}
+						>
+							<Bones n={Math.round(wallet.current)} full={fullWallet} />
+							{#if gain}{#key gain}<span class="farm-pop" aria-hidden="true">
+										<Bones n={gain.bones} signed />
+									</span>{/key}{/if}
+						</button>
+					</div>
 				</div>
-				<button
-					type="button"
-					class="farm-wallet"
-					aria-label={`Bạn có ${farm.bones.toLocaleString('vi-VN')} xương. Bấm để xem số ${fullWallet ? 'gọn' : 'đầy đủ'}`}
-					onclick={() => (fullWallet = !fullWallet)}
-				>
-					<Bones n={Math.round(wallet.current)} full={fullWallet} />
-					{#if gain}{#key gain}<span class="farm-pop" aria-hidden="true">
-								<Bones n={gain.bones} signed />
-							</span>{/key}{/if}
-				</button>
-				<div class="farm-collect">
-					<Button disabled={store.busy || waiting < 1} onclick={collect}>
-						Thu <Bones n={waiting} />
-					</Button>
-					{#if waiting > space}
-						<small class="farm-warning">
-							{#if space}Ví chỉ còn chỗ cho <Bones n={space} />, thu bây giờ là rơi mất
-								<Bones n={waiting - space} />. Tiêu bớt rồi hãy thu.
-							{:else}Ví đầy rồi, thu bây giờ là rơi hết. Tiêu bớt rồi hãy thu.{/if}
-						</small>
-					{/if}
-					{#if isShort(waiting)}<small>Trong kho có <Bones n={waiting} full /></small>{/if}
-					<small>
-						{#if hoursLeft === null}Chưa có con nào ra trại
-						{:else if hoursLeft === 0}<b>Kho đầy rồi, thu đi thôi</b>
-						{:else}<Bones n={rate} />/ngày, đầy sau {timeLeft(hoursLeft)}{/if}
-					</small>
-				</div>
+				{#if !tab}
+					<a class="plate-leave" href="/overview" aria-label="Rời trại"><X size={26} aria-hidden="true" /></a>
+				{/if}
 			</header>
+		{/if}
 
-			<div class="farm-stage">
-				<FarmScene
-					level={farm.level}
-					era={farm.era}
-					wall={farm.wall}
-					dogs={scene}
-					guards={farm.guards}
-					{boxes}
-					glitter={farm.glitterUntil > store.clock}
-					onpick={(key) => (picked = key)}
-					{calm}
-				/>
-				<button
-					type="button"
-					class="farm-calm"
-					aria-pressed={calm}
-					aria-label="Cho đàn chó đứng yên"
-					title={calm ? 'Cho đàn chó chạy tiếp' : 'Cho đàn chó đứng yên'}
-					onclick={() => {
-						calm = !calm;
-						remember(CALM, calm ? '1' : '0');
-					}}
-				>
-					{#if calm}<Play size={16} aria-hidden="true" />{:else}<Pause size={16} aria-hidden="true" />{/if}
-				</button>
-			</div>
-
-			<div class="farm-body">
-				{#if picked}
-					{@const key = picked}
-					<div class="farm-banner" role="status">
-						<p>
-							<strong>{dogName(farm, key)}</strong>
-							{#if farm.guards.includes(key)}đang canh cổng, mặt rất nghiêm.
-							{:else if farm.dogs.includes(key)}kiếm <Bones n={dogIncome(farm, key)} />/ngày.
-							{:else}không còn ở ngoài trại.{/if}
-						</p>
-						<div>
-							<Button variant="ghost" onclick={() => (picked = null)}>Thôi</Button>
-							<Button
-								variant="outline"
-								onclick={() => {
-									sheet = key;
-									tab = 'dogs';
-									picked = null;
-								}}
-							>
-								Quản lý
-							</Button>
-						</div>
-					</div>
-				{/if}
-				{#if news.length || (longAway && (waiting > 0 || boxes > 0))}
-					<AwayReport
-						entries={news}
-						{away}
-						{waiting}
-						{boxes}
-						name={nameOf}
-						{canRevenge}
-						onRevenge={() => openTab('village')}
-						onDiary={goDiary}
-						onClose={() => {
-							store.clearNews();
-							away = false;
-						}}
-					/>
-				{/if}
-				{#if ask.length}
-					{@const key = ask[0]}
-					<div class="farm-banner warm">
-						<p>
-							<strong>Thả {dogName(farm, key)} ra trại chứ?</strong>
-							Nó kiếm <Bones n={dogIncome(farm, key)} />/ngày, nhưng bị trộm là mất thật.
-							{#if ask.length > 1}Còn {ask.length - 1} con quý nữa đang chờ hỏi.{/if}
-						</p>
-						<div>
-							<Button variant="outline" disabled={store.busy} onclick={() => answer(key, false)}>
-								Giữ trong nhà
-							</Button>
-							<Button disabled={store.busy} onclick={() => answer(key, true)}>Thả ra</Button>
-						</div>
-					</div>
-				{/if}
-				{#if tip}
-					<div class="farm-banner">
-						<p>
-							{#if tip.out}Đổi {dogName(farm, tip.out)} lấy {dogName(farm, tip.in)}:
-							{:else}Trại còn chỗ, thả {dogName(farm, tip.in)} ra:{/if}
-							<Bones n={tip.gain} signed />/ngày
-						</p>
-						<div>
-							<Button
-								variant="outline"
-								disabled={store.busy}
-								onclick={() => {
-									// Its sheet asks first, because this dog is worth stealing.
-									if (isValuable(farm, tip.in) && !farm.allowed.includes(tip.in)) {
-										sheet = tip.in;
-										tab = 'dogs';
-									} else takeTip();
-								}}
-							>
-								{tip.out ? 'Đổi' : 'Thả ra'}
-							</Button>
-						</div>
-					</div>
-				{/if}
-
-				{#if effects.length || farm.traps.length || farm.drunkGate}
-					<ul class="farm-effects" aria-label="Đang có tác dụng">
-						{#each effects as { id, text, until } (id)}
-							<li>{text} <small>còn {timeLeft(until - store.clock)}</small></li>
-						{/each}
-						{#if farm.traps.length}<li>{farm.traps.length} bẫy ở cổng</li>{/if}
-						{#if farm.drunkGate}<li>Mâm cầy tơ chờ khách</li>{/if}
-					</ul>
-				{/if}
-
-				<Upgrade {store} {farm} {attempt} />
-
-				{#if rewards > 0}
-					<div class="farm-banner">
-						<p>
-							<Trophy size={16} aria-hidden="true" />
-							{claimsLeft && walletFull
-								? 'Có thưởng thành tựu chờ nhận, nhưng ví đầy rồi. Tiêu bớt xương đã nhé.'
-								: claimsLeft
-									? `Có thưởng thành tựu chờ nhận, hôm nay nhận được ${Math.min(rewards, claimsLeft)} cấp.`
-									: `Hôm nay nhận đủ ${BADGES_PER_DAY} cấp thành tựu rồi, mai nhận tiếp.`}
-						</p>
-						{#if claimsLeft && !walletFull}
-							<div>
-								<Button variant="outline" disabled={store.busy} onclick={claim}>
-									{store.doing === 'claim' ? 'Đang đếm…' : 'Nhận thưởng'}
-								</Button>
-							</div>
-						{/if}
-					</div>
-				{/if}
-			</div>
-			<div class="farm-tabs" role="group" aria-label="Việc ở trại">
-				{#each TABS as { id, name, icon: Icon, from } (id)}
+		{#if !tab}
+			<div class="hud-tools">
+				{#if !bare}
 					<button
 						type="button"
-						aria-expanded={tab === id}
-						aria-controls="farm-room"
-						class:locked={locked(from)}
-						onclick={() => (tab = tab === id ? null : id)}
+						class="hud-round"
+						aria-pressed={!!focus}
+						aria-label="Xem gần đàn chó"
+						title={focus ? 'Về toàn cảnh' : 'Xem gần đàn chó'}
+						disabled={!visible.length}
+						onclick={() => (picked = focus ? null : visible[0])}
 					>
-						<span class="farm-tab-icon">
-							<Icon size={22} aria-hidden="true" />
-							{#if locked(from)}<i class="farm-lock"><Lock size={12} aria-hidden="true" /></i>
-							{:else if id === 'bag' && boxes}<b aria-hidden="true">{boxes}</b>
-							{:else if (id === 'diary' && unread) || (id === 'village' && farm.revenge)}<i class="farm-dot"
-								></i>{/if}
-						</span>
-						{name}
-						{#if locked(from)}<span class="sr-only">, mở từ cấp {from}</span>
-						{:else if id === 'bag' && boxes}<span class="sr-only">, {boxes} thùng chờ mở</span>
-						{:else if id === 'diary' && unread}<span class="sr-only">, có tin mới</span>
-						{:else if id === 'village' && farm.revenge}<span class="sr-only">, có thù chưa trả</span>{/if}
+						<ArrowLeftRight size={20} aria-hidden="true" />
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="hud-round"
+					aria-pressed={bare}
+					aria-label="Ẩn các nút"
+					title={bare ? 'Hiện các nút' : 'Ẩn các nút'}
+					onclick={() => (bare = !bare)}
+				>
+					{#if bare}<Eye size={20} aria-hidden="true" />{:else}<EyeOff size={20} aria-hidden="true" />{/if}
+				</button>
+				{#if !bare}
+					<button
+						type="button"
+						class="hud-round"
+						aria-pressed={calm}
+						aria-label="Cho đàn chó đứng yên"
+						title={calm ? 'Cho đàn chó chạy tiếp' : 'Cho đàn chó đứng yên'}
+						onclick={() => {
+							calm = !calm;
+							remember(CALM, calm ? '1' : '0');
+						}}
+					>
+						{#if calm}<Play size={18} aria-hidden="true" />{:else}<Pause size={18} aria-hidden="true" />{/if}
+					</button>
+				{/if}
+			</div>
+		{/if}
+
+		{#if focus && !tab}
+			<DogFocus
+				{farm}
+				dog={focus}
+				{bare}
+				lively={!calm}
+				onturn={turn}
+				onforge={() => openRoom('forge')}
+				onstyle={() => openRoom('style')}
+				onmanage={() => {
+					sheet = focus;
+					openRoom('dogs');
+				}}
+				onclose={() => (picked = null)}
+			/>
+		{/if}
+
+		{#if !tab && !bare}
+			<nav class="farm-daily" aria-label="Việc hằng ngày">
+				{#each DAILY as id (id)}
+					{@const { name, icon: Icon } = ROOMS[id]}
+					<button type="button" data-open={id} onclick={() => openRoom(id)}>
+						<Icon size={24} aria-hidden="true" /><span>{name}</span>{@render mark(id)}
 					</button>
 				{/each}
+				<a href="/overview" aria-label="Rời trại"><X size={30} aria-hidden="true" /></a>
+			</nav>
+
+			<nav class="farm-round" aria-label="Việc ở trại">
+				{#each ROUND as id (id)}
+					{@const { name, icon: Icon, from } = ROOMS[id]}
+					<button type="button" data-open={id} class:locked={locked(from)} onclick={() => openRoom(id)}>
+						<span class="round-face"><Icon size={30} aria-hidden="true" /></span>
+						<span class="round-name">
+							{#if SHORT[id]}<span class="long">{name}</span><span class="short">
+									{SHORT[id]}
+								</span>{:else}{name}{/if}
+						</span>{@render mark(id)}
+					</button>
+				{/each}
+			</nav>
+
+			<div class="farm-dial">
+				{#if waiting > space}
+					<p class="farm-warning">
+						{#if space}Ví chỉ còn chỗ cho <Bones n={space} />, thu bây giờ là rơi mất
+							<Bones n={waiting - space} />.
+						{:else}Ví đầy rồi, thu bây giờ là rơi hết. Tiêu bớt rồi hãy thu.{/if}
+					</p>
+				{/if}
+				<button
+					type="button"
+					class="dial"
+					disabled={store.busy || waiting < 1}
+					aria-label={`Thu ${waiting.toLocaleString('vi-VN')} xương, kho đầy ${Math.round(filled * 100)}%`}
+					style:--done={filled}
+					onclick={collect}
+				>
+					<svg viewBox="0 0 120 120" aria-hidden="true">
+						<circle cx="60" cy="60" r="53" />
+						<circle cx="60" cy="60" r="53" pathLength="100" />
+					</svg>
+					<span aria-hidden="true">
+						<Bone size={26} />
+						<strong>Thu</strong>
+						<b>{shortBones(waiting)}</b>
+					</span>
+				</button>
+				<small>
+					{#if hoursLeft === null}Chưa có con nào ra trại
+					{:else if hoursLeft === 0}<b>Kho đầy rồi, thu đi thôi</b>
+					{:else}Đầy sau {timeLeft(hoursLeft)}{/if}
+				</small>
 			</div>
-		</div>
-		<div
-			id="farm-room"
-			class="farm-room"
-			role="region"
-			aria-label={current?.name ?? 'Việc ở trại'}
-			tabindex="-1"
-			bind:this={body}
-			hidden={!tab}
-		>
-			{#if current && locked(current.from)}
-				<div class="farm-empty">
-					<Lock size={28} aria-hidden="true" />
-					<p>{current.name} mở từ cấp {current.from}. Trại đang cấp {farm.level}, cố lên chút nữa.</p>
-				</div>
-			{:else if tab === 'dogs'}
-				<Kennel {store} {farm} collection={gacha.state} {attempt} bind:selected={sheet} />
-			{:else if tab === 'bag'}<Bag {store} {farm} collection={gacha.state} {attempt} />
-			{:else if tab === 'shop'}<Shop {store} {farm} {attempt} />
-			{:else if tab === 'kitchen'}<Kitchen {store} {farm} collection={gacha.state} {actor} {attempt} />
-			{:else if tab === 'style'}<Wardrobe {store} {farm} collection={gacha.state} {attempt} />
-			{:else if tab === 'diary'}
-				<Diary
-					{store}
+
+			<div class="hud-level">
+				<LevelUp
 					{farm}
-					name={nameOf}
-					{actor}
-					{seen}
-					{onSeen}
-					{canRevenge}
-					onRevenge={() => openTab('village')}
+					busy={store.busy}
+					onroad={() => openRoom('road')}
+					onupgrade={upgrade}
+					onstars={() => openRoom('style')}
 				/>
-			{:else if tab}
-				{#await ROOMS[tab]()}
-					<p class="farm-empty" role="status">Đang mở cửa…</p>
-				{:then { default: Room }}
-					<Room {store} {gacha} {members} {actor} />
-				{:catch}
-					<p class="farm-empty" role="alert">Cửa bị kẹt. Vui lòng tải lại trang rồi thử lại.</p>
-				{/await}
+			</div>
+
+			{#if !focus}
+				<div class="farm-strips" role="group" aria-label="Cửa hàng và lò">
+					{#each STRIPS as { id, art, note } (id)}
+						<button
+							type="button"
+							data-open={id}
+							class:locked={locked(ROOMS[id].from)}
+							onclick={() => openRoom(id)}
+						>
+							<span class="strip-art"><ItemArt id={art} size={88} /></span>
+							<strong>
+								<span class="long">{ROOMS[id].name}</span><span class="short">{SHORT[id]}</span>
+							</strong>
+							<small>{note}</small>{@render mark(id)}
+						</button>
+					{/each}
+					<button type="button" class="phone-only" data-open="style" onclick={() => openRoom('style')}>
+						<span class="strip-art"><ItemArt id="paint" size={88} /></span>
+						<strong>Làm đẹp</strong>
+					</button>
+				</div>
+
+				<section class="farm-state" aria-label="Tình hình trại">
+					<p class="state-rate">
+						<strong>{shortBones(rate)}</strong> <small>xương/ngày</small>
+					</p>
+					<ul class="farm-effects">
+						<li>
+							<PawPrint size={16} aria-hidden="true" /><b>{farm.dogs.length}/{slots}</b><small>
+								đang kiếm
+							</small>
+						</li>
+						{#if farm.guards.length}<li>
+								<Shield size={16} aria-hidden="true" /><b>{farm.guards.length}</b><small>canh cổng</small>
+							</li>{/if}
+						{#if farm.traps.length}<li>
+								<ItemArt id="banana" size={20} /><b>{farm.traps.length}</b><small>bẫy ở cổng</small>
+							</li>{/if}
+						{#if farm.drunkGate}<li>
+								<Soup size={16} aria-hidden="true" /><small>Mâm cầy tơ chờ khách</small>
+							</li>{/if}
+						{#each effects as { id, text, until } (id)}
+							<li>
+								<Sparkles size={16} aria-hidden="true" /><b class="words">{text}</b>
+								<small>còn {timeLeft(until - store.clock)}</small>
+							</li>
+						{/each}
+					</ul>
+				</section>
 			{/if}
-		</div>
-	{/if}
-</section>
+
+			{#if !focus}
+				<div class="farm-slip">
+					{#if waits}
+						<button
+							type="button"
+							class="slip-pill"
+							aria-expanded={slip}
+							aria-controls="farm-slip"
+							onclick={() => (slip = !slip)}
+						>
+							<span><MailOpen size={17} aria-hidden="true" /></span>{waits} chuyện chờ bạn
+						</button>
+					{:else if free}
+						<button type="button" class="slip-pill" onclick={() => openRoom('dogs')}>
+							<span><PawPrint size={17} aria-hidden="true" /></span>Còn trống {free} chỗ
+						</button>
+					{/if}
+					{#if waits && slip}
+						<div id="farm-slip" class="slip-paper">
+							{#if news.length || (longAway && (waiting > 0 || boxes > 0))}
+								<AwayReport
+									entries={news}
+									{away}
+									{waiting}
+									{boxes}
+									name={nameOf}
+									{canRevenge}
+									onRevenge={() => openRoom('village')}
+									onDiary={goDiary}
+									onClose={() => {
+										store.clearNews();
+										away = false;
+									}}
+								/>
+							{/if}
+							{#if ask.length}
+								{@const key = ask[0]}
+								<div class="farm-banner">
+									<p>
+										<strong>Thả {dogName(farm, key)} ra trại chứ?</strong>
+										Nó kiếm <Bones n={dogIncome(farm, key)} />/ngày, nhưng bị trộm là mất thật.
+										{#if ask.length > 1}Còn {ask.length - 1} con quý nữa đang chờ hỏi.{/if}
+									</p>
+									<div>
+										<Button variant="outline" disabled={store.busy} onclick={() => answer(key, false)}>
+											Giữ trong nhà
+										</Button>
+										<Button disabled={store.busy} onclick={() => answer(key, true)}>Thả ra</Button>
+									</div>
+								</div>
+							{/if}
+							{#if tip}
+								<div class="farm-banner">
+									<p>
+										{#if tip.out}Đổi {dogName(farm, tip.out)} lấy {dogName(farm, tip.in)}:
+										{:else}Trại còn chỗ, thả {dogName(farm, tip.in)} ra:{/if}
+										<Bones n={tip.gain} signed />/ngày
+									</p>
+									<div>
+										<Button
+											variant="outline"
+											disabled={store.busy}
+											onclick={() => {
+												// Its sheet asks first, because this dog is worth stealing.
+												if (isValuable(farm, tip.in) && !farm.allowed.includes(tip.in)) {
+													sheet = tip.in;
+													openRoom('dogs');
+												} else takeTip();
+											}}
+										>
+											{tip.out ? 'Đổi' : 'Thả ra'}
+										</Button>
+									</div>
+								</div>
+							{/if}
+						</div>
+					{/if}
+				</div>
+			{/if}
+		{/if}
+
+		{#if tab && current}
+			{#key tab}
+				<Room
+					id={tab}
+					kind={locked(current.from) ? 'book' : current.kind}
+					title={current.name}
+					note={tab === 'road' ? 'Mỗi cấp trại có thêm một món, và cả đàn kiếm thêm 4%.' : ''}
+					icon={current.icon}
+					bones={farm.bones}
+					onclose={closeRoom}
+				>
+					{#if locked(current.from)}
+						<div class="farm-empty">
+							<Lock size={28} aria-hidden="true" />
+							<p>{current.name} mở từ cấp {current.from}. Trại đang cấp {farm.level}, cố lên chút nữa.</p>
+						</div>
+					{:else if tab === 'dogs'}
+						<Kennel {store} {farm} collection={gacha.state} {attempt} bind:selected={sheet} />
+					{:else if tab === 'checkin'}<CheckInPanel store={gacha} />
+					{:else if tab === 'roll'}<RollPanel store={gacha} stage />
+					{:else if tab === 'album'}<CollectionPanel collection={shownCollection(gacha.state, farm)} book />
+					{:else}
+						{#await LAZY[tab]()}
+							<p class="farm-empty" role="status">Đang mở cửa…</p>
+						{:then { default: Inside }}
+							{@const Any = Inside as unknown as Component<Record<string, unknown>>}
+							<Any {...inside} />
+						{:catch}
+							<p class="farm-empty" role="alert">Cửa bị kẹt. Vui lòng tải lại trang rồi thử lại.</p>
+						{/await}
+					{/if}
+				</Room>
+			{/key}
+		{/if}
+	</section>
+{/if}
 
 <p class="sr-only" role="status">{collected}</p>
 <div class="farm-notice-area" role="status">

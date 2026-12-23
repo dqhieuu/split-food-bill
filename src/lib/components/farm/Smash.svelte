@@ -178,131 +178,142 @@
 
 <div class="forge-columns">
 	<div class="forge-main" bind:this={main}>
-		<div class="anvil" class:empty={!target}>
-			<svg class="anvil-art" viewBox="0 0 320 120" aria-hidden="true">
-				<path
-					class="iron"
-					d="M40 28h222c22 0 34-6 44-14v22c-8 22-34 32-66 34l-10 22h30v20H82V92h28L98 70C62 68 42 54 40 28Z"
-				/>
-				<path class="glint" d="M52 36h206" />
-			</svg>
+		<div class="forge-stage">
+			<div class="anvil" class:empty={!target}>
+				<svg class="anvil-art" viewBox="0 0 320 120" aria-hidden="true">
+					<path
+						class="iron"
+						d="M40 28h222c22 0 34-6 44-14v22c-8 22-34 32-66 34l-10 22h30v20H82V92h28L98 70C62 68 42 54 40 28Z"
+					/>
+					<path class="glint" d="M52 36h206" />
+				</svg>
+				{#if target}
+					{@const { card, finish: printing } = parseKey(target)!}
+					<div class="anvil-card"><GachaCard {card} finish={printing} eager /></div>
+					<p class="anvil-plus">
+						<span>+{plus}</span><span aria-hidden="true">→</span><strong>+{plus + 1}</strong>
+					</p>
+				{/if}
+				<Button variant="secondary" class="anvil-choose" onclick={() => (choosing = true)}>
+					{target ? 'Đổi con khác' : 'Chọn chó để đập'}
+				</Button>
+			</div>
 			{#if target}
-				{@const { card, finish: printing } = parseKey(target)!}
-				<div class="anvil-card"><GachaCard {card} finish={printing} eager /></div>
-				<p class="anvil-plus">
-					<span>+{plus}</span><span aria-hidden="true">→</span><strong>+{plus + 1}</strong>
-				</p>
-			{/if}
-			<Button variant="secondary" class="anvil-choose" onclick={() => (choosing = true)}>
-				{target ? 'Đổi con khác' : 'Chọn chó để đập'}
-			</Button>
-		</div>
-		{#if target}
-			<p class="anvil-name"><strong>{cardOf(target)?.name}</strong>, bản {finishName(target)}</p>
-			<OddsBar
-				label={`Tỉ lệ khi đập lên +${plus + 1}`}
-				parts={OUTCOMES.map(({ id, label }) => ({ id, label, chance: odds[id] }))}
-			/>
-			<p class="play-note">
-				Lên +{plus + 1} thì con này kiếm thêm {percent(plusIncome(plus + 1))} so với lúc +0, tức mỗi ngày thêm <Bones
-					n={gain}
-				/> nữa.
-				{plus + 1 > PAYS_UP_TO
-					? `Qua +${PAYS_UP_TO} là đập vì máu và để khoe, tính thuần xương thì lỗ.`
-					: `Tính thuần xương thì nên dừng ở +${PAYS_UP_TO}.`}
-			</p>
-
-			<section class="forge-part" aria-labelledby="bar-title">
-				<h3 id="bar-title">
-					Thanh phôi <span class="number">{points.toLocaleString('vi-VN')}/{need} điểm</span>
-				</h3>
-				<div class="fodder-bar" class:full={points >= need} aria-hidden="true">
-					<i style:scale={`${barFill(target, points)} 1`}></i>
-				</div>
+				<p class="anvil-name"><strong>{cardOf(target)?.name}</strong>, bản {finishName(target)}</p>
+				<OddsBar
+					label={`Tỉ lệ khi đập lên +${plus + 1}`}
+					parts={OUTCOMES.map(({ id, label }) => ({ id, label, chance: odds[id] }))}
+				/>
 				<p class="play-note">
-					{#if points > need}Dư {(points - need).toLocaleString('vi-VN')} điểm, phần dư không giúp gì thêm.
-					{:else if points === need}Đầy rồi, được đủ tỉ lệ.
-					{:else}Thanh đầy bao nhiêu phần thì được bấy nhiêu phần cơ hội lên cấp.{/if}
-					{#if fodder.length}Đang bỏ {total(fodder)} phôi.{/if}
+					Lên +{plus + 1} thì con này kiếm thêm {percent(plusIncome(plus + 1))} so với lúc +0, tức mỗi ngày thêm
+					<Bones n={gain} /> nữa.
+					{plus + 1 > PAYS_UP_TO
+						? `Qua +${PAYS_UP_TO} là đập vì máu và để khoe, tính thuần xương thì lỗ.`
+						: `Tính thuần xương thì nên dừng ở +${PAYS_UP_TO}.`}
 				</p>
-				<Precious cards={fodder} />
-				<div class="play-buttons">
-					<Button
-						variant="outline"
-						disabled={store.busy || !stock.length}
-						onclick={() => picker?.fill((sum) => sum + usedDust >= need)}
-					>
-						Bỏ đầy thanh
-					</Button>
-					{#if total(fodder)}<Button variant="outline" disabled={store.busy} onclick={() => (picks = {})}>
-							Lấy ra hết
-						</Button>{/if}
-				</div>
-				{#if farm.dust}
-					<label class="dust">
-						<span>Vụn phôi <strong class="number">{usedDust}/{farm.dust}</strong></span>
-						<input
-							type="range"
-							min="0"
-							max={Math.min(farm.dust, need)}
-							value={usedDust}
-							disabled={store.busy}
-							oninput={(event) => (dust = event.currentTarget.valueAsNumber)}
-						/>
-					</label>
-				{/if}
-				{#if DUSTS.some((item) => farm.items[item])}
-					<div class="play-buttons">
-						{#each DUSTS.filter((item) => farm.items[item]) as item (item)}
-							<Button
-								variant="outline"
-								disabled={store.busy}
-								onclick={() =>
-									void store.post('use', { item }).then(
-										() => (error = ''),
-										(cause) => ((error = said(cause)), (lost = null))
-									)}
-							>
-								<ItemArt id={item} size={24} />Đổ {ITEMS[item].name} (còn {farm.items[item]})
-							</Button>
-						{/each}
-					</div>
-				{/if}
-			</section>
-
-			{#if farm.spice}
-				<p class="play-tip">
-					Gia vị đang chờ: lần đập này tính như quay {farm.spice.power.toLocaleString('vi-VN')} lần rồi lấy lần
-					tốt nhất{safe ? ', chặn luôn cả tụt lẫn vỡ' : ''}. Còn {farm.spice.left} lần.
+			{:else}
+				<p class="play-note">
+					{dogs.length
+						? 'Bỏ chó trùng vào làm phôi, con được chọn sẽ lên +1, +2, +3 và cứ thế, không có trần.'
+						: 'Chưa có con chó nào. Điểm danh rồi quay một con đã.'}
 				</p>
 			{/if}
-			<ul class="charms">
-				{#each [{ id: 'keep-charm', on: keeps }, { id: 'life-charm', on: lives }] as const as charm (charm.id)}
-					{@const count = farm.items[charm.id] ?? 0}
-					<li>
-						<label>
-							<ItemArt id={charm.id} size={36} />
-							<span>
-								<strong>{ITEMS[charm.id].name}</strong>
-								<small>
-									{!count
-										? 'Chưa có cái nào.'
-										: plus === 0
-											? 'Lên +1 thì không tụt, không vỡ. Để dành đi.'
-											: safe
-												? 'Gia vị đã lo rồi.'
-												: `${ITEMS[charm.id].text} Có ${count} cái.`}
-								</small>
-							</span>
-							<Switch
-								checked={charm.on}
-								disabled={!count || !needsCharms || store.busy}
-								onCheckedChange={(on) => (charm.id === 'keep-charm' ? (keepCharm = on) : (lifeCharm = on))}
+		</div>
+
+		{#if target}
+			<div class="forge-fuel">
+				<section class="forge-part" aria-labelledby="bar-title">
+					<h3 id="bar-title">
+						Thanh phôi <span class="number">{points.toLocaleString('vi-VN')}/{need} điểm</span>
+					</h3>
+					<div class="fodder-bar" class:full={points >= need} aria-hidden="true">
+						<i style:scale={`${barFill(target, points)} 1`}></i>
+					</div>
+					<p class="play-note">
+						{#if points > need}Dư {(points - need).toLocaleString('vi-VN')} điểm, phần dư không giúp gì thêm.
+						{:else if points === need}Đầy rồi, được đủ tỉ lệ.
+						{:else}Thanh đầy bao nhiêu phần thì được bấy nhiêu phần cơ hội lên cấp.{/if}
+						{#if fodder.length}Đang bỏ {total(fodder)} phôi.{/if}
+					</p>
+					<Precious cards={fodder} />
+					<div class="play-buttons">
+						<Button
+							variant="outline"
+							disabled={store.busy || !stock.length}
+							onclick={() => picker?.fill((sum) => sum + usedDust >= need)}
+						>
+							Bỏ đầy thanh
+						</Button>
+						{#if total(fodder)}<Button variant="outline" disabled={store.busy} onclick={() => (picks = {})}>
+								Lấy ra hết
+							</Button>{/if}
+					</div>
+					{#if farm.dust}
+						<label class="dust">
+							<span>Vụn phôi <strong class="number">{usedDust}/{farm.dust}</strong></span>
+							<input
+								type="range"
+								min="0"
+								max={Math.min(farm.dust, need)}
+								value={usedDust}
+								disabled={store.busy}
+								oninput={(event) => (dust = event.currentTarget.valueAsNumber)}
 							/>
 						</label>
-					</li>
-				{/each}
-			</ul>
+					{/if}
+					{#if DUSTS.some((item) => farm.items[item])}
+						<div class="play-buttons">
+							{#each DUSTS.filter((item) => farm.items[item]) as item (item)}
+								<Button
+									variant="outline"
+									disabled={store.busy}
+									onclick={() =>
+										void store.post('use', { item }).then(
+											() => (error = ''),
+											(cause) => ((error = said(cause)), (lost = null))
+										)}
+								>
+									<ItemArt id={item} size={24} />Đổ {ITEMS[item].name} (còn {farm.items[item]})
+								</Button>
+							{/each}
+						</div>
+					{/if}
+				</section>
+
+				{#if farm.spice}
+					<p class="play-tip">
+						Gia vị đang chờ: lần đập này tính như quay {farm.spice.power.toLocaleString('vi-VN')} lần rồi lấy lần
+						tốt nhất{safe ? ', chặn luôn cả tụt lẫn vỡ' : ''}. Còn {farm.spice.left} lần.
+					</p>
+				{/if}
+				<ul class="charms">
+					{#each [{ id: 'keep-charm', on: keeps }, { id: 'life-charm', on: lives }] as const as charm (charm.id)}
+						{@const count = farm.items[charm.id] ?? 0}
+						<li>
+							<label>
+								<ItemArt id={charm.id} size={36} />
+								<span>
+									<strong>{ITEMS[charm.id].name}</strong>
+									<small>
+										{!count
+											? 'Chưa có cái nào.'
+											: plus === 0
+												? 'Lên +1 thì không tụt, không vỡ. Để dành đi.'
+												: safe
+													? 'Gia vị đã lo rồi.'
+													: `${ITEMS[charm.id].text} Có ${count} cái.`}
+									</small>
+								</span>
+								<Switch
+									checked={charm.on}
+									disabled={!count || !needsCharms || store.busy}
+									onCheckedChange={(on) => (charm.id === 'keep-charm' ? (keepCharm = on) : (lifeCharm = on))}
+								/>
+							</label>
+						</li>
+					{/each}
+				</ul>
+			</div>
 
 			<div class="forge-go">
 				{#if pinned && !unlocked}
@@ -336,12 +347,6 @@
 							: `Phí ${fee.toLocaleString('vi-VN')} xương mỗi lần. Phôi mất dù trúng hay trượt.`)}
 				</p>
 			</div>
-		{:else}
-			<p class="play-note">
-				{dogs.length
-					? 'Bỏ chó trùng vào làm phôi, con được chọn sẽ lên +1, +2, +3 và cứ thế, không có trần.'
-					: 'Chưa có con chó nào. Điểm danh rồi quay một con đã.'}
-			</p>
 		{/if}
 		{#if error}
 			<div class="play-error" role="alert">

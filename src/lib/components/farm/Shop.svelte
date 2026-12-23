@@ -23,6 +23,9 @@
 		(farm.items[item] ?? 0) >= ITEM_LIMIT ? 'Túi đã đủ 5 cái' : price > farm.bones ? 'Chưa đủ xương' : '';
 </script>
 
+<div class="shop-awning" aria-hidden="true">
+	{#each { length: 10 } as _, index (index)}<i></i>{/each}
+</div>
 <p class="farm-hint">
 	Mỗi ngày bà chủ bày {farm.level >= 50 ? 4 : 3} món khác nhau, mỗi món chỉ có một cái. Nửa đêm thay hàng.
 </p>

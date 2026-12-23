@@ -197,6 +197,15 @@
 			wishError = said(cause);
 		}
 	}
+
+	const STALLS = [
+		{ id: 'ideas', name: 'Gợi ý' },
+		{ id: 'offers', name: 'Lời mời' },
+		{ id: 'wishes', name: 'Thẻ đang cần' }
+	] as const;
+	let picked = $state<(typeof STALLS)[number]['id'] | null>(null);
+	/** Somebody waiting for an answer comes first. */
+	const stall = $derived(picked ?? (incoming.length ? 'offers' : 'ideas'));
 </script>
 
 {#snippet face(key: CardKey, note: string)}
@@ -258,6 +267,12 @@
 	</li>
 {/snippet}
 
+{#snippet reloadButton()}
+	<Button variant="outline" disabled={loading} onclick={() => void refresh()}>
+		<RefreshCw aria-hidden="true" />{loading ? 'Đang tải…' : 'Tải lại chợ'}
+	</Button>
+{/snippet}
+
 {#if farm && farm.level < UNLOCK.trade}
 	<p class="play-empty">Chợ thẻ chưa cho vào. Nâng trại lên cấp {UNLOCK.trade} rồi quay lại.</p>
 {:else if farm}
@@ -279,81 +294,97 @@
 		{#if !store.trades || !store.neighbours}
 			{#if !error}<p class="play-empty" role="status">Chợ đang dọn hàng…</p>{/if}
 		{:else}
-			{#if incoming.length}
-				<h3>Đang chờ bạn trả lời</h3>
-				<ul class="offers">
-					{#each incoming as trade (trade.id)}{@render offerCard(trade, true)}{/each}
-				</ul>
-			{/if}
-			{#if outgoing.length}
-				<h3>Bạn đã mời</h3>
-				<ul class="offers">
-					{#each outgoing as trade (trade.id)}{@render offerCard(trade, false)}{/each}
-				</ul>
-			{/if}
-
-			<h3>Gợi ý</h3>
-			{#if pushy && !tired}<p class="play-note">{PUSHY}</p>{/if}
-			{#if pairs.length}
-				<ul class="offers">
-					{#each pairs as pair (pairId(pair))}
-						<li>
-							<header>
-								<Avatar member={memberOf(pair.friend.uid)} size="small" />
-								<h4>Đổi với {nameOf(pair.friend.uid)}</h4>
-								<small class:good={pair.both}>{pair.both ? 'Hai bên cùng lợi' : 'Bạn đang thiếu'}</small>
-							</header>
-							{@render deal(pair.give, pair.want)}
-							<div class="play-buttons">
-								<Button
-									variant={pair.both ? 'default' : 'outline'}
-									disabled={store.busy || pushy || !!blockOf(pair.give)}
-									onclick={() => void offer(pair.friend.uid, pair.give, pair.want)}
-								>
-									Mời đổi<span class="sr-only"> {fullName(pair.give)} lấy {fullName(pair.want)}</span>
-								</Button>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<p class="play-empty">
-					{!friends.length
-						? `Chưa ai khác lên tới cấp ${UNLOCK.trade} để đổi thẻ.`
-						: !mine.length
-							? 'Bạn chưa có bản trùng nào để đem đổi.'
-							: 'Chưa có cặp nào hợp. Đánh dấu thẻ đang cần để cả nhóm biết đường mà mời.'}
-				</p>
-			{/if}
-			<div class="play-buttons">
-				<Button
-					variant="outline"
-					disabled={!friends.length || !mine.length || tired || pushy}
-					onclick={start}
-				>
-					<ArrowRightLeft aria-hidden="true" />Tự chọn thẻ để đổi
-				</Button>
-				<Button variant="outline" disabled={loading} onclick={() => void refresh()}>
-					<RefreshCw aria-hidden="true" />{loading ? 'Đang tải…' : 'Tải lại chợ'}
-				</Button>
-			</div>
-		{/if}
-
-		<h3>Thẻ bạn đang cần <span class="number">{wishList.length}/{MAX_WISHES}</span></h3>
-		{#if wishList.length}
-			<ul class="wish-row">
-				{#each wishList as card (card.id)}
-					<li><GachaCard {card} /><span class="sr-only">{card.name}</span></li>
+			<div class="segmented-control" role="group" aria-label="Xem gì ở chợ">
+				{#each STALLS as { id, name } (id)}
+					{@const count = id === 'offers' ? incoming.length + outgoing.length : 0}
+					<button
+						type="button"
+						class:active={stall === id}
+						aria-pressed={stall === id}
+						onclick={() => (picked = id)}
+					>
+						{name}{count ? ` ${count}` : ''}
+					</button>
 				{/each}
-			</ul>
-		{:else}
-			<p class="play-note">Chưa đánh dấu thẻ nào. Không nói thì không ai biết.</p>
+			</div>
+			{#if stall === 'offers'}
+				{#if incoming.length}
+					<h3>Đang chờ bạn trả lời</h3>
+					<ul class="offers">
+						{#each incoming as trade (trade.id)}{@render offerCard(trade, true)}{/each}
+					</ul>
+				{/if}
+				{#if outgoing.length}
+					<h3>Bạn đã mời</h3>
+					<ul class="offers">
+						{#each outgoing as trade (trade.id)}{@render offerCard(trade, false)}{/each}
+					</ul>
+				{/if}
+				{#if !incoming.length && !outgoing.length}
+					<p class="play-empty">Chưa có lời mời nào. Xem mục Gợi ý để rủ ai đó.</p>
+				{/if}
+				<div class="play-buttons">{@render reloadButton()}</div>
+			{:else if stall === 'ideas'}
+				{#if pushy && !tired}<p class="play-note">{PUSHY}</p>{/if}
+				{#if pairs.length}
+					<ul class="offers">
+						{#each pairs as pair (pairId(pair))}
+							<li>
+								<header>
+									<Avatar member={memberOf(pair.friend.uid)} size="small" />
+									<h4>Đổi với {nameOf(pair.friend.uid)}</h4>
+									<small class:good={pair.both}>{pair.both ? 'Hai bên cùng lợi' : 'Bạn đang thiếu'}</small>
+								</header>
+								{@render deal(pair.give, pair.want)}
+								<div class="play-buttons">
+									<Button
+										variant={pair.both ? 'default' : 'outline'}
+										disabled={store.busy || pushy || !!blockOf(pair.give)}
+										onclick={() => void offer(pair.friend.uid, pair.give, pair.want)}
+									>
+										Mời đổi<span class="sr-only"> {fullName(pair.give)} lấy {fullName(pair.want)}</span>
+									</Button>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="play-empty">
+						{!friends.length
+							? `Chưa ai khác lên tới cấp ${UNLOCK.trade} để đổi thẻ.`
+							: !mine.length
+								? 'Bạn chưa có bản trùng nào để đem đổi.'
+								: 'Chưa có cặp nào hợp. Đánh dấu thẻ đang cần để cả nhóm biết đường mà mời.'}
+					</p>
+				{/if}
+				<div class="play-buttons">
+					<Button
+						variant="outline"
+						disabled={!friends.length || !mine.length || tired || pushy}
+						onclick={start}
+					>
+						<ArrowRightLeft aria-hidden="true" />Tự chọn thẻ để đổi
+					</Button>
+					{@render reloadButton()}
+				</div>
+			{:else}
+				<h3>Thẻ bạn đang cần <span class="number">{wishList.length}/{MAX_WISHES}</span></h3>
+				{#if wishList.length}
+					<ul class="wish-row">
+						{#each wishList as card (card.id)}
+							<li><GachaCard {card} /><span class="sr-only">{card.name}</span></li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="play-note">Chưa đánh dấu thẻ nào. Không nói thì không ai biết.</p>
+				{/if}
+				<div class="play-buttons">
+					<Button variant="outline" onclick={openWishes}>
+						<Heart aria-hidden="true" />Đánh dấu thẻ đang cần
+					</Button>
+				</div>
+			{/if}
 		{/if}
-		<div class="play-buttons">
-			<Button variant="outline" onclick={openWishes}>
-				<Heart aria-hidden="true" />Đánh dấu thẻ đang cần
-			</Button>
-		</div>
 	</section>
 {/if}
 

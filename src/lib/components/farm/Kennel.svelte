@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Home, Lock, Pin, PinOff, Search, Shield, Sparkles, Trees } from '@lucide/svelte';
+	import { Home, Lock, Pin, PinOff, Plus, Search, Shield, Sparkles, Trees } from '@lucide/svelte';
 	import type { FarmActions, FarmStore } from '$lib/client/farm-store.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -213,13 +213,17 @@
 	<section class="farm-block" aria-labelledby="kennel-out">
 		<h3 id="kennel-out">Thả trong trại <small>{farm.dogs.length}/{slots} chỗ</small></h3>
 		<p class="farm-hint">Kiếm xương, nhưng kẻ trộm bắt được là mất thật.</p>
-		{#if farm.dogs.length}
-			<ul class="kennel-grid">
-				{#each farm.dogs as key (key)}{@render card(key, farm.pinned.includes(key) ? 'Ghim' : '')}{/each}
-			</ul>
-		{:else}
-			<p class="farm-empty">Sân đang vắng tanh, không ai kiếm xương cả.</p>
-		{/if}
+		{#if !farm.dogs.length}<p class="farm-empty">Sân đang vắng tanh, không ai kiếm xương cả.</p>{/if}
+		<ul class="kennel-grid">
+			{#each farm.dogs as key (key)}{@render card(key, farm.pinned.includes(key) ? 'Ghim' : '')}{/each}
+			{#if farm.dogs.length < slots && indoors.length}
+				<li>
+					<button type="button" class="kennel-free" onclick={() => (selected = indoors[0])}>
+						<Plus size={26} aria-hidden="true" />Thả thêm
+					</button>
+				</li>
+			{/if}
+		</ul>
 	</section>
 
 	<div class="farm-pair">

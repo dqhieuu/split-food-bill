@@ -28,20 +28,28 @@
 		attempt: Attempt;
 	} = $props();
 
-	const SHELVES: { use: FoodUse; name: string; hint: string }[] = [
+	const SHELVES: { use: FoodUse; tab: string; name: string; hint: string }[] = [
 		{
 			use: 'meal',
+			tab: 'Bữa của trại',
 			name: 'Bữa của trại',
 			hint: 'Cả đàn ăn no thì kiếm thêm xương trong 24 giờ. Mỗi ngày một bữa.'
 		},
 		{
 			use: 'spice',
+			tab: 'Gia vị lò',
 			name: 'Gia vị lò',
 			hint: 'Nêm vào lần Đập cộng kế tiếp, như quay nhiều lần rồi lấy lần tốt nhất.'
 		},
-		{ use: 'guard', name: 'Khẩu phần chó canh', hint: 'Chó canh no bụng thì tỉnh ngủ hơn trong 24 giờ.' },
+		{
+			use: 'guard',
+			tab: 'Chó canh',
+			name: 'Khẩu phần chó canh',
+			hint: 'Chó canh no bụng thì tỉnh ngủ hơn trong 24 giờ.'
+		},
 		{
 			use: 'drink',
+			tab: 'Mồi nhậu',
 			name: 'Mồi nhậu',
 			hint: 'Bày ở cổng cho kẻ trộm sà vào, quên luôn chuyện trộm. Chó nhà mình không ăn món này.'
 		}
@@ -50,6 +58,7 @@
 	const FIRST = 12;
 	const dishName = (id: string) => CARDS.find((card) => card.id === id)?.name ?? 'Món lạ';
 
+	let shelf = $state<FoodUse>('meal');
 	let whole = $state<FoodUse[]>([]);
 	let trying = $state(false);
 	let mix = $state.raw<CardKey[]>([]);
@@ -142,7 +151,20 @@
 
 <p class="farm-hint">Chỉ dùng được món dư. Bản có màu ăn được 2 lần, lấp lánh 3 lần, màu lấp lánh 5 lần.</p>
 
-{#each SHELVES as { use, name, hint } (use)}
+<div class="segmented-control" role="group" aria-label="Món để làm gì">
+	{#each SHELVES as { use, tab } (use)}
+		<button
+			type="button"
+			class:active={shelf === use}
+			aria-pressed={shelf === use}
+			onclick={() => (shelf = use)}
+		>
+			{tab}
+		</button>
+	{/each}
+</div>
+
+{#each SHELVES.filter(({ use }) => use === shelf) as { use, name, hint } (use)}
 	{@const dishes = ready(use)}
 	{@const wait = waits(use)}
 	<section class="farm-block" aria-labelledby={`kitchen-${use}`}>
@@ -150,7 +172,7 @@
 		<p class="farm-hint">{hint}</p>
 		{#if wait}<p class="farm-note">{wait}</p>{/if}
 		{#if dishes.length}
-			<ul class="kennel-grid">
+			<ul class="dish-list">
 				{#each whole.includes(use) ? dishes : dishes.slice(0, FIRST) as key (key)}
 					<li>
 						<DogCard cardKey={key}>
