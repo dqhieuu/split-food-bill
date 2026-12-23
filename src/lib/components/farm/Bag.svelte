@@ -28,8 +28,8 @@
 		cutter: 'Chọn mang theo lúc đi trộm, ở mục Hàng xóm.',
 		exciter: 'Chọn mang theo lúc đi trộm, ở mục Hàng xóm.',
 		lofi: 'Chọn mang theo lúc đi trộm, ở mục Hàng xóm.',
-		'keep-charm': 'Bỏ vào lúc Đập cộng, ở mục Lò.',
-		'life-charm': 'Bỏ vào lúc Đập cộng, ở mục Lò.'
+		'keep-charm': 'Bỏ vào ở tab Chó chặt trong Lò.',
+		'life-charm': 'Bỏ vào ở tab Chó chặt trong Lò.'
 	};
 	const FUN: Partial<Record<ItemId, string>> = {
 		ball: 'Cả đàn đuổi theo quả bóng. Không con nào chịu trả lại.',

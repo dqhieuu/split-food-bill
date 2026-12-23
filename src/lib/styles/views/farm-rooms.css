@@ -4,24 +4,7 @@
  * of the rooms at once.
  */
 .farm-world :is(.farm-room:not([data-kind='scene']), .slip-paper, .focus-card, .farm-first),
-.farm-room[data-kind='scene']
-	:is(
-		.forge-fuel,
-		.forge-side,
-		.forge-history,
-		.pot-throw,
-		.pot-pick,
-		.pot-low,
-		.pot-room.cooking,
-		.gate-plan,
-		.style-choices,
-		.roll-side,
-		.rate-table,
-		.plus-board,
-		.street > li,
-		.letters,
-		.rules
-	) {
+.farm-room[data-kind='scene'] .roll-side {
 	color-scheme: light;
 
 	--md-sys-color-surface: #fbf3e1;
@@ -103,7 +86,10 @@
 	padding: 0 1rem;
 	border-radius: 1.375rem;
 	font-weight: 700;
-	background: #0a120e99;
+	color: #fffaf0;
+	background: #0a120ed6;
+
+	--app-data-gold: #ffc83d;
 }
 
 .room-body {
@@ -227,7 +213,8 @@
 	box-shadow:
 		0 0 0 10px #7a4a2c,
 		0 0 0 12px #17120f;
-	overflow: hidden;
+	/* Not even a focused field may push the title out. */
+	overflow: clip;
 	translate: -50% -50%;
 }
 
@@ -244,7 +231,7 @@
 }
 
 /* ---- a scene of its own */
-.farm-room[data-kind='scene'] {
+:is(.farm-room[data-kind='scene'], .farm-room .ember) {
 	color-scheme: dark;
 
 	--md-sys-color-on-surface: #fffaf0;
@@ -263,7 +250,9 @@
 	--app-surface-selected: #315e47;
 	--app-on-surface-selected: #fff;
 	--app-data-gold: #ffc83d;
+}
 
+.farm-room[data-kind='scene'] {
 	position: absolute;
 	inset: 0;
 	color: #fffaf0;
@@ -282,20 +271,8 @@
 	padding: 0.25rem 3rem 2.5rem;
 }
 
-.farm-room[data-room='forge'] {
-	background: radial-gradient(circle at 50% 62%, #8c3518, #4a1a10 42%, #1d0c09);
-}
-
-.farm-room[data-room='village'] {
-	background: radial-gradient(circle at 50% 40%, #2d3a6b, #171e40 55%, #0c1026);
-}
-
-.farm-room[data-room='style'] {
-	background: radial-gradient(circle at 34% 50%, #5b8f6c, #2f5a43 45%, #14271d);
-}
-
 .farm-room[data-room='roll'] {
-	background: repeating-conic-gradient(from 0deg at 33% 50%, #2b5a43 0deg 9deg, #235039 9deg 18deg);
+	background: repeating-conic-gradient(from 0deg at 33% 50%, var(--ray-a) 0deg 9deg, var(--ray-b) 9deg 18deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -507,41 +484,98 @@
 	min-width: 7rem;
 }
 
-/* ---- the furnace */
+/*
+ * ---- the furnace: what is on the anvil stands on a panel of embers, what goes in lies on paper beside it, and the
+ * one button that matters is always in sight
+ */
+.farm-room .ember {
+	padding: 1.25rem;
+	border-radius: 0.625rem;
+	color: #fffaf0;
+	background: radial-gradient(circle at 50% 40%, #9c3d1c, #55200f 55%, #2b110b);
+}
+
+.farm-world .farm-room .ember :is(.anvil-choose, .plain-button) {
+	border-color: #fffaf066;
+	color: #fffaf0;
+	background: #17120f73;
+}
+
+.farm-room[data-room='forge'][data-kind='book'] {
+	--book: min(54rem, 100svh - 5rem);
+
+	width: min(80rem, 100vw - 5rem);
+	height: var(--book);
+}
+
+.farm-room[data-room='forge'] .room-content {
+	gap: 1rem;
+}
+
 .farm-room .play-tabs {
 	justify-self: center;
 	width: min(100%, 30rem);
 }
 
-.farm-room[data-kind='scene'] .play-tabs button {
-	color: #fffaf0;
+/* Said once, before anything is chosen. */
+.farm-room .forge-lead {
+	justify-self: center;
+	max-width: 90ch;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	text-align: center;
+	text-wrap: balance;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.farm-room:has(.forge-fuel, .swap-chance, .pot-art.lit, .pot-low, .pot-room.cooking) .forge-lead {
+	display: none;
+}
+
+.farm-room .forge-columns {
+	gap: 1rem;
 }
 
 .farm-room .anvil {
 	min-height: 0;
 	padding-top: 1rem;
 	overflow: visible;
-	background: radial-gradient(closest-side, #ff8c32a6, transparent);
+	background: radial-gradient(closest-side, #ff8c3299, transparent);
 }
 
 .farm-room .anvil-card {
-	width: 9.5rem;
+	width: 8.5rem;
 }
 
 .farm-room .anvil-art {
-	width: 19rem;
+	width: 18rem;
+}
+
+.farm-room .anvil.empty {
+	justify-self: center;
+	width: min(100%, 26rem);
+	min-height: 10.5rem;
 }
 
 .forge-stage,
-.forge-fuel {
+.forge-fuel,
+.swap-view,
+.pot-view {
 	display: grid;
-	gap: 1rem;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 0.875rem;
 	min-width: 0;
 }
 
-.farm-room :is(.forge-fuel, .forge-side, .pot-throw, .pot-pick, .pot-low, .pot-room.cooking, .gate-plan) {
+.farm-room :is(.forge-fuel, .forge-side, .pot-throw, .pot-pick, .gate-plan) {
 	padding: 1.25rem;
-	border-radius: 0.5rem;
+	border-radius: 0.625rem;
+}
+
+.farm-room[data-room='forge'] :is(.forge-fuel, .forge-side, .pot-throw, .pot-pick) {
+	border: 1px solid #dcc99f;
+	background: #fffaf0;
 }
 
 .farm-room .forge-fuel .forge-part {
@@ -549,90 +583,307 @@
 	background: none;
 }
 
-.farm-room :is(.forge-history, .letters, .rules) {
-	padding: 0.5rem 1.25rem;
-	border-radius: 0.5rem;
+.farm-room .forge-fuel > .forge-part + .forge-part,
+.farm-room .forge-fuel > .charms {
+	padding-top: 0.875rem;
+	border-top: 1px solid #dcc99f;
+	border-radius: 0;
+}
+
+.farm-room .forge-fuel .play-warn {
+	display: grid;
+	justify-items: start;
+	gap: 0.625rem;
+}
+
+.farm-room .dust {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .farm-room .forge-history {
-	width: min(100%, 48rem);
-	justify-self: center;
+	padding: 0.25rem 1.25rem;
+	border-radius: 0.625rem;
 }
 
-.farm-room[data-kind='scene'] .forge-go .play-note {
+.farm-room .forge-history {
+	border: 1px solid #dcc99f;
+}
+
+.farm-room .ember :is(.anvil-name, .play-note),
+.farm-room .forge-go .play-note {
 	text-align: center;
+	text-wrap: balance;
 }
 
-.farm-room[data-kind='scene'] :is(.anvil-name, .forge-stage > .play-note) {
+/* A look ahead, before anything is in the bar. */
+.smash-odds.preview {
+	opacity: 0.72;
+}
+
+.farm-room .smash-odds .odds li span {
+	font-size: 0.8125rem;
+	white-space: nowrap;
+}
+
+.smash-facts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.625rem;
+}
+
+.smash-facts > div {
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
 	text-align: center;
+	background: #0000003d;
 }
 
+.smash-facts dt {
+	font-size: 0.8125rem;
+	color: #f3d9c4;
+}
+
+.smash-facts dd {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+}
+
+.go-odds {
+	display: none;
+	justify-content: center;
+	gap: 1.25rem;
+	font-size: 0.875rem;
+}
+
+.go-odds b {
+	font-variant-numeric: tabular-nums;
+	color: var(--part);
+}
+
+/* ---- what goes in */
+.farm-room .fodder {
+	gap: 0.875rem;
+}
+
+.farm-room .fodder-grid {
+	grid-template-columns: repeat(auto-fill, minmax(5.625rem, 1fr));
+	gap: 0.875rem 0.625rem;
+	padding: 0.3125rem;
+	margin: -0.3125rem;
+}
+
+.farm-room .fodder-grid .fodder-name {
+	min-height: 3.25rem;
+	font-size: 0.8125rem;
+}
+
+.farm-room .fodder-grid .fodder-name small {
+	font-size: 0.75rem;
+}
+
+.farm-room .fodder-steps {
+	grid-template-columns: none;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+}
+
+.farm-room .fodder-steps button {
+	min-width: 0;
+}
+
+/* ---- the wheel */
 .farm-room .swap-stage {
-	width: min(100%, 23rem);
+	width: min(100%, 15rem);
 }
 
+.farm-room .choosing .swap-stage {
+	width: min(100%, 12rem);
+}
+
+.swap-view .play-buttons {
+	justify-content: center;
+}
+
+.swap-chance {
+	font-size: 1.125rem;
+	text-align: center;
+}
+
+.swap-chance strong {
+	font-size: 2.25rem;
+	font-weight: 800;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+	color: #ffc83d;
+}
+
+/* ---- the pot */
 .pot-columns {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 1.25rem;
+	gap: 1rem;
 }
 
-:is(.pot-throw, .pot-fire, .pot-pick, .pot-low) {
+:is(.pot-throw, .pot-fire, .pot-low) {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	align-content: start;
 	gap: 1rem;
 }
 
-.forge-main > .play-buttons {
-	justify-content: center;
-}
-
 .pot-art {
-	width: min(100%, clamp(11rem, 26cqi, 20rem));
+	width: 11rem;
 	margin-inline: auto;
 	overflow: visible;
 }
 
+.pot-art text {
+	font-size: 52px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	fill: #fffaf0;
+	stroke: #17120f;
+	stroke-width: 9;
+	paint-order: stroke;
+	stroke-linejoin: round;
+}
+
 .pot-flame {
-	fill: #ff8a3c;
+	fill: #6d4a3a;
 	stroke: #17120f;
 	stroke-width: 5;
 	stroke-linejoin: round;
+	transition: fill 200ms;
+}
+
+.pot-art.lit .pot-flame {
+	fill: #ff8a3c;
 }
 
 .farm-room .pot-art .iron {
 	fill: #6d7380;
 }
 
-.farm-room .pot-fire .pot-go [data-slot='button'] {
-	flex: 1;
-	min-height: 3.5rem;
-	font-size: 1.125rem;
+.pot-sum {
+	display: grid;
+	gap: 0.875rem;
+}
+
+.pot-sum p {
+	font-size: 1.0625rem;
+	line-height: 1.5;
+}
+
+.pot-sum p strong {
+	color: var(--part);
+}
+
+.ember .pot-sum p {
+	text-align: center;
+}
+
+.pot-room summary {
+	min-height: 2.75rem;
+	align-content: center;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.pot-detail .pot-rows,
+.pot-each .pot-piles {
+	padding-top: 0.5rem;
+}
+
+.farm-room .pot-pick > .fodder,
+.farm-room .pot-pick > .play-empty {
+	margin-top: 0.75rem;
+}
+
+.farm-room .pot-go [data-slot='button'] {
+	flex: 1 1 8.5rem;
+	min-height: 3.25rem;
+	padding-inline: 0.625rem;
+	font-size: clamp(0.9375rem, 0.75rem + 0.8cqi, 1.0625rem);
+}
+
+/* The next step is always within reach. */
+.farm-room :is(.pot-low, .pot-room.cooking) .pot-go {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	padding-block: 0.75rem;
+	border-top: 1px solid #dcc99f;
+	background: #fbf3e1;
+}
+
+@container farm (max-width: 67.99rem) {
+	/* Opened up, so the button can stay in view past the list of fodder. */
+	.farm-room :is(.forge-columns > .forge-main:has(.forge-go), .pot-columns > .pot-fire) {
+		display: contents;
+	}
+
+	.farm-room :is(.forge-columns, .pot-columns) :is(.forge-go, .pot-go) {
+		position: sticky;
+		bottom: 0;
+		z-index: 3;
+		order: 9;
+		padding-block: 0.625rem 0.75rem;
+		border-top: 1px solid #dcc99f;
+		background: #fbf3e1;
+	}
+
+	.farm-room .play-error {
+		order: 10;
+	}
+
+	.go-odds {
+		display: flex;
+	}
+
+	.farm-room .swap-stage {
+		width: min(100%, 11rem);
+	}
+
+	.farm-room .anvil-card {
+		width: 7rem;
+	}
+
+	.farm-room .anvil-art {
+		width: 15rem;
+	}
+
+	/* One column until there is room for all of it: half a window is neither. */
+	.farm-room .forge-columns:has(.forge-side) {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 @container farm (min-width: 68rem) {
+	/* Header, tabs, history and the space between them. */
+	.farm-room[data-room='forge'] {
+		--columns: calc(var(--book) - 15.5rem);
+	}
+
 	.farm-room .forge-columns:has(.forge-side) {
 		grid-template-columns: minmax(0, 1fr) 27.5rem;
-		gap: 1.75rem;
 	}
 
 	.farm-room .forge-main:has(.forge-fuel) {
-		grid-template: 'fuel stage' auto 'fuel go' auto 'fuel rest' 1fr / 20rem minmax(0, 1fr);
-		gap: 1rem 1.75rem;
+		grid-template: 'fuel stage' auto 'fuel go' auto 'fuel rest' 1fr / 18rem minmax(0, 1fr);
+		gap: 0.75rem 1rem;
+		align-items: start;
 	}
 
-	.farm-room .forge-main:not(:has(.forge-fuel)) {
-		width: min(100%, 34rem);
-		justify-self: center;
+	.farm-room .forge-main:has(.swap-view) {
+		gap: 0.75rem;
 	}
 
 	.farm-room .forge-fuel {
 		grid-area: fuel;
-		align-content: start;
 	}
 
-	.farm-room .forge-stage {
+	.farm-room .forge-main:has(.forge-fuel) .forge-stage {
 		grid-area: stage;
 	}
 
@@ -645,29 +896,123 @@
 		align-self: start;
 	}
 
-	.farm-room .pot-columns {
-		grid-template: 'fire throw' auto 'fire pick' 1fr / minmax(0, 1fr) minmax(0, 1.05fr);
-		gap: 0 2.5rem;
+	/* The lists are what scrolls, so the odds and the button stay where they are. */
+	.farm-room .forge-side,
+	.farm-room .pot-columns .pot-pick {
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: #c9b27c transparent;
 	}
 
-	.farm-room .pot-throw {
-		grid-area: throw;
-		border-radius: 0.5rem 0.5rem 0 0;
+	.farm-room .forge-side {
+		max-height: max(20rem, var(--columns));
+	}
+
+	.farm-room .pot-columns {
+		grid-template: 'fire throw' auto 'fire pick' 1fr / minmax(0, 1fr) minmax(0, 1.1fr);
+		gap: 0 1rem;
 	}
 
 	.farm-room .pot-fire {
 		grid-area: fire;
+		gap: 0.75rem;
 	}
 
-	.farm-room .pot-pick {
+	.farm-room .pot-columns .pot-throw {
+		grid-area: throw;
+		padding-bottom: 0.5rem;
+		border-bottom: 0;
+		border-radius: 0.625rem 0.625rem 0 0;
+	}
+
+	.farm-room .pot-columns .pot-pick {
 		grid-area: pick;
+		max-height: max(14rem, var(--columns) - 14.5rem);
 		padding-top: 0;
-		border-radius: 0 0 0.5rem 0.5rem;
+		border-top: 0;
+		border-radius: 0 0 0.625rem 0.625rem;
 	}
+}
 
-	.farm-room .pot-low {
-		width: min(100%, 60rem);
-		justify-self: center;
+/* An ordinary screen: the picture gives way so that the button stays in the window. */
+@media (max-height: 72rem) {
+	@container farm (min-width: 68rem) {
+		.farm-room .anvil {
+			padding-block: 0 0.25rem;
+		}
+
+		.farm-room .anvil-card {
+			width: 6.75rem;
+			margin-bottom: 3.25rem;
+		}
+
+		.farm-room .anvil-art {
+			bottom: 3.5rem;
+			width: 14rem;
+		}
+
+		.farm-room :is(.forge-stage, .swap-view, .pot-view) {
+			gap: 0.625rem;
+		}
+
+		.farm-room .forge-main:not(.choosing) .swap-stage {
+			width: min(100%, 12rem);
+		}
+	}
+}
+
+/* A small laptop: only what is needed to decide. */
+@media (max-height: 56rem) {
+	@container farm (min-width: 68rem) {
+		.farm-room[data-room='forge'] {
+			--columns: calc(var(--book) - 13rem);
+		}
+
+		.farm-room[data-room='forge'] .room-content {
+			gap: 0.75rem;
+			padding-block: 0.75rem;
+		}
+
+		.farm-room .ember {
+			padding: 0.75rem 1rem;
+		}
+
+		.farm-room .forge-stage > .play-note,
+		.farm-room .pot-power {
+			display: none;
+		}
+
+		.farm-room .anvil-card {
+			width: 4.75rem;
+			margin-bottom: 2.625rem;
+		}
+
+		.farm-room .anvil-art {
+			bottom: 3.25rem;
+			width: 11rem;
+		}
+
+		.farm-room .pot-art {
+			width: 8rem;
+		}
+
+		.farm-room .smash-odds .odds ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 0.5rem;
+		}
+
+		.farm-room .smash-odds .odds li strong {
+			font-size: 1.0625rem;
+		}
+
+		.farm-room .forge-main:not(.choosing) .swap-stage {
+			width: min(100%, 8rem);
+		}
+
+		.farm-room .swap-chance strong {
+			font-size: 1.75rem;
+		}
 	}
 }
 
@@ -676,179 +1021,668 @@
 	max-width: 20rem;
 }
 
-/* ---- the neighbours at night */
-.village-room {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 1.5rem;
+/*
+ * ---- the neighbours: houses on the left, the yard at night in the middle, the plan on the right. Three steps from
+ * left to right, and on a phone from top to bottom.
+ */
+.farm-room[data-room='village'][data-kind='book'] {
+	--book: min(54rem, 100svh - 5rem);
+
+	width: min(80rem, 100vw - 5rem);
+	height: var(--book);
 }
 
-.farm-room :is(.gate, .gate-yard, .gate-plan) {
+.village-room,
+.village,
+.gate,
+.gate-yard,
+.gate-plan,
+.plan-go,
+.village-more {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	align-content: start;
 	gap: 1rem;
+	min-width: 0;
 }
 
-/* Houses first, then letters and the ranking. */
-.village .street {
-	order: -1;
+.village-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem 1.5rem;
 }
 
-.village > :is(.play-tip, .debt, .play-error) {
-	order: -2;
+.village-room .play-tabs {
+	flex: 1 1 18rem;
+	grid-template-columns: none;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	max-width: 27.5rem;
 }
 
-.farm-room .gate-plan {
-	align-self: start;
+.village-head > p {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.village-head svg {
+	flex: none;
+}
+
+.village-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 2.75rem;
+}
+
+.village-title .farm-icon-button {
+	margin-right: -0.5rem;
+}
+
+.village-room h4 {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.village-room h4 .number {
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
 }
 
 .farm-room .gate-back {
 	justify-self: start;
 }
 
-.farm-room .gate .farm-scene {
-	border: 3px solid #17120f;
+/* a house */
+.village .street {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 0.75rem;
 }
 
-/* Thieves only come at night. */
-.farm-room .gate .farm-scene .farm-dark {
-	fill: #0a144080;
+.farm-room .street > li {
+	position: relative;
+	gap: 0.625rem;
+	padding: 0.875rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #fffaf0;
 }
 
-.farm-room .gate .farm-scene .farm-lights {
-	display: inline;
+.farm-room .street > li.closed {
+	background: #f3e6c8;
 }
 
-.farm-room .raid-plan {
-	padding: 0;
-	background: none;
+.farm-room .street > li:hover {
+	border-color: #b99b66;
 }
 
-.farm-room .raid-chance strong {
-	display: block;
-	font-family: var(--font-serif);
-	font-size: 2.375rem;
-	font-weight: 800;
-	line-height: 1.2;
+.farm-room .street > li.here {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
 }
 
-.farm-room .raid-go {
-	flex: 1;
-	min-height: 3.5rem;
-	font-size: 1.125rem;
+.farm-room .street > li:has(button:focus-visible) {
+	outline: 3px solid #315e47;
+	outline-offset: 2px;
 }
 
-.farm-room .debt {
+.street h3 {
+	font-size: 1.0625rem;
+	line-height: 1.3;
+}
+
+.street header p {
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.yard {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 3.25rem));
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.yard li {
+	position: relative;
+}
+
+.yard > .play-note {
+	grid-column: 1 / -1;
+}
+
+.yard .yard-more {
+	font-size: 0.875rem;
+	font-weight: 700;
+	text-align: center;
+}
+
+.yard .plus-tag {
+	top: -0.25rem;
+	right: -0.25rem;
+	padding: 0 0.1875rem;
+	font-size: 0.6875rem;
+}
+
+.closed .yard {
+	filter: grayscale(0.8);
+	opacity: 0.6;
+}
+
+.street-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-top: auto;
+}
+
+.house-state {
+	display: grid;
+	gap: 0.125rem;
+	min-width: 0;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.house-state span {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: #6b5644;
+}
+
+.house-state .open {
+	font-weight: 700;
+	color: #2c6245;
+}
+
+.house-state .shut {
+	font-weight: 600;
+	color: #8a4a12;
+}
+
+.house-state svg {
+	flex: none;
+}
+
+/* The whole card is the button. */
+.street-foot button::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+/* a dog to take back */
+.debt {
+	display: grid;
+	grid-template-columns: 3.75rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem 0.875rem;
+	padding: 0.875rem;
+	border-radius: 0.625rem;
 	color: #fffaf0;
 	background: #5a1f1a;
 }
 
-.farm-room .street > .here {
-	box-shadow: 0 0 0 3px #ffc83d;
+.farm-room .debt h3 {
+	font-size: 1.0625rem;
+	line-height: 1.35;
 }
 
-.farm-room .street > li {
-	border: 0;
+.debt .play-note {
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: #f3d9c4;
 }
 
-@container farm (min-width: 65rem) {
-	.village-room:has(.gate) {
-		grid-template-columns: 19rem minmax(0, 1fr);
-		gap: 1.75rem;
-	}
-
-	.village-room:has(.gate) .village {
-		grid-area: 1 / 1;
-	}
-
-	.village-room:has(.gate) .street {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.village-room .gate {
-		grid-area: 1 / 2;
-		grid-template-columns: minmax(0, 1fr) 23.5rem;
-		gap: 1.75rem;
-	}
-
-	.village-room .gate-back {
-		display: none;
-	}
-
-	.village-room .gate-yard .target-list {
-		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-	}
-
-	.village-room .gate-plan .raid-plan {
-		order: -1;
-	}
-
-	/* What a tool does is told in the bag; here three stand in a row. */
-	.village-room .gate-plan .tool-list {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-
-	.village-room .gate-plan .tool-list button {
-		grid-template-columns: minmax(0, 1fr);
-		justify-items: center;
-		align-content: start;
-		gap: 0.25rem;
-		height: 100%;
-		text-align: center;
-	}
-
-	.village-room .gate-plan .tool-list small + small {
-		display: none;
-	}
-
-	.village-room:has(.gate) .plus-board {
-		grid-template-columns: minmax(0, 1fr);
-	}
+.debt [data-slot='button'] {
+	grid-column: 1 / -1;
+	width: 100%;
 }
 
-/* ---- clothes */
+/* the yard at night */
+.gate-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0 1rem;
+}
+
+.gate-night {
+	overflow: hidden;
+	border-radius: 0.625rem;
+	background: #171e40;
+}
+
+.farm-room .gate-night .farm-scene {
+	border-radius: 0;
+}
+
+/* Thieves only come at night. */
+.gate-night .farm-scene .farm-dark {
+	fill: #0a144080;
+}
+
+.gate-night .farm-scene .farm-lights {
+	display: inline;
+}
+
+.target-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+	gap: 0.5rem;
+}
+
+.farm-room .target-list button {
+	display: grid;
+	grid-template-columns: 3rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.625rem;
+	height: 100%;
+	padding: 0.5rem;
+}
+
+.farm-room :is(.target-list, .tool-list) button {
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #fffaf0;
+}
+
+.farm-room :is(.target-list, .tool-list) button:hover:enabled {
+	border-color: #b99b66;
+}
+
+.farm-room :is(.target-list, .tool-list) button[aria-pressed='true'] {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.farm-room .target-list button > .target-card {
+	outline: 0;
+}
+
+.target-list .fodder-name {
+	font-size: 0.875rem;
+	line-height: 1.3;
+}
+
+.target-list .fodder-name small {
+	font-size: 0.75rem;
+}
+
+.target-list .fodder-name strong {
+	display: block;
+	font-size: 1rem;
+	font-weight: 800;
+}
+
+.target-list .plus-tag {
+	margin-left: 0.375rem;
+	font-size: 0.75rem;
+}
+
+/* the plan */
+.farm-room .gate-plan {
+	border: 1px solid #dcc99f;
+	background: #fffaf0;
+}
+
+.raid-plan {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.raid-aim {
+	display: grid;
+	grid-template-columns: 4.5rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.875rem;
+}
+
+.raid-chance {
+	font-size: 0.9375rem;
+	line-height: 1.4;
+}
+
+.raid-chance strong {
+	display: block;
+	font-size: 2.25rem;
+	font-weight: 800;
+	line-height: 1.15;
+	color: #315e47;
+}
+
+.raid-why {
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+.raid-why > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-block: 0.375rem;
+	border-bottom: 1px solid #ecdcb8;
+}
+
+.raid-why dt {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.raid-why dd {
+	margin: 0;
+	font-weight: 700;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.farm-room .plan-hint {
+	padding: 1.25rem 1rem;
+	border: 1px dashed #b99b66;
+	border-radius: 0.625rem;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.tool-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+	gap: 0.5rem;
+}
+
+.tool-list button {
+	display: grid;
+	grid-template-columns: 2.25rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	height: 100%;
+	min-height: 3.5rem;
+	padding: 0.5rem 0.75rem;
+	line-height: 1.4;
+	text-align: left;
+	color: inherit;
+}
+
+.tool-list button:disabled {
+	opacity: 0.5;
+}
+
+.tool-list small {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.tool-list small:last-child {
+	display: block;
+}
+
+.farm-room .raid-go {
+	width: 100%;
+	min-height: 3.25rem;
+	font-size: 1.0625rem;
+	text-wrap: balance;
+}
+
+/* the ranking and the letters */
+.village-more {
+	justify-self: center;
+	width: min(100%, 60rem);
+}
+
+.farm-room .village-more .plus-board {
+	padding: 0;
+	background: none;
+}
+
+.farm-room .village-more .plus-board > * {
+	align-self: start;
+	padding: 1.25rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #fffaf0;
+}
+
+.letters {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 0.75rem;
+}
+
+.letters li {
+	padding: 0.5rem 1rem;
+	border-radius: 0.25rem;
+	line-height: 1.5rem;
+	color: #3d3021;
+	background: repeating-linear-gradient(#fffaf0 0 calc(1.5rem - 1px), #eadfbd calc(1.5rem - 1px) 1.5rem) 0
+		0.375rem;
+}
+
+.letters p {
+	font-family: var(--font-serif);
+	font-style: italic;
+}
+
+.letters small {
+	display: block;
+	text-align: right;
+}
+
+.farm-room .village .rules {
+	padding: 0;
+	background: none;
+}
+
+.rules ul {
+	display: grid;
+	gap: 0.375rem;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.rules strong {
+	color: var(--md-sys-color-on-surface);
+}
+
+/* One column: the button that robs follows along the bottom. */
+.village-room:not(.beside) .plan-go {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	padding-block: 0.75rem;
+	border-top: 1px solid #dcc99f;
+	background: #fbf3e1;
+}
+
+/* Side by side: each column scrolls by itself and the button stays where it is. */
+.village-room.beside {
+	grid-template-rows: auto minmax(0, 1fr);
+	height: calc(var(--book) - 8rem);
+}
+
+.beside .village-columns {
+	display: grid;
+	grid-template-columns: 17.5rem minmax(0, 1fr);
+	gap: 1.25rem;
+	min-height: 0;
+}
+
+.beside .gate {
+	grid-template: 'yard plan' minmax(0, 1fr) 'yard go' auto / minmax(0, 1fr) 20.5rem;
+	align-content: stretch;
+	gap: 0.875rem 1.25rem;
+	min-height: 0;
+}
+
+.beside .gate-yard {
+	grid-area: yard;
+}
+
+.beside .gate-plan {
+	grid-area: plan;
+	align-self: start;
+	max-height: 100%;
+}
+
+.beside .plan-go {
+	grid-area: go;
+}
+
+.beside :is(.village, .gate-yard, .gate-plan, .village-more) {
+	/* Rows keep their height and the column scrolls, even where a row clips what it holds. */
+	grid-auto-rows: max-content;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #c9b27c transparent;
+}
+
+.beside :is(.village-title, .gate-title) {
+	min-height: 2rem;
+}
+
+/* The picture leaves room for the dogs under it: what does not fit is sky. */
+.beside .gate-night {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 11;
+	max-height: max(16rem, var(--book) - 31.5rem);
+}
+
+.beside .gate-night .farm-scene {
+	position: absolute;
+	inset: auto 0 0;
+	max-width: none;
+}
+
+/* Told again above the yard. */
+.beside .street header p span {
+	display: none;
+}
+
+.beside .street {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.beside .street-foot button {
+	position: absolute;
+	inset: 0;
+	height: auto;
+	opacity: 0;
+}
+
+/* ---- clothes: the mirror on the left, the shop on the right, and the till under it */
+.farm-room[data-room='style'][data-kind='book'] {
+	--book: min(48rem, 100svh - 5rem);
+
+	width: min(72.5rem, 100vw - 5rem);
+	height: var(--book);
+}
+
 .farm-room .style-room {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 1.5rem;
+	gap: 1.25rem;
+}
+
+.farm-room .style-tabs {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.125rem;
+	padding: 0.125rem;
+	border-radius: 0.625rem;
+	background: #f0e1bd;
+}
+
+.farm-room .style-tabs button {
+	min-height: 2.75rem;
+	padding: 0.25rem;
+	border: 0;
+	border-radius: 0.5rem;
+	font-size: 0.9375rem;
+	line-height: 1.25;
+	text-align: center;
+	color: #2a180c;
+	background: none;
+}
+
+.farm-room .style-tabs button[aria-pressed='true'] {
+	font-weight: 650;
+	color: #fff;
+	background: #315e47;
 }
 
 .style-view {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	align-content: center;
-	justify-items: center;
-	gap: 0.75rem;
+	align-content: start;
+	gap: 0.875rem;
 	min-width: 0;
+}
+
+.style-mirror {
+	position: relative;
+	display: grid;
+	place-items: end center;
+	min-height: 17rem;
+	padding: 1rem;
+	overflow: hidden;
+	border-radius: 0.625rem;
+	color: #fffaf0;
+	background:
+		radial-gradient(ellipse 42% 9% at 50% 91%, #0f2a1c80, transparent),
+		radial-gradient(circle at 50% 42%, #7fb08a, #4a7d5c 46%, #2f5a43);
 }
 
 .farm-room .style-stage {
 	position: relative;
-	width: min(100%, 17rem);
+	width: min(100%, 15rem);
 	aspect-ratio: 4 / 5;
 	container-type: inline-size;
 	overflow: visible;
 	background: none;
 }
 
-.farm-room .style-view h3 {
-	font-size: 1.625rem;
+.style-trying {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.75rem;
+	z-index: 2;
+	padding: 0.25rem 0.75rem;
+	border-radius: 1rem;
+	font-size: 0.875rem;
+	font-weight: 650;
+	color: #2a180c;
+	background: #ffc83d;
 }
 
 .farm-room .style-dogs {
 	display: flex;
 	gap: 0.5rem;
 	max-width: 100%;
-	padding: 0.25rem;
+	padding: 0.3125rem 0.3125rem 0.5rem;
 	overflow-x: auto;
 	scrollbar-width: thin;
+	scrollbar-color: #c9b27c transparent;
 }
 
 .style-dogs > li {
 	/* Holds the hidden name, which would widen the room otherwise. */
 	position: relative;
-	flex: 0 0 4rem;
+	flex: 0 0 3.75rem;
 }
 
 .style-dogs > li:has([data-slot='button']) {
@@ -864,25 +1698,271 @@
 	clip-path: inset(50%);
 }
 
-.farm-room .style-dogs .kennel-card[aria-pressed='true'] .kennel-picture {
-	outline-color: #ffc83d;
-}
-
 .farm-room .style-choices {
-	align-self: center;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
 	justify-items: stretch;
-	padding: 1.25rem;
-	border-radius: 0.5rem;
+	gap: 1rem;
+	min-width: 0;
 }
 
-@container farm (min-width: 60rem) {
+.farm-room .style-shelf {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.625rem;
+}
+
+.farm-room .style-shelf button {
+	position: relative;
+	align-content: center;
+	gap: 0.25rem;
+	min-height: 7rem;
+	padding: 0.75rem 0.375rem 0.625rem;
+	border-color: #dcc99f;
+	border-radius: 0.625rem;
+	font-weight: 600;
+	background: #fffaf0;
+}
+
+.farm-room .style-shelf button:hover {
+	border-color: #b99b66;
+}
+
+.farm-room .style-shelf button[aria-pressed='true'] {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.farm-room .style-shelf svg:not(.bones svg) {
+	width: auto;
+	height: 2.75rem;
+}
+
+.farm-room .style-shelf i {
+	width: 2.75rem;
+	height: 2.75rem;
+}
+
+.farm-room .style-shelf small {
+	font-weight: 500;
+}
+
+.farm-room .style-shelf .short-of {
+	color: #a8321f;
+}
+
+.farm-room .style-shelf .in-use {
+	font-weight: 700;
+	color: #315e47;
+}
+
+/* What the choice costs and does, always in the same place. */
+.style-till {
+	display: grid;
+	gap: 0.625rem;
+	padding: 0.875rem 1rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #f3e6c8;
+}
+
+.style-till > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem 1rem;
+}
+
+.style-till p {
+	flex: 1 1 11rem;
+	margin: 0;
+	line-height: 1.45;
+}
+
+.style-till p strong {
+	display: block;
+}
+
+.style-till .buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.farm-room .style-name label {
+	font-size: 0.875rem;
+}
+
+/* ---- the farm itself, seen from afar */
+.style-tiles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.625rem;
+}
+
+.style-tiles.walls {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.style-tiles button {
+	display: grid;
+	align-content: start;
+	gap: 0.375rem;
+	width: 100%;
+	height: 100%;
+	padding: 0.375rem 0.375rem 0.5rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: center;
+	color: inherit;
+	background: #fffaf0;
+}
+
+.style-tiles button[aria-pressed='true'] {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.style-tiles button:disabled:not([aria-pressed='true']) {
+	opacity: 0.62;
+}
+
+.style-tiles :is(img, svg.tile, .none) {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 14 / 9;
+	overflow: hidden;
+	border-radius: 0.375rem;
+	color: #6b5644;
+	background: #d6eef0;
+}
+
+.style-tiles .walls-back {
+	background: #33584a;
+}
+
+.style-tiles small {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	font-weight: 500;
+	color: #6b5644;
+}
+
+.farm-room .style-choices .farm-block {
+	display: grid;
+	justify-items: stretch;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.farm-room .style-choices .farm-block + .farm-block {
+	padding-top: 1rem;
+	border-top: 1px solid #dcc99f;
+}
+
+.farm-room .style-choices :is(h3, h4) {
+	margin: 0;
+	font-size: 1.125rem;
+}
+
+@container farm (min-width: 56rem) {
+	/* Both sides fill the popup and scroll by themselves. */
 	.farm-room .style-room {
-		grid-template-columns: minmax(0, 1fr) 29rem;
-		gap: 2rem;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: 1.5rem;
+		height: calc(var(--book) - 8rem);
+	}
+
+	.farm-room .style-view {
+		grid-template-rows: minmax(0, 1fr) auto auto;
+		align-content: stretch;
+		min-height: 0;
+	}
+
+	.style-mirror {
+		min-height: 0;
 	}
 
 	.farm-room .style-stage {
-		width: min(100%, 27rem, 52svh);
+		width: auto;
+		height: min(100%, 26rem);
+	}
+
+	.farm-room .style-choices {
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		align-content: stretch;
+		align-self: stretch;
+		min-height: 0;
+	}
+
+	.style-scroll {
+		min-height: 0;
+		padding-right: 0.375rem;
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: #c9b27c transparent;
+	}
+}
+
+.style-scroll {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 1rem;
+}
+
+@container farm (max-width: 55.99rem) {
+	/* The dog stays on top while its clothes are scrolled through; the name can wait until the end. */
+	.farm-room .style-view {
+		display: contents;
+	}
+
+	.style-mirror {
+		position: sticky;
+		top: 0;
+		z-index: 3;
+		min-height: 12.5rem;
+		padding: 0.75rem;
+	}
+
+	.farm-room .style-stage {
+		width: 9rem;
+	}
+
+	.farm-room .style-room {
+		gap: 0.875rem;
+	}
+
+	.farm-room .style-name {
+		order: 3;
+	}
+
+	.farm-room .style-shelf button {
+		min-height: 6.25rem;
+	}
+
+	.farm-room .style-till {
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+	}
+
+	.farm-room .style-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
 
@@ -938,10 +2018,26 @@
 	font-size: 1.125rem;
 }
 
+/* ---- rolling: the deck on a stage of its own, what can come out of it on paper beside it */
+.farm-room[data-room='roll'] {
+	--ray-a: #2b5a43;
+	--ray-b: #235039;
+}
+
+.farm-room[data-room='roll']:has(.festive) {
+	--ray-a: #a82a21;
+	--ray-b: #98221b;
+}
+
 .farm-room .roll-panel .panel-heading {
 	position: fixed;
-	top: calc(1.375rem + var(--safe-top));
-	right: 5.5rem;
+	top: calc(1.25rem + var(--safe-top));
+	right: 5rem;
+}
+
+.farm-room .roll-panel .sound-toggle {
+	margin: 0;
+	color: inherit;
 }
 
 .roll-lab > summary {
@@ -951,22 +2047,131 @@
 }
 
 /* Rolling costs tickets, not bones. */
-.farm-room[data-room='roll'] .room-wallet,
-.farm-room .roll-panel .panel-heading .gacha-pill {
+.farm-room[data-room='roll'] .room-wallet {
 	display: none;
 }
 
 .farm-room .roll-panel .gacha-panel-body {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	gap: 1.5rem;
+	width: 100%;
+	max-width: 84rem;
+	margin-inline: auto;
 }
 
-.farm-room .rate-table caption {
-	padding: 0.75rem 0 0.25rem;
-	background: #fbf3e1;
-	box-shadow:
-		-1.25rem 0 #fbf3e1,
-		1.25rem 0 #fbf3e1;
+.roll-stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	justify-items: center;
+	align-content: center;
+	gap: 0.875rem;
+	padding-block: 0.5rem 1rem;
+	text-align: center;
+}
+
+.roll-stage > .roll-title {
+	font-family: var(--font-serif);
+	font-size: clamp(1.625rem, 3.2cqi, 2.375rem);
+	font-weight: 700;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+.roll-stage > .roll-lead {
+	max-width: 44ch;
+	line-height: 1.5;
+	text-wrap: balance;
+	color: #f4e6cf;
+}
+
+.roll-stage .roll-tickets {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.25rem;
+	padding-inline: 1rem;
+	border-radius: 1.125rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: #fffaf0;
+	background: #0a120e8c;
+}
+
+.roll-tickets svg {
+	color: #ffc83d;
+}
+
+.roll-stage .roll-buttons {
+	flex-wrap: nowrap;
+	width: min(100%, 28rem);
+}
+
+.farm-room .roll-stage .roll-buttons button {
+	flex: 1;
+	min-height: 3.5rem;
+	font-size: 1.0625rem;
+}
+
+.farm-room .roll-stage .roll-buttons button:first-child {
+	color: #2a180c;
+	background: #ffc83d;
+}
+
+.farm-room .roll-stage .roll-buttons button:not(:first-child) {
+	border: 1px solid #fffaf066;
+	color: #fffaf0;
+	background: #0a120e66;
+}
+
+.roll-fan {
+	--fan: min(32cqi, 9rem);
+
+	position: relative;
+	width: var(--fan);
+	aspect-ratio: 3 / 4;
+	margin-block: 1.25rem 0.75rem;
+}
+
+.roll-fan > * {
+	position: absolute;
+	inset: 0;
+	border-radius: 0.625rem;
+	box-shadow: 0 0 0 2px #17120f;
+	transform: rotate(calc(var(--i) * 8deg));
+	transform-origin: 50% 120%;
+}
+
+/* Faces are worth seeing: further apart, with the best one in front. */
+.roll-fan.faces {
+	/* The outer corners hang below the middle card. */
+	margin-bottom: calc(var(--fan) * 0.36);
+}
+
+.roll-fan.faces > * {
+	z-index: calc(5 - max(var(--i), -1 * var(--i)));
+	transform: rotate(calc(var(--i) * 13deg));
+	transform-origin: 50% 165%;
+}
+
+.farm-room .roll-side {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 1rem;
+	margin: 0;
+	padding: 1.25rem;
+	border-radius: 0.75rem;
+}
+
+.farm-room .roll-side .style-tabs {
+	grid-template-columns: none;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+}
+
+.farm-room .roll-side :is(.finish-list, .rate-table, .gacha-note) {
+	margin: 0;
 }
 
 .farm-room .rate-matrix tbody th small {
@@ -977,115 +2182,22 @@
 	background: none;
 }
 
-.roll-stage {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	justify-items: center;
-	align-content: start;
-	gap: 1.25rem;
-	padding-block: 1rem 1.75rem;
-}
-
-.roll-stage > p:first-of-type {
-	font-family: var(--font-serif);
-	font-size: clamp(1.5rem, 3cqi, 2rem);
-	font-weight: 700;
-	text-align: center;
-}
-
-.roll-stage .roll-buttons {
-	flex-wrap: nowrap;
-	width: min(100%, 28rem);
-}
-
-.farm-room .roll-stage .roll-buttons button {
-	flex: 1;
-	min-height: 3.625rem;
-	font-size: 1.0625rem;
-}
-
-.farm-room .roll-stage .roll-buttons button:first-child {
-	color: #2a180c;
-	background: #ffc83d;
-}
-
-.roll-fan {
-	position: relative;
-	width: min(38vw, 12.5rem);
-	aspect-ratio: 3 / 4;
-	margin-block: 1.5rem 0.5rem;
-}
-
-.roll-fan img {
-	position: absolute;
-	inset: 0;
-	border-radius: 0.625rem;
-	box-shadow: 0 0 0 2px #17120f;
-	transform: rotate(calc(var(--i) * 8deg));
-	transform-origin: 50% 120%;
-}
-
-.farm-room .roll-side {
-	margin: 0;
-	padding: 1.25rem 1.25rem 0;
-	border-radius: 0.5rem 0.5rem 0 0;
-}
-
-.farm-room .roll-panel .rate-table {
-	margin: 0;
-	padding: 0 1.25rem;
-	background: #fbf3e1;
-	box-shadow:
-		-1.25rem 0 #fbf3e1,
-		1.25rem 0 #fbf3e1;
-	width: calc(100% - 2.5rem);
-	margin-inline: 1.25rem;
-}
-
-.farm-room .roll-panel .rate-table + .gacha-note {
-	padding: 0.75rem 1.25rem 1.25rem;
-	border-radius: 0 0 0.5rem 0.5rem;
-	color: #6b5644;
-	background: #fbf3e1;
-}
-
 @container farm (min-width: 62rem) {
 	.farm-room .roll-panel .gacha-panel-body {
-		grid-template: 'stage side' auto 'stage table' auto 'stage note' 1fr / minmax(0, 1fr) 33rem;
-		column-gap: 3rem;
+		grid-template-columns: minmax(0, 1fr) 35rem;
+		align-items: start;
+		gap: 3rem;
 	}
 
-	.farm-room .farm-room .rate-table caption {
-		padding: 0.75rem 0 0.25rem;
-		background: #fbf3e1;
-		box-shadow:
-			-1.25rem 0 #fbf3e1,
-			1.25rem 0 #fbf3e1;
-	}
-
-	.farm-room .rate-matrix tbody th small {
-		display: none;
-	}
-
-	.farm-room .rate-matrix td[style] {
-		background: none;
-	}
-
+	/* The deck stays in the middle of the window while the list beside it scrolls. */
 	.roll-stage {
-		grid-area: stage;
+		position: sticky;
+		top: 0;
+		min-height: min(46rem, 100svh - 7.5rem);
 	}
 
-	.farm-room .roll-side {
-		grid-area: side;
-	}
-
-	.farm-room .rate-table {
-		grid-area: table;
-	}
-
-	.farm-room .rate-table + .gacha-note {
-		grid-area: note;
-		align-self: start;
+	.roll-fan {
+		--fan: min(14rem, 24svh);
 	}
 }
 
@@ -1430,7 +2542,7 @@
 		overflow: hidden;
 	}
 
-	.farm-room[data-kind='book'] {
+	.farm-room[data-room][data-kind='book'] {
 		inset: calc(3.5rem + var(--safe-top)) 0 0;
 		width: auto;
 		height: auto;
@@ -1492,7 +2604,7 @@
 	}
 
 	.farm-room .roll-panel .panel-heading {
-		right: 4rem;
 		top: calc(0.75rem + var(--safe-top));
+		right: 3.5rem;
 	}
 }

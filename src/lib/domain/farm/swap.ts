@@ -11,7 +11,7 @@ export function swapChance(points: number, target: CardKey): number {
 /** Why this fodder cannot be swapped for `target`, in Vietnamese; null when it can. */
 export function swapProblem(fodder: CardCount[], target: CardKey): string | null {
 	const wanted = printingOf(target);
-	if (wanted.card.kind !== 'dog') return 'Đổi đời chỉ đổi lấy chó.';
+	if (wanted.card.kind !== 'dog') return 'Bạc chỉ chơi để lấy chó.';
 	if (!fodder.length) return 'Vui lòng bỏ phôi vào.';
 	const printings = fodder.map(({ key }) => printingOf(key));
 	if (printings.some(({ card }) => card.kind !== 'dog')) return 'Phôi phải là thẻ chó.';

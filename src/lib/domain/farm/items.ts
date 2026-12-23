@@ -57,7 +57,7 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
 		use: 'fun',
 		text: 'Bắn một phát, cả đàn giật mình. Chỉ để vui.'
 	},
-	dust: { name: 'Vụn phôi', tier: 'common', use: 'forge', points: 1, text: 'Thêm 1 điểm phôi cho Đập cộng.' },
+	dust: { name: 'Vụn phôi', tier: 'common', use: 'forge', points: 1, text: 'Thêm 1 điểm phôi cho Chó chặt.' },
 	shovel: { name: 'Xẻng', tier: 'common', use: 'farm', text: 'Đào ngay 1 thùng đồ.' },
 	lock: {
 		name: 'Ổ khóa',
@@ -86,7 +86,7 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
 		tier: 'odd',
 		use: 'forge',
 		points: 3,
-		text: 'Thêm 3 điểm phôi cho Đập cộng.'
+		text: 'Thêm 3 điểm phôi cho Chó chặt.'
 	},
 	clover: {
 		name: 'Cỏ bốn lá',
@@ -124,7 +124,7 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
 	},
 	'keep-charm': { name: 'Bùa giữ cấp', tier: 'rare', use: 'forge', text: 'Chặn tụt cấp trong một lần đập.' },
 	clock: { name: 'Đồng hồ', tier: 'rare', use: 'farm', text: 'Kho chứa thêm 12 giờ trong 3 ngày.' },
-	core: { name: 'Lõi phôi', tier: 'rare', use: 'forge', points: 10, text: 'Thêm 10 điểm phôi cho Đập cộng.' },
+	core: { name: 'Lõi phôi', tier: 'rare', use: 'forge', points: 10, text: 'Thêm 10 điểm phôi cho Chó chặt.' },
 	magnet: {
 		name: 'Nam châm',
 		tier: 'rare',

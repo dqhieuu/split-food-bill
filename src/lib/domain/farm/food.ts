@@ -135,7 +135,7 @@ export const RECIPES: Record<RecipeId, { name: string; dishes: string[]; text: s
 	breakfast: {
 		name: 'Bữa sáng sang chảnh',
 		dishes: ['puppuccino', 'donut-cun', 'sandwich-cun'],
-		text: '3 lần Đập cộng kế tiếp, mỗi lần tính như gia vị x1,5'
+		text: '3 lần Chó chặt kế tiếp, mỗi lần tính như gia vị x1,5'
 	},
 	bread: {
 		name: 'Combo bánh mì',

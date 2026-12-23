@@ -157,8 +157,8 @@ const SENTENCES = {
 	'pot-take': ({ value }, { count }) => `Vớt ${value ? `${count} thẻ` : 'thẻ'} ra khỏi nồi.`,
 	low: ({ value }, { batch, more, count }) =>
 		`Nấu lửa nhỏ ${batch}${more}. ${value ? `Ra ${count} thẻ xịn hơn` : 'Chưa ra thẻ nào'}.`,
-	'swap-won': (_, { dog, odds }) => `Đổi đời lấy ${dog}${odds}. Trúng!`,
-	'swap-lost': (_, { dog, odds }) => `Đổi đời lấy ${dog}${odds}. Trượt, phôi bay theo khói.`,
+	'swap-won': (_, { dog, odds }) => `Đánh bạc lấy ${dog}${odds}. Trúng!`,
+	'swap-lost': (_, { dog, odds }) => `Đánh bạc lấy ${dog}${odds}. Trượt, phôi bay theo khói.`,
 
 	// Tab "Sổ xương", one for each source and sink.
 	'earn-farm': () => 'Đàn chó kiếm được xương.',
@@ -169,7 +169,7 @@ const SENTENCES = {
 	'spend-upgrade': ({ value }) => (value ? `Nâng trại lên cấp ${number(value)}.` : 'Nâng cấp trại.'),
 	'spend-shop': () => 'Mua đồ ở tiệm tạp hóa.',
 	'spend-trade': () => 'Phí trao đổi thẻ.',
-	'spend-smash': () => 'Phí đập cộng. Thợ lò không làm không công.',
+	'spend-smash': () => 'Phí chó chặt. Thợ lò không làm không công.',
 	'spend-raid': () => 'Đi trộm hụt, bị chó cắn và phải đền.',
 	'spend-dress': () => 'Sắm đồ cho chó.',
 	'spend-dye': () => 'Phí nhuộm lông.',

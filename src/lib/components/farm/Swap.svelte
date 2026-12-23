@@ -18,7 +18,8 @@
 	import FodderPicker, { fullName, picked, total, type Picks } from './FodderPicker.svelte';
 	import KeyGuard from './KeyGuard.svelte';
 	import Precious from './Precious.svelte';
-	import OddsBar, { calm, isLost, percent, refocus, said } from './OddsBar.svelte';
+	import QuickPicks from './QuickPicks.svelte';
+	import { calm, isLost, percent, refocus, said } from './OddsBar.svelte';
 
 	let { store, gacha, farm }: { store: FarmStore; gacha: GachaStore; farm: FarmState } = $props();
 	type Body = FarmPlays['swap'][0];
@@ -42,6 +43,34 @@
 	const fodder = $derived(picked(picks, stock));
 	const points = $derived(fodderPoints(fodder));
 	const chance = $derived(target && fodder.length ? swapChance(points, target) : 0);
+
+	/** The most the spare dogs can reach for this one. Fodder has to be printed as well as the wanted dog. */
+	const bestFor = (key: CardKey) => {
+		const fits = all.filter(({ key: spareKey, count }) => !swapProblem([{ key: spareKey, count }], key));
+		return fits.length ? swapChance(fodderPoints(fits), key) : 0;
+	};
+	const best = $derived(target ? bestFor(target) : 0);
+	const GOALS = [0.25, 0.5, 0.75];
+
+	/** Dogs on the wish list first, then the rarest ones that are still missing. */
+	const QUICK = 6;
+	const quick = $derived.by(() => {
+		if (!all.length) return [];
+		const order = RANKS.map(({ id }) => id);
+		return CARDS.filter(
+			({ id, kind }) => kind === 'dog' && !FINISH_IDS.some((finish) => owned(keyOf(id, finish)))
+		)
+			.toSorted(
+				(a, b) =>
+					Number(farm.wishes.includes(b.id)) - Number(farm.wishes.includes(a.id)) ||
+					order.indexOf(b.rank) - order.indexOf(a.rank)
+			)
+			.slice(0, QUICK)
+			.map(({ id }) => {
+				const key = keyOf(id, 'plain');
+				return { key, note: `tối đa ${percent(bestFor(key), 0)}` };
+			});
+	});
 
 	/* Choosing the dog. */
 	let choosing = $state(false);
@@ -121,53 +150,68 @@
 {/snippet}
 
 <div class="forge-columns">
-	<div class="forge-main" bind:this={main}>
-		<div class="swap-stage">
-			{@render wheel(chance, 0, false)}
-			<div class="swap-target">
-				{#if wanted}
-					<GachaCard card={wanted.card} finish={wanted.finish} eager />
-				{:else}
-					<img src="/gacha/back.webp" alt="" width="360" height="480" />
-				{/if}
-			</div>
-		</div>
-		<div class="play-buttons">
-			<Button variant={target ? 'outline' : 'default'} onclick={() => (choosing = true)}>
-				{target ? 'Đổi con khác' : 'Chọn con muốn lấy'}
-			</Button>
-		</div>
-		{#if target && wanted}
-			<p class="anvil-name">
-				<strong>{wanted.card.name}</strong>, {rankOf(wanted.card.rank).name}, bản {finishOf(
-					wanted.finish
-				).name.toLowerCase()}
-			</p>
-			<OddsBar
-				label="Tỉ lệ Đổi đời"
-				parts={[
-					{ id: 'won', label: 'Trúng', chance },
-					{ id: 'lost', label: 'Trượt, mất hết phôi', chance: 1 - chance }
-				]}
-			/>
-			<p class="play-note">
-				Đang bỏ {total(fodder)} phôi, {points.toLocaleString('vi-VN')} điểm. Con này đáng {cardPoints(
-					target
-				).toLocaleString('vi-VN')} điểm. Bỏ thêm bao nhiêu cũng có lợi, nhưng không bao giờ tới 100%.
-			</p>
-			{#if stock.length}
-				<div class="play-buttons" role="group" aria-label="Bỏ nhanh">
-					{#each [0.25, 0.5, 0.75] as goal (goal)}
-						<Button
-							variant="outline"
-							disabled={store.busy}
-							onclick={() => picker?.fill((sum) => sum > 0 && swapChance(sum, target!) >= goal)}
-						>
-							Tới {percent(goal, 0)}
-						</Button>
-					{/each}
+	<div class="forge-main" class:choosing={!target} bind:this={main}>
+		<div class="swap-view ember">
+			<div class="swap-stage">
+				{@render wheel(chance, 0, false)}
+				<div class="swap-target">
+					{#if wanted}
+						<GachaCard card={wanted.card} finish={wanted.finish} eager />
+					{:else}
+						<img src="/gacha/back.webp" alt="" width="360" height="480" />
+					{/if}
 				</div>
+			</div>
+			<div class="play-buttons">
+				<Button
+					variant={target ? 'outline' : 'default'}
+					class={target ? 'plain-button' : ''}
+					onclick={() => (choosing = true)}
+				>
+					{target ? 'Đổi con khác' : 'Chọn con muốn lấy'}
+				</Button>
+			</div>
+			{#if target && wanted}
+				<p class="anvil-name">
+					<strong>{wanted.card.name}</strong>, {rankOf(wanted.card.rank).name}, bản {finishOf(
+						wanted.finish
+					).name.toLowerCase()}
+				</p>
+				<p class="swap-chance">
+					{#if fodder.length}<strong>{percent(chance)}</strong> trúng
+					{:else}Chưa bỏ phôi nào{/if}
+				</p>
+				<p class="play-note">
+					{#if fodder.length}Đang bỏ {total(fodder)} phôi, {points.toLocaleString('vi-VN')} điểm.{/if}
+					Con này đáng {cardPoints(target).toLocaleString('vi-VN')} điểm, bỏ càng nhiều càng dễ trúng nhưng không
+					bao giờ tới 100%.
+				</p>
+				{#if stock.length}
+					<div class="play-buttons" role="group" aria-label="Bỏ nhanh">
+						{#each GOALS as goal (goal)}
+							<Button
+								variant="outline"
+								class="plain-button"
+								disabled={store.busy || best < goal}
+								onclick={() => picker?.fill((sum) => sum > 0 && swapChance(sum, target!) >= goal)}
+							>
+								Tới {percent(goal, 0)}
+							</Button>
+						{/each}
+					</div>
+					{#if best < GOALS[GOALS.length - 1]}
+						<p class="play-note">Bỏ hết phôi đang có thì được nhiều nhất {percent(best)}.</p>
+					{/if}
+				{/if}
+			{:else}
+				{#if quick.length}
+					<QuickPicks title="Mấy con bạn còn thiếu" picks={quick} onpick={(key) => (target = key)} />
+				{:else if !all.length}
+					<p class="play-note">Chưa có con chó trùng nào để làm phôi. Quay thêm rồi quay lại nhé.</p>
+				{/if}
 			{/if}
+		</div>
+		{#if target}
 			<Precious
 				bind:this={guard}
 				cards={fodder}
@@ -182,13 +226,12 @@
 							? `Quay, ${percent(chance)} trúng`
 							: 'Bỏ phôi vào đã'}
 				</Button>
-				<p class="play-note">Trượt là mất hết phôi, không hoàn lại cái nào.</p>
+				<p class="play-note">
+					{fodder.length
+						? `Còn ${percent(1 - chance)} là trượt, mất hết ${total(fodder)} phôi.`
+						: 'Chọn mức muốn tới, hoặc chạm vào từng phôi.'}
+				</p>
 			</div>
-		{:else}
-			<p class="play-note">
-				Mê đúng một con thì vào đây. Bỏ chó trùng vào, vòng quay hiện tỉ lệ thật trước khi bấm. Trúng thì
-				được, trượt mất hết phôi.
-			</p>
 		{/if}
 		{#if error}
 			<div class="play-error" role="alert">
@@ -259,7 +302,7 @@
 								? `Đang có ${owned(key)}`
 								: FINISH_IDS.some((id) => owned(keyOf(card.id, id)))
 									? 'Chưa có bản này'
-									: 'Chưa có con này'}
+									: 'Chưa có con này'}{all.length ? `, tối đa ${percent(bestFor(key), 0)}` : ''}
 						</small>
 					</span>
 				</button>
@@ -274,7 +317,7 @@
 	<KeyGuard />
 	<Dialog.Root open onOpenChange={(isOpen) => !isOpen && close()}>
 		<Dialog.Content fullscreen showCloseButton={false} class="chase-dialog">
-			<Dialog.Title class="sr-only">Đổi đời lấy {fullName(reply.key)}</Dialog.Title>
+			<Dialog.Title class="sr-only">Đánh bạc lấy {fullName(reply.key)}</Dialog.Title>
 			<Dialog.Description class="sr-only">Chạm để xem ngay kết quả.</Dialog.Description>
 			<div class="show swap-show" class:done data-outcome={done ? (reply.won ? 'won' : 'lost') : undefined}>
 				<div class="swap-stage">

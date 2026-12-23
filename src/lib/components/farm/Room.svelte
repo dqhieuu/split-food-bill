@@ -24,6 +24,8 @@
 		onclose: () => void;
 		children: Snippet;
 	} = $props();
+	/** Where bones are spent, the wallet comes along: the one of the island is covered. */
+	const PAID = ['forge', 'style', 'market', 'village'];
 	let room = $state<HTMLElement>();
 	$effect(() => room?.focus({ preventScroll: true }));
 </script>
@@ -46,7 +48,7 @@
 			<h2>{title}</h2>
 			{#if note}<p>{note}</p>{/if}
 		</div>
-		{#if kind === 'scene'}<span class="room-wallet"><Bones n={bones} /></span>{/if}
+		{#if kind === 'scene' || PAID.includes(id)}<span class="room-wallet"><Bones n={bones} /></span>{/if}
 		<button type="button" class="farm-icon-button" aria-label={`Đóng ${title}`} onclick={onclose}>
 			<X size={26} aria-hidden="true" />
 		</button>

@@ -39,7 +39,7 @@
 			use: 'spice',
 			tab: 'Gia vị lò',
 			name: 'Gia vị lò',
-			hint: 'Nêm vào lần Đập cộng kế tiếp, như quay nhiều lần rồi lấy lần tốt nhất.'
+			hint: 'Nêm vào lần Chó chặt kế tiếp, như quay nhiều lần rồi lấy lần tốt nhất.'
 		},
 		{
 			use: 'guard',

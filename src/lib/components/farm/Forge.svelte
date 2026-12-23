@@ -14,19 +14,31 @@
 	let { store, gacha }: { store: FarmStore; gacha: GachaStore } = $props();
 
 	const rooms = [
-		{ id: 'smash', label: 'Đập cộng' },
-		{ id: 'pot', label: 'Nồi nâng bậc' },
-		{ id: 'swap', label: 'Đổi đời' }
+		{
+			id: 'smash',
+			label: 'Chó chặt',
+			lead: 'Bỏ chó trùng làm phôi để tăng cấp cho một con. Cấp càng cao càng kiếm khỏe.'
+		},
+		{
+			id: 'pot',
+			label: 'Lẩu chó',
+			lead: 'Biến thẻ trùng thành thẻ bậc cao hơn hoặc kiểu in đẹp hơn. Chó hay đồ ăn đều được.'
+		},
+		{
+			id: 'swap',
+			label: 'Bạc',
+			lead: 'Mê đúng một con thì đem phôi đánh bạc lấy nó. Trúng thì được, trượt mất hết phôi.'
+		}
 	] as const;
 	/** A pot left on the fire comes first. */
 	let room = $state<(typeof rooms)[number]['id']>(untrack(() => (store.farm?.pot ? 'pot' : 'smash')));
 	const farm = $derived(store.farm);
 
 	const KINDS: Record<SmashRecord['kind'], string> = {
-		smash: 'Đập cộng',
-		pot: 'Nồi',
+		smash: 'Chó chặt',
+		pot: 'Lẩu chó',
 		low: 'Lửa nhỏ',
-		swap: 'Đổi đời'
+		swap: 'Bạc'
 	};
 	const RESULTS: Record<string, string> = {
 		up: 'Lên cấp',
@@ -60,6 +72,7 @@
 			</button>
 		{/each}
 	</div>
+	<p class="forge-lead">{rooms.find(({ id }) => id === room)?.lead}</p>
 	{#if room === 'smash'}<Smash {store} {gacha} {farm} />
 	{:else if room === 'pot'}<PotRoom {store} {gacha} {farm} />
 	{:else}<Swap {store} {gacha} {farm} />{/if}

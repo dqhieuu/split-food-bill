@@ -136,9 +136,7 @@
 				</button>
 			{/each}
 		</div>
-		<p class="farm-hint">
-			Áp dụng cho Đập cộng, Nồi nâng bậc, Lửa nhỏ, Đổi đời, mở thùng, ghép đồ và đi trộm.
-		</p>
+		<p class="farm-hint">Áp dụng cho Chó chặt, Lẩu chó, Lửa nhỏ, Bạc, mở thùng, ghép đồ và đi trộm.</p>
 	</section>
 
 	<section aria-labelledby="cheat-level">

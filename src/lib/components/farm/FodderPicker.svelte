@@ -81,6 +81,7 @@
 		disabled = false,
 		points = false,
 		filters = true,
+		all = true,
 		empty
 	}: {
 		/** Spare copies that may go in. The last copy of a printing is never among them. */
@@ -91,6 +92,8 @@
 		points?: boolean;
 		/** Off when every card on offer has the same rank and printing anyway. */
 		filters?: boolean;
+		/** Off where throwing in everything would be a waste, or where another button offers it already. */
+		all?: boolean;
 		/** Said when there is nothing to choose from. */
 		empty: string;
 	} = $props();
@@ -137,12 +140,10 @@
 					</select>
 				</label>
 			{/if}
-			<Button variant="outline" disabled={disabled || !matching.length} onclick={addAll}>
-				Bỏ hết {total(matching)} thẻ này
-			</Button>
-			<Button variant="outline" disabled={disabled || !chosen} onclick={() => (picks = {})}>
-				Lấy ra hết
-			</Button>
+			{#if all}<Button variant="outline" disabled={disabled || !matching.length} onclick={addAll}>
+					Bỏ hết {total(matching)} thẻ này
+				</Button>{/if}
+			{#if chosen}<Button variant="outline" {disabled} onclick={() => (picks = {})}>Lấy ra hết</Button>{/if}
 		</div>
 		<ul class="fodder-grid" aria-label="Bản trùng">
 			{#each matching.slice(0, limit) as { key, count } (key)}
@@ -164,18 +165,20 @@
 					</span>
 					<span class="fodder-name">
 						{card.name}<small>
-							{card.rank} · {finishOf(printing).name}
-						</small>{#if points}<small>{cardPoints(key).toLocaleString('vi-VN')} điểm</small>{/if}
+							{card.rank}{printing === 'plain' ? '' : `, ${finishName(key)}`}{points
+								? `, ${cardPoints(key).toLocaleString('vi-VN')} điểm`
+								: ''}
+						</small>
 					</span>
 					<span class="fodder-steps">
-						<button
-							type="button"
-							aria-label={`Lấy bớt ${fullName(key)}`}
-							disabled={disabled || !taken}
-							onclick={() => set(key, taken - 1)}
-						>
-							<Minus size={16} aria-hidden="true" />
-						</button>
+						{#if taken}<button
+								type="button"
+								aria-label={`Lấy bớt ${fullName(key)}`}
+								{disabled}
+								onclick={() => set(key, taken - 1)}
+							>
+								<Minus size={16} aria-hidden="true" />
+							</button>{/if}
 						<button
 							type="button"
 							aria-label={`Bỏ hết ${count} bản trùng của ${fullName(key)}`}

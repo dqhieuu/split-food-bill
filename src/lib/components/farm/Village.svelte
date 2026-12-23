@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '$lib/styles/views/farm-play.css';
 	import { onMount, tick } from 'svelte';
-	import { ArrowLeft, HatGlasses, RefreshCw, Shield, Star } from '@lucide/svelte';
+	import { ArrowLeft, Clock, HatGlasses, House, Lock, RefreshCw, Shield, Star } from '@lucide/svelte';
 	import type { FarmPlays, FarmStore } from '$lib/client/farm-store.svelte';
 	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
@@ -87,6 +87,15 @@
 	/** With room for it the street stays beside the gate, and the first good house is already in view. */
 	let wide = $state(0);
 	const beside = $derived(wide >= 1040);
+	/** Dogs shown on the card of a house; the rest is a number. */
+	const YARD = 5;
+	let tab = $state<'street' | 'ranks' | 'letters'>('street');
+	const tabs = $derived([
+		{ id: 'street' as const, label: 'Đi trộm' },
+		{ id: 'ranks' as const, label: 'Xếp hạng' },
+		...(letters.length ? [{ id: 'letters' as const, label: `Thư (${letters.length})` }] : [])
+	]);
+	const factor = (value: number) => `x${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}`;
 	$effect(() => {
 		if (!beside || at || show || !farms.length) return;
 		const first = farms.find((owner) => !owner.closed && !whyNot(owner, false)) ?? farms[0];
@@ -202,14 +211,208 @@
 	{/if}
 {/snippet}
 
-<div class="village-room" bind:clientWidth={wide}>
-	{#if farm && host}
-		<section class="gate" bind:this={gate} tabindex="-1" aria-labelledby="gate-title">
-			<div class="gate-yard">
+<div class="village-room" class:beside bind:clientWidth={wide}>
+	{#if farm && (!host || beside)}
+		<div class="village-head">
+			<div class="play-tabs" role="group" aria-label="Hàng xóm">
+				{#each tabs as { id, label } (id)}
+					<button type="button" aria-pressed={tab === id} onclick={() => (tab = id)}>{label}</button>
+				{/each}
+			</div>
+			<p>
+				{#if farm.level < UNLOCK.raid}
+					<Lock size={18} aria-hidden="true" />Trại lên cấp {UNLOCK.raid} mới đi trộm được. Cứ ngó trước cho quen
+					đường.
+				{:else if spent}
+					<Clock size={18} aria-hidden="true" />Hôm nay đã đi trộm rồi. Mai lại đi tiếp.
+				{:else}<HatGlasses size={18} aria-hidden="true" />Còn một lượt trộm hôm nay{/if}
+			</p>
+		</div>
+	{/if}
+
+	{#if farm && tab === 'ranks' && (!host || beside)}
+		<div class="village-more">
+			<PlusBoard people={[{ uid: actor, best: farm.best }, ...farms]} {actor} {memberOf} />
+		</div>
+	{:else if tab === 'letters' && (!host || beside)}
+		<div class="village-more">
+			<h3>Thư của chó đi xa</h3>
+			<ul class="letters">
+				{#each letters as { id, key, value } (id)}
+					<li>
+						<p>"{LETTERS[value ?? 0] ?? LETTERS[0]}"</p>
+						<small>{cardOf(key ?? '')?.name ?? 'Một con chó'}</small>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{:else if farm}
+		<div class="village-columns">
+			{#if !host || beside}{@render houses(farm)}{/if}
+			{#if host}{@render visiting(farm, host)}{/if}
+		</div>
+	{/if}
+</div>
+
+{#snippet houses(farm: FarmState)}
+	<section class="village" bind:this={street} tabindex="-1" aria-label="Các nhà trong xóm">
+		{#if debt}
+			<div class="debt">
+				{#if parseKey(debt.key)}{@const { card, finish } = parseKey(debt.key)!}<GachaCard
+						{card}
+						{finish}
+					/>{/if}
+				<div>
+					<h3>
+						{debt.on ? nameOf(debt.on) : 'Kẻ lạ mặt'} đang giữ {cardOf(debt.key)?.name ?? 'chó của bạn'}
+					</h3>
+					<p class="play-note">
+						{!debt.on
+							? 'Nó đeo khẩu trang nên chưa biết là ai. Tờ rơi sẽ làm lộ mặt.'
+							: !debtFarm
+								? 'Chưa thấy trại nhà đó.'
+								: !debtDog
+									? 'Nó đang bị giấu trong nhà. Giấu thì nó cũng không kiếm được xương cho người ta.'
+									: (whyNot(debtFarm, true) ?? 'Nó đang ở ngoài sân. Không tính giới hạn 7 ngày.')}
+						Còn {timeLeft(debt.until - store.clock)} để đòi.
+					</p>
+				</div>
+				{#if debt.on}
+					<Button disabled={!debtFarm || !debtDog} onclick={() => debtFarm && void visit(debtFarm, debt.key)}>
+						Trả thù
+					</Button>
+				{:else}
+					<Button disabled={store.busy || !farm.items.flyer} onclick={() => prepare('flyer')}>
+						<ItemArt id="flyer" size={24} />{farm.items.flyer ? 'Dán Tờ rơi' : 'Chưa có Tờ rơi'}
+					</Button>
+				{/if}
+			</div>
+		{/if}
+
+		{#if !host}{@render failure()}{/if}
+		{#if !store.neighbours}
+			{#if !error}<p class="play-empty" role="status">Đang ngó sang nhà hàng xóm…</p>{/if}
+		{:else}
+			<div class="village-title">
+				<h3>Chọn nhà <span class="number">({farms.length})</span></h3>
+				<button
+					type="button"
+					class="farm-icon-button"
+					aria-label="Ngó lại cả xóm"
+					title="Ngó lại cả xóm"
+					disabled={loading}
+					onclick={() => void refresh()}
+				>
+					<RefreshCw size={20} aria-hidden="true" />
+				</button>
+			</div>
+			{#if farms.length}
+				<ul class="street">
+					{#each farms as owner (owner.uid)}{@render house(owner)}{/each}
+				</ul>
+			{:else}
+				<p class="play-empty">Cả xóm chưa ai dựng trại. Rủ mọi người vào cho có người để trộm.</p>
+			{/if}
+		{/if}
+
+		<details class="rules">
+			<summary>Con nào không trộm được?</summary>
+			<ul>
+				<li><strong>Giữ trong nhà:</strong> cửa khóa, không ai vào được. Đổi lại nó không kiếm xương.</li>
+				<li><strong>Canh cổng:</strong> nó đang thức và đang nhìn bạn.</li>
+				<li><strong>Đi đánh hơi:</strong> không có ở sân.</li>
+				<li><strong>Bản trùng trong kho:</strong> thẻ nằm trong kho thì không ra sân.</li>
+				<li>
+					Trại vừa mất chó được bảo vệ 48 giờ. Mỗi nhà chỉ trộm lại sau 7 ngày. Còn 2 con ngoài sân thì tha.
+				</li>
+			</ul>
+		</details>
+	</section>
+{/snippet}
+
+{#snippet house(owner: Neighbour)}
+	{@const why = whyNot(owner, false)}
+	<li class:closed={owner.closed} class:here={beside && owner.uid === at}>
+		<header>
+			<Avatar member={memberOf(owner.uid)} />
+			<div>
+				<h3>{nameOf(owner.uid)}</h3>
+				<p class="play-note">Cấp {owner.level}<span>, {LEVELS[owner.level - 1]?.eraName}</span></p>
+			</div>
+			{#if owner.best}
+				{@const step = medalRank(owner.best)}
+				<span class="honours">
+					{#if step}<PlusMedal rank={step} size={28} /><span class="sr-only">
+							Búa Vô Cực bậc {step},
+						</span>{/if}
+					<span class="plus-tag" title="Cấp cộng cao nhất">
+						<span class="sr-only">Cấp cộng cao nhất</span>+{owner.best}
+					</span>
+				</span>
+			{/if}
+			{#if owner.trophies}<span class="stars">
+					<Star size={14} aria-hidden="true" />{owner.trophies}<span class="sr-only"> Sao</span>
+				</span>{/if}
+		</header>
+		<ul class="yard" aria-label={`Chó ngoài sân, ${owner.dogs.length} con`}>
+			{#each owner.dogs.slice(0, YARD) as dog (dog.key)}
+				{@const printing = parseKey(dog.key)}
+				{#if printing}
+					<li data-rank={printing.card.rank}>
+						<GachaCard card={printing.card} finish={printing.finish} />
+						{#if dog.plus}<span class="plus-tag">+{dog.plus}</span>{/if}
+						<span class="sr-only">{fullName(dog.key)}</span>
+					</li>
+				{/if}
+			{:else}
+				<li class="play-note">Sân trống trơn.</li>
+			{/each}
+			{#if owner.dogs.length > YARD}<li class="yard-more">+{owner.dogs.length - YARD}</li>{/if}
+		</ul>
+		<div class="street-foot">
+			<p class="house-state">
+				{#if owner.robAgainAt > store.clock && !owner.closed}
+					<span class="shut">
+						<Clock size={16} aria-hidden="true" />Trộm lại được sau {timeLeft(owner.robAgainAt - store.clock)}
+					</span>
+				{:else if owner.shieldUntil > store.clock && !owner.closed}
+					<span class="shut">
+						<Shield size={16} aria-hidden="true" />Được bảo vệ, còn {timeLeft(
+							owner.shieldUntil - store.clock
+						)}
+					</span>
+				{:else if why}<span class="shut"><Lock size={16} aria-hidden="true" />{why}</span>
+				{:else if !spent}<span class="open"><HatGlasses size={16} aria-hidden="true" />Trộm được</span>{/if}
+				<span>
+					<House size={16} aria-hidden="true" />{owner.guards.length
+						? `Canh cổng: ${owner.guards.map((key) => cardOf(key)?.name ?? 'chó lạ').join(', ')}`
+						: 'Cổng không có chó canh'}
+				</span>
+			</p>
+			<Button
+				variant={why || spent ? 'outline' : 'default'}
+				aria-pressed={beside ? owner.uid === at : undefined}
+				onclick={() => void visit(owner)}
+			>
+				{why || spent ? 'Ngó sang' : 'Rình'}<span class="sr-only">, nhà {nameOf(owner.uid)}</span>
+			</Button>
+		</div>
+	</li>
+{/snippet}
+
+{#snippet visiting(farm: FarmState, host: Neighbour)}
+	<section class="gate" bind:this={gate} tabindex="-1" aria-labelledby="gate-title">
+		<div class="gate-yard">
+			{#if !beside}
 				<Button variant="outline" class="gate-back" onclick={() => (at = null)}>
 					<ArrowLeft aria-hidden="true" />Về xóm
 				</Button>
+			{/if}
+			<div class="gate-title">
 				<h3 id="gate-title">{revenge ? 'Đòi nợ ở nhà' : 'Rình nhà'} {nameOf(host.uid)}</h3>
+				<span class="play-note">Cấp {host.level}, {LEVELS[host.level - 1]?.eraName}</span>
+			</div>
+			<div class="gate-night">
 				<FarmScene
 					level={host.level}
 					era={host.era}
@@ -221,297 +424,154 @@
 					onpick={pick}
 					calm={false}
 				/>
-				{#if barred}
-					<p class="play-warn">
-						{barred}{#if host.shieldUntil > store.clock}{' '}Còn {timeLeft(
-								host.shieldUntil - store.clock
-							)}.{/if}
-					</p>
-				{/if}
-				<h4>{revenge ? 'Con phải đòi về' : 'Bắt con nào?'}</h4>
-				<ul class="target-list">
-					{#each revenge ? host.dogs.filter(({ key }) => key === aim) : host.dogs as dog (dog.key)}
-						{@const printing = parseKey(dog.key)}
-						{#if printing}
-							<li>
-								<button
-									type="button"
-									aria-pressed={dog.key === aim}
-									disabled={store.busy}
-									onclick={() => pick(dog.key)}
-								>
-									<span class="target-card"><GachaCard card={printing.card} finish={printing.finish} /></span>
-									<span class="fodder-name">
-										{nameOfDog(dog)}{#if dog.plus}<b class="plus-tag">+{dog.plus}</b>{/if}
-										<small>{printing.card.rank} · {finishName(dog.key)}</small>
-										<strong class="number">{percent(chanceFor(dog))}</strong>
-									</span>
-								</button>
-							</li>
-						{/if}
-					{/each}
-				</ul>
-				{#if host.guards.length}
-					<p class="play-note">
-						Đang canh cổng: {host.guards.map((key) => cardOf(key)?.name ?? 'chó lạ').join(', ')}. Chó canh thì
-						không bắt được.
-					</p>
-				{/if}
 			</div>
-			<div class="gate-plan">
-				{#if revenge && (farm.items.whistle || farm.items.drum)}
-					<div class="play-buttons">
-						{#each ['whistle', 'drum'] as const as item (item)}
-							{#if farm.items[item]}
-								<Button
-									variant="outline"
-									disabled={store.busy || farm.revengeBonus >= ITEMS[item].points!}
-									onclick={() => prepare(item)}
-								>
-									<ItemArt id={item} size={24} />Dùng {ITEMS[item].name}, +{ITEMS[item].points}%
-								</Button>
-							{/if}
-						{/each}
-					</div>
-				{/if}
-
-				<h4>Mang theo gì? <span class="number">{carried.length}/{TOOL_LIMIT}</span></h4>
-				{#if bag.length}
-					<ul class="tool-list">
-						{#each bag as id (id)}
-							<li>
-								<button
-									type="button"
-									aria-pressed={carried.includes(id)}
-									disabled={store.busy || (carried.length >= TOOL_LIMIT && !carried.includes(id))}
-									onclick={() => pack(id)}
-								>
-									<ItemArt {id} size={40} />
-									<span>
-										<strong>{ITEMS[id].name}</strong> <small>×{farm.items[id]}</small><small>
-											{ITEMS[id].text}
-										</small>
-									</span>
-								</button>
-							</li>
-						{/each}
-					</ul>
+			<h4>{revenge ? 'Con phải đòi về' : 'Bắt con nào?'}</h4>
+			<ul class="target-list">
+				{#each revenge ? host.dogs.filter(({ key }) => key === aim) : host.dogs as dog (dog.key)}
+					{@const printing = parseKey(dog.key)}
+					{#if printing}
+						<li>
+							<button
+								type="button"
+								aria-pressed={dog.key === aim}
+								disabled={store.busy}
+								onclick={() => pick(dog.key)}
+							>
+								<span class="target-card"><GachaCard card={printing.card} finish={printing.finish} /></span>
+								<span class="fodder-name">
+									{nameOfDog(dog)}{#if dog.plus}<b class="plus-tag">+{dog.plus}</b>{/if}
+									<small>{printing.card.rank} · {finishName(dog.key)}</small>
+									<strong class="number">{percent(chanceFor(dog))}</strong>
+								</span>
+							</button>
+						</li>
+					{/if}
 				{:else}
-					<p class="play-note">Túi không có đồ nghề nào. Đi tay không cũng được, chỉ hơi run.</p>
-				{/if}
-				{#if masked}<p class="play-note">
-						Đang đeo khẩu trang, còn {timeLeft(farm.maskUntil - store.clock)}.
-					</p>{/if}
+					<li class="play-note">Sân trống trơn, không có con nào để bắt.</li>
+				{/each}
+			</ul>
+			{#if host.guards.length}
+				<p class="play-note">
+					Đang canh cổng: {host.guards.map((key) => cardOf(key)?.name ?? 'chó lạ').join(', ')}. Chó canh thì
+					không bắt được.
+				</p>
+			{/if}
+		</div>
 
-				{#if victim}
-					<div class="raid-plan">
+		<div class="gate-plan">
+			{#if victim}
+				{@const printing = parseKey(victim.key)}
+				<div class="raid-plan">
+					<div class="raid-aim">
+						{#if printing}<GachaCard card={printing.card} finish={printing.finish} />{/if}
 						<p class="raid-chance">
 							<strong class="number">{percent(chanceFor(victim))}</strong> bắt được {nameOfDog(victim)}
 						</p>
-						<ul class="raid-why">
-							<li>
-								Chó canh: {host.guards.length ? `khó hơn ${percent(guardPoints(host) / 100, 0)}` : 'không có'}
-							</li>
-							<li>
-								Độ quý của con này: x{rarityFactor(victim.key, victim.plus).toLocaleString('vi-VN', {
-									maximumFractionDigits: 2
-								})}
-							</li>
-							{#if bullyFactor(farm.level, host.level) < 1}
-								<li>
-									Trại bạn hơn {farm.level - host.level} cấp, bắt nạt thì khó: x{bullyFactor(
-										farm.level,
-										host.level
-									).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}
-								</li>
-							{/if}
-							{#if chase}<li>Đi đòi nợ: dễ hơn {percent(chase / 100, 0)}</li>{/if}
-						</ul>
-						<p class="play-note">
-							Chưa tính bẫy và đồ phòng thủ, vì chủ nhà giấu kỹ. Trên đường cũng có thể gặp chuyện. Trộm hụt
-							thì đền <Bones n={Math.min(farm.bones, inDays(farm.level, FEE_DAYS.raid))} />{carried.includes(
-								'exciter'
-							)
-								? ', nhưng có Exciter nên chạy kịp'
-								: ''}.
-						</p>
 					</div>
-				{/if}
-				{@render failure()}
-				<div class="play-buttons">
-					<Button class="raid-go" disabled={store.busy || !victim || !!barred || spent} onclick={raid}>
-						<HatGlasses aria-hidden="true" />
-						{store.doing === 'raid'
-							? 'Đang trèo tường…'
-							: spent
-								? 'Hôm nay đã đi trộm rồi'
-								: victim
-									? `Trộm ${nameOfDog(victim)}`
-									: 'Chọn một con đã'}
-					</Button>
+					<dl class="raid-why">
+						<div>
+							<dt>Chó canh cổng</dt>
+							<dd>{host.guards.length ? `khó hơn ${percent(guardPoints(host) / 100, 0)}` : 'không có'}</dd>
+						</div>
+						<div>
+							<dt>Độ quý của con này</dt>
+							<dd>{factor(rarityFactor(victim.key, victim.plus))}</dd>
+						</div>
+						{#if bullyFactor(farm.level, host.level) < 1}
+							<div>
+								<dt>Trại bạn hơn {farm.level - host.level} cấp</dt>
+								<dd>{factor(bullyFactor(farm.level, host.level))}</dd>
+							</div>
+						{/if}
+						{#if chase}
+							<div>
+								<dt>Đi đòi nợ</dt>
+								<dd>dễ hơn {percent(chase / 100, 0)}</dd>
+							</div>
+						{/if}
+						<div>
+							<dt>Trộm hụt thì đền</dt>
+							<dd>
+								{#if carried.includes('exciter')}không mất, có Exciter chạy kịp
+								{:else}<Bones n={Math.min(farm.bones, inDays(farm.level, FEE_DAYS.raid))} />{/if}
+							</dd>
+						</div>
+					</dl>
+					<p class="play-note">
+						Chưa tính bẫy và đồ phòng thủ, vì chủ nhà giấu kỹ. Trên đường cũng có thể gặp chuyện.
+					</p>
 				</div>
-			</div>
-		</section>
-	{/if}
-	{#if farm && (!host || beside)}
-		<section class="village" bind:this={street} tabindex="-1" aria-label="Hàng xóm">
-			{#if farm.level < UNLOCK.raid}
-				<p class="play-tip">
-					Trại lên cấp {UNLOCK.raid} mới đi trộm được. Cứ ngó nghiêng trước cho quen đường.
-				</p>
-			{:else}
-				<p class="play-tip">
-					{spent
-						? 'Hôm nay đã đi trộm rồi. Mai lại đi tiếp.'
-						: 'Còn một lượt trộm hôm nay. Bắt được là được thật, mất cũng là mất thật.'}
-				</p>
-			{/if}
+			{:else}<p class="play-note plan-hint">Chạm vào một con chó để xem cơ hội bắt được nó.</p>{/if}
 
-			{#if debt}
-				<div class="debt">
-					<div class="debt-card">
-						{#if parseKey(debt.key)}{@const { card, finish } = parseKey(debt.key)!}<GachaCard
-								{card}
-								{finish}
-							/>{/if}
-					</div>
-					<div>
-						<h3>
-							{debt.on ? nameOf(debt.on) : 'Kẻ lạ mặt'} đang giữ {cardOf(debt.key)?.name ?? 'chó của bạn'}
-						</h3>
-						<p class="play-note">
-							{!debt.on
-								? 'Nó đeo khẩu trang nên chưa biết là ai. Tờ rơi sẽ làm lộ mặt.'
-								: !debtFarm
-									? 'Chưa thấy trại nhà đó.'
-									: !debtDog
-										? 'Nó đang bị giấu trong nhà. Giấu thì nó cũng không kiếm được xương cho người ta.'
-										: (whyNot(debtFarm, true) ?? 'Nó đang ở ngoài sân. Không tính giới hạn 7 ngày.')}
-							Còn {timeLeft(debt.until - store.clock)} để đòi.
-						</p>
-						{#if debt.on}
+			{#if revenge && (farm.items.whistle || farm.items.drum)}
+				<div class="play-buttons">
+					{#each ['whistle', 'drum'] as const as item (item)}
+						{#if farm.items[item]}
 							<Button
-								disabled={!debtFarm || !debtDog}
-								onclick={() => debtFarm && void visit(debtFarm, debt.key)}
+								variant="outline"
+								disabled={store.busy || farm.revengeBonus >= ITEMS[item].points!}
+								onclick={() => prepare(item)}
 							>
-								Trả thù
-							</Button>
-						{:else}
-							<Button disabled={store.busy || !farm.items.flyer} onclick={() => prepare('flyer')}>
-								<ItemArt id="flyer" size={24} />{farm.items.flyer ? 'Dán Tờ rơi' : 'Chưa có Tờ rơi'}
+								<ItemArt id={item} size={24} />Dùng {ITEMS[item].name}, +{ITEMS[item].points}%
 							</Button>
 						{/if}
-					</div>
+					{/each}
 				</div>
 			{/if}
 
-			{#if letters.length}
-				<details class="letters" open>
-					<summary>Thư của chó đi xa</summary>
-					<ul>
-						{#each letters as { id, key, value } (id)}
-							<li>
-								<p>"{LETTERS[value ?? 0] ?? LETTERS[0]}"</p>
-								<small>{cardOf(key ?? '')?.name ?? 'Một con chó'}</small>
-							</li>
-						{/each}
-					</ul>
-				</details>
-			{/if}
-
-			{@render failure()}
-			{#if !store.neighbours}
-				{#if !error}<p class="play-empty" role="status">Đang ngó sang nhà hàng xóm…</p>{/if}
-			{:else if !farms.length}
-				<PlusBoard people={[{ uid: actor, best: farm.best }]} {actor} {memberOf} />
-				<p class="play-empty">Cả xóm chưa ai dựng trại. Rủ mọi người vào cho có người để trộm.</p>
-			{:else}
-				<PlusBoard people={[{ uid: actor, best: farm.best }, ...farms]} {actor} {memberOf} />
-				<ul class="street">
-					{#each farms as owner (owner.uid)}
-						{@const why = whyNot(owner, false)}
-						<li class:closed={owner.closed} class:here={owner.uid === at}>
-							<header>
-								<Avatar member={memberOf(owner.uid)} />
-								<div>
-									<h3>{nameOf(owner.uid)}</h3>
-									<p class="play-note">
-										Cấp {owner.level}, {LEVELS[owner.level - 1]?.eraName}
-									</p>
-								</div>
-								{#if owner.best}
-									{@const step = medalRank(owner.best)}
-									<span class="honours">
-										{#if step}<PlusMedal rank={step} size={32} /><span class="sr-only">
-												Búa Vô Cực bậc {step},
-											</span>{/if}
-										<span class="plus-tag" title="Cấp cộng cao nhất">
-											<span class="sr-only">Cấp cộng cao nhất</span>+{owner.best}
-										</span>
-									</span>
-								{/if}
-								{#if owner.trophies}<span class="stars">
-										<Star size={14} aria-hidden="true" />{owner.trophies}<span class="sr-only"> Sao</span>
-									</span>{/if}
-							</header>
-							<ul class="yard" aria-label={`Chó ngoài sân, ${owner.dogs.length} con`}>
-								{#each owner.dogs as dog (dog.key)}
-									{@const printing = parseKey(dog.key)}
-									{#if printing}
-										<li data-rank={printing.card.rank}>
-											<GachaCard card={printing.card} finish={printing.finish} />
-											{#if dog.plus}<span class="plus-tag">+{dog.plus}</span>{/if}
-											<span class="sr-only">{fullName(dog.key)}</span>
-										</li>
-									{/if}
-								{:else}
-									<li class="play-note">Sân trống trơn.</li>
-								{/each}
-							</ul>
-							<p class="play-note">
-								{owner.guards.length
-									? `Canh cổng: ${owner.guards.map((key) => cardOf(key)?.name ?? 'chó lạ').join(', ')}.`
-									: 'Cổng không có chó canh.'}
-							</p>
-							<div class="street-foot">
-								{#if owner.robAgainAt > store.clock && !owner.closed}
-									<span class="status">Trộm lại được sau {timeLeft(owner.robAgainAt - store.clock)}</span>
-								{:else if owner.shieldUntil > store.clock && !owner.closed}
-									<span class="status">
-										<Shield size={16} aria-hidden="true" />Được bảo vệ, còn {timeLeft(
-											owner.shieldUntil - store.clock
-										)}
-									</span>
-								{:else if why}<span class="status">{why}</span>{/if}
-								<Button variant={why || spent ? 'outline' : 'default'} onclick={() => void visit(owner)}>
-									{why || spent ? 'Ngó sang' : 'Rình nhà này'}<span class="sr-only">
-										, nhà {nameOf(owner.uid)}
-									</span>
-								</Button>
-							</div>
+			<h4>Mang theo gì? <span class="number">{carried.length}/{TOOL_LIMIT}</span></h4>
+			{#if bag.length}
+				<ul class="tool-list">
+					{#each bag as id (id)}
+						<li>
+							<button
+								type="button"
+								aria-pressed={carried.includes(id)}
+								disabled={store.busy || (carried.length >= TOOL_LIMIT && !carried.includes(id))}
+								onclick={() => pack(id)}
+							>
+								<ItemArt {id} size={36} />
+								<span>
+									<strong>{ITEMS[id].name}</strong> <small>×{farm.items[id]}</small><small>
+										{ITEMS[id].text}
+									</small>
+								</span>
+							</button>
 						</li>
 					{/each}
 				</ul>
-				<Button variant="outline" disabled={loading} onclick={() => void refresh()}>
-					<RefreshCw aria-hidden="true" />{loading ? 'Đang ngó…' : 'Ngó lại cả xóm'}
-				</Button>
+			{:else}
+				<p class="play-note">Túi không có đồ nghề nào. Đi tay không cũng được, chỉ hơi run.</p>
 			{/if}
+			{#if masked}<p class="play-note">
+					Đang đeo khẩu trang, còn {timeLeft(farm.maskUntil - store.clock)}.
+				</p>{/if}
+		</div>
 
-			<details class="rules">
-				<summary>Con nào không trộm được, vì sao?</summary>
-				<ul>
-					<li><strong>Giữ trong nhà:</strong> cửa khóa, không ai vào được. Đổi lại nó không kiếm xương.</li>
-					<li><strong>Canh cổng:</strong> nó đang thức và đang nhìn bạn.</li>
-					<li><strong>Đi đánh hơi:</strong> không có ở sân.</li>
-					<li><strong>Bản trùng trong kho:</strong> thẻ nằm trong kho thì không ra sân.</li>
-					<li>
-						Trại vừa mất chó được bảo vệ 48 giờ. Mỗi nhà chỉ trộm lại sau 7 ngày. Còn 2 con ngoài sân thì tha.
-					</li>
-				</ul>
-			</details>
-		</section>
-	{/if}
-</div>
+		<div class="plan-go">
+			{#if barred}
+				<p class="play-warn">
+					{barred}{#if host.shieldUntil > store.clock}{' '}Còn {timeLeft(
+							host.shieldUntil - store.clock
+						)}.{/if}
+				</p>
+			{/if}
+			{@render failure()}
+			<Button class="raid-go" disabled={store.busy || !victim || !!barred || spent} onclick={raid}>
+				<HatGlasses aria-hidden="true" />
+				{store.doing === 'raid'
+					? 'Đang trèo tường…'
+					: spent
+						? 'Hôm nay đã đi trộm rồi'
+						: barred
+							? 'Chưa trộm được nhà này'
+							: victim
+								? `Trộm ${nameOfDog(victim)}, ${percent(chanceFor(victim))}`
+								: 'Chọn một con đã'}
+			</Button>
+		</div>
+	</section>
+{/snippet}
 
 {#if show}
 	<RaidPlay

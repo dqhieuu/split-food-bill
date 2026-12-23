@@ -314,8 +314,8 @@ test('a pot of 30 cards is boiled, one is taken out and the rest boiled on', asy
 	server.settle(AN, owned(C.slice(0, 3), 11), { level: 20, bones: 1_000_000 });
 	await open(page);
 	await enter(page, 'Lò');
-	await press(page, button(room(page), 'Nồi nâng bậc'));
-	await press(page, button(room(page), 'Hết Common trùng (30)'));
+	await press(page, button(room(page), 'Lẩu chó'));
+	await press(page, button(room(page), 'Common 30'));
 	await press(page, button(room(page), 'Châm lửa, đun 30 thẻ'));
 	const show = page.getByRole('dialog');
 	await press(page, button(show, 'Xem nồi'));
@@ -351,7 +351,7 @@ for (const [word, u, title] of [
 		standard();
 		await open(page);
 		await enter(page, 'Lò');
-		await press(page, button(room(page), 'Đổi đời'));
+		await press(page, button(room(page), 'Bạc'));
 		await press(page, button(room(page), 'Chọn con muốn lấy'));
 		await press(page, button(page.getByRole('dialog'), new RegExp(nameOf(UR))));
 		await press(page, button(room(page), /^Bỏ hết \d+ thẻ này$/));
@@ -586,7 +586,7 @@ for (const [width, height, motion] of [
 				['Làm đẹp', 'button'],
 				['Nhật ký', '.diary-day'],
 				['Điểm danh', '.checkin-calendar'],
-				['Quay thẻ', '.rate-matrix'],
+				['Quay thẻ', '.roll-stage'],
 				['Bộ sưu tập', '.collection-grid'],
 				['Thành tựu', '.trophy-grid'],
 				['67 cấp', '.farm-road']
@@ -644,9 +644,9 @@ test.describe('furnace fixes', () => {
 	test('precious spares are asked about before the pot, low heat and a swap', async ({ page }) => {
 		standard({}, { [UR]: 3 });
 		await open(page);
-		await forge(page, 'Nồi nâng bậc');
+		await forge(page, 'Lẩu chó');
 		await expect(room(page)).not.toContainText(RARE);
-		await press(page, button(room(page), 'Hết Ultra Rare trùng (2)'));
+		await press(page, button(room(page), 'Ultra Rare 2'));
 		await expect(room(page).locator('.play-warn')).toContainText(`${RARE}: 2 ${nameOf(UR)}`);
 		await press(page, button(room(page), 'Châm lửa, đun 2 thẻ'));
 		const ask = page.getByRole('dialog', { name: 'Ném đồ xịn vào nồi thật chứ?' });
@@ -660,7 +660,7 @@ test.describe('furnace fixes', () => {
 		await press(page, button(room(page), 'Nấu 2 thẻ'));
 		await press(page, button(page.getByRole('dialog', { name: 'Nấu đồ xịn thật chứ?' }), 'Khoan đã'));
 
-		await press(page, button(room(page), 'Đổi đời'));
+		await press(page, button(room(page), 'Bạc'));
 		await press(page, button(room(page), 'Chọn con muốn lấy'));
 		await press(page, button(page.getByRole('dialog'), new RegExp(nameOf(UR))));
 		await press(page, button(room(page), `Bỏ hết 2 bản trùng của ${nameOf(UR)}, bản thường`));
@@ -675,6 +675,62 @@ test.describe('furnace fixes', () => {
 		await press(page, button(swap, 'Cứ bỏ vào'));
 		await expect(page.locator('.swap-show')).toBeVisible();
 		expect(played('swap')).toMatchObject([{ status: 200, body: { fodder: [{ key: UR, count: 2 }] } }]);
+	});
+
+	test('nothing goes in for nothing: surplus fodder, odds out of reach and spare copies on low heat', async ({
+		page
+	}) => {
+		standard({ plus: { [C[0]]: 3 } });
+		await open(page);
+		await enter(page, 'Lò');
+		// A dog can be put on the anvil without opening the whole list.
+		await press(page, button(room(page), new RegExp(`${nameOf(C[0])}`)));
+		const odds = room(page).getByRole('group', { name: /^Tỉ lệ/ });
+		await expect(odds).toHaveAccessibleName('Tỉ lệ nếu bỏ đầy thanh, lên +4');
+		await press(page, button(room(page), 'Bỏ đầy thanh'));
+		await expect(odds).toHaveAccessibleName('Tỉ lệ khi đập lên +4');
+		const full = await odds.innerText();
+		await press(page, button(room(page), `Bỏ hết 10 bản trùng của ${nameOf(C[1])}, bản thường`));
+		expect(await odds.innerText()).toBe(full);
+		await press(page, button(room(page), 'Lấy bớt phần dư'));
+		await expect(room(page)).toContainText('3/3 điểm');
+		expect(await odds.innerText()).toBe(full);
+
+		await press(page, button(room(page), 'Bạc'));
+		await press(page, button(room(page), 'Chọn con muốn lấy'));
+		await press(page, button(page.getByRole('dialog'), new RegExp(nameOf(UR))));
+		await expect(room(page)).toContainText('Bỏ hết phôi đang có thì được nhiều nhất');
+		await expect(button(room(page), 'Tới 25%')).toBeEnabled();
+		await expect(button(room(page), 'Tới 75%')).toBeDisabled();
+
+		await press(page, button(room(page), 'Lẩu chó'));
+		await press(page, button(room(page), /^Common/));
+		await expect(room(page)).toContainText(/Trung bình một lượt đun \d+ thẻ: \d+ thẻ lên, \d+ thẻ cháy/);
+		await press(page, button(room(page), /^Common/));
+		await expect(button(room(page), 'Nồi đang trống')).toBeDisabled();
+
+		await press(page, button(room(page), 'Lửa nhỏ'));
+		await press(page, button(room(page), /^Bỏ hết \d+ thẻ này$/));
+		const plan = room(page).locator('.low-plan');
+		const sure = (await plan.innerText()).match(/Chắc chắn (\d+) thẻ/)![1];
+		await press(page, button(room(page), new RegExp(`^Chỉ nấu \\d+ thẻ cho chắc ${sure}$`)));
+		await expect(plan).toContainText(`Chắc chắn ${sure} thẻ`);
+		await expect(button(room(page), /^Chỉ nấu/)).toHaveCount(0);
+		expect(server.sent.map(({ action }) => action)).toEqual(['visit']);
+	});
+
+	test('a whole rank is taken out of the pot at once', async ({ page }) => {
+		server.settle(AN, owned(C.slice(0, 3), 11), { level: 20, bones: 1_000_000 });
+		await open(page);
+		await forge(page, 'Lẩu chó');
+		await press(page, button(room(page), 'Common 30'));
+		await press(page, button(room(page), 'Châm lửa, đun 30 thẻ'));
+		await press(page, button(page.getByRole('dialog'), 'Xem nồi'));
+		const left = server.farm().pot!.cards;
+		const commons = left.filter(({ cardId }) => CARDS.find(({ id }) => id === cardId)!.rank === 'C').length;
+		expect(commons).toBeGreaterThan(0);
+		await press(page, button(room(page), new RegExp(`^Common ${commons}$`)));
+		await expect(button(room(page), `Vớt ${commons}, đun tiếp ${left.length - commons}`)).toBeVisible();
 	});
 
 	/** Holds Enter through a whole show. The page's clock stands still but for `runFor`, so load cannot matter. */
@@ -721,8 +777,8 @@ test.describe('furnace fixes', () => {
 		await holdThrough(page, button(room(page), /^Giữ 2 giây để đập/));
 		expect(played('smash')).toHaveLength(1);
 
-		await press(page, button(room(page), 'Nồi nâng bậc'));
-		await press(page, button(room(page), /^Hết Common trùng/));
+		await press(page, button(room(page), 'Lẩu chó'));
+		await press(page, button(room(page), /^Common/));
 		await holdThrough(page, button(room(page), /^Châm lửa/));
 		expect(played('pot')).toHaveLength(1);
 	});
@@ -733,7 +789,7 @@ test.describe('furnace fixes', () => {
 		standard();
 		neighbour(BINH, { [U[0]]: 1, [C[3]]: 1, [C[4]]: 1 });
 		await open(page, 'no-preference');
-		await forge(page, 'Đổi đời');
+		await forge(page, 'Bạc');
 		await press(page, button(room(page), 'Chọn con muốn lấy'));
 		await press(page, button(page.getByRole('dialog'), new RegExp(nameOf(UR))));
 		await press(page, button(room(page), /^Bỏ hết \d+ thẻ này$/));
@@ -778,7 +834,7 @@ test.describe('furnace fixes', () => {
 	test('low heat cooks dogs and dishes together', async ({ page }) => {
 		standard();
 		await open(page);
-		await forge(page, 'Nồi nâng bậc');
+		await forge(page, 'Lẩu chó');
 		await press(page, button(room(page), 'Lửa nhỏ'));
 		await press(page, button(room(page), /^Common/));
 		// Ten spares of each of five dogs and three of the dish.
@@ -819,12 +875,35 @@ test.describe('furnace fixes', () => {
 		await expect(room(page).locator('.play-tip .bones')).toHaveText(/^\d{3}\.\d{3}\s+xương$/);
 	});
 
+	test('a house, a dog and the plan stand side by side, and a guarded house says why not', async ({
+		page
+	}) => {
+		standard();
+		neighbour(BINH, { [U[0]]: 1, [C[3]]: 1, [C[4]]: 1 });
+		neighbour(CHI, owned(C.slice(0, 3)), { shieldUntil: START + 20 * HOUR });
+		await open(page);
+		await enter(page, 'Hàng xóm');
+		// The first house that can be robbed is in view, and nothing goes ahead before a dog is chosen.
+		await expect(room(page).getByRole('heading', { name: 'Rình nhà Bình' })).toBeVisible();
+		await expect(button(room(page), /nhà Bình$/)).toHaveAttribute('aria-pressed', 'true');
+		await expect(room(page).locator('.raid-go')).toBeDisabled();
+		await press(page, room(page).locator('.target-list button', { hasText: nameOf(U[0]) }));
+		const chance = await room(page).locator('.raid-chance strong').innerText();
+		await expect(room(page).locator('.raid-go')).toHaveText(`Trộm ${nameOf(U[0])}, ${chance}`);
+
+		await press(page, button(room(page), /nhà Chi$/));
+		await press(page, room(page).locator('.target-list button').first());
+		await expect(room(page).locator('.plan-go')).toContainText('Trại này đang được bảo vệ. Còn 20 giờ');
+		await expect(room(page).locator('.raid-go')).toBeDisabled();
+	});
+
 	test('the street ranks everyone by plus level and hands out the endless medal', async ({ page }) => {
 		standard({ best: 9 });
 		neighbour(BINH, owned(C.slice(0, 3)), { best: 33 });
 		neighbour(CHI, owned(C.slice(0, 3)));
 		await open(page);
 		await enter(page, 'Hàng xóm');
+		await press(page, button(room(page), 'Xếp hạng'));
 		const board = room(page).getByRole('region', { name: 'Cấp cộng', exact: true });
 		await expect(board).toContainText('Búa Vô Cực, bậc 3');
 		await expect(board).toContainText('Đập lên +16 là được bậc 4');
@@ -935,6 +1014,27 @@ test.describe('main page fixes', () => {
 		expect(server.farm().wear[DOG]).toBeUndefined();
 	});
 
+	test('clothes are tried on for free, and a scene is picked by its picture', async ({ page }) => {
+		standard({ level: 62, bones: 2_000_000 });
+		await open(page);
+		await enter(page, 'Làm đẹp');
+		await press(page, button(room(page), /^Nón lá/));
+		await expect(room(page)).toContainText('Đang thử Nón lá');
+		await press(page, button(room(page), 'Thôi'));
+		await expect(room(page)).not.toContainText('Đang thử');
+		// Too dear: it can still be tried on, and the till says what is missing.
+		await press(page, button(room(page), /^Vương miện/));
+		await expect(room(page).locator('.style-till')).toContainText('Còn thiếu');
+		await expect(button(room(page), 'Chưa đủ xương')).toBeDisabled();
+		expect(server.farm().wear).toEqual({});
+
+		await press(page, button(room(page), 'Cảnh trại'));
+		await expect(button(room(page), /^Six Seven/)).toBeDisabled();
+		await press(page, button(room(page), 'Nhà có sân'));
+		await expect.poll(() => server.farm().era).toBe(4);
+		await expect(button(room(page), 'Nhà có sân')).toHaveAttribute('aria-pressed', 'true');
+	});
+
 	test('a name being typed survives a purchase, and what runs is not used up twice', async ({ page }) => {
 		standard({ items: { fence: 2 }, fenceUntil: START + 5 * HOUR });
 		await open(page);
@@ -972,9 +1072,9 @@ test.describe('main page fixes', () => {
 		server.settle(AN, { ...owned(C, 11), ...owned(U, 21) }, { level: 20, bones: 1_000_000 });
 		await open(page);
 		await enter(page, 'Lò');
-		await press(page, button(room(page), 'Nồi nâng bậc'));
+		await press(page, button(room(page), 'Lẩu chó'));
 		const cook = async (rank: string) => {
-			await press(page, button(room(page), new RegExp(`^Hết ${rank} trùng`)));
+			await press(page, button(room(page), new RegExp(`^${rank} `)));
 			await press(page, button(room(page), /^Châm lửa/));
 			await press(page, page.getByRole('dialog').locator('.show-close'));
 			await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -1110,9 +1210,9 @@ test.describe('the island', () => {
 			await open(page);
 			await page.touchscreen.tap(24, 795);
 			await expect(room(page)).toHaveAttribute('data-room', 'dogs');
-			// A tap on the wallet of a scene, then back out again.
+			// A tap on the wallet of a room, then back out again.
 			await enter(page, 'Lò');
-			await expect(room(page)).toHaveAttribute('data-kind', 'scene');
+			await expect(room(page)).toHaveAttribute('data-kind', 'book');
 			await home(page);
 			await expect(door(page, 'Làm đẹp')).toBeVisible();
 		});
@@ -1176,9 +1276,24 @@ for (const { day, when, open: running } of [
 
 		await enter(page, 'Quay thẻ');
 		const pack = room(page).getByRole('region', { name: 'Pack Giáng sinh' });
-		if (when === 'after') return void (await expect(pack).toHaveCount(0));
+		if (when === 'after') {
+			await expect(pack).toHaveCount(0);
+			return void (await expect(room(page).locator('.rate-matrix')).toBeVisible());
+		}
 		await expect(pack.getByRole('listitem')).toHaveCount(15);
 		await expect(pack).toContainText(running ? 'dễ ra gấp 2 thẻ khác cùng rank' : 'Mở lúc 0 giờ ngày 24/12');
+		await expect(room(page).locator('.roll-stage')).toHaveClass(
+			running ? /festive/ : /roll-stage(?!.*festive)/
+		);
+		await press(page, button(room(page), 'Tỉ lệ'));
+		await expect(room(page).locator('.rate-matrix')).toBeVisible();
+		await expect(pack).toHaveCount(0);
+		await press(page, button(room(page), 'Pack Giáng sinh'));
+		await expect(pack).toBeVisible();
+		// Out of rolls: the stage leads to where more of them are.
+		await press(page, button(room(page), 'Điểm danh lấy lượt quay'));
+		await expect(room(page)).toHaveAttribute('data-room', 'checkin');
+		await enter(page, 'Quay thẻ');
 		if (process.env.SHOTS)
 			for (const [name, width, height] of [
 				['desktop', 1280, 900],
@@ -1189,3 +1304,22 @@ for (const { day, when, open: running } of [
 				await page.screenshot({ path: `${process.env.SHOTS}/roll-${when}-${name}.png` });
 			}
 	});
+
+test.describe('far from Vietnam', () => {
+	test.use({ timezoneId: 'America/Los_Angeles' });
+	test('the Christmas pack opens at midnight in Vietnam on a page that is already open', async ({ page }) => {
+		// Nine in the morning of the 23rd in Los Angeles, one minute to midnight in Vietnam.
+		await page.clock.install({ time: new Date('2026-12-23T23:59:00+07:00') });
+		server.gachaDay = '2026-12-23';
+		standard();
+		await open(page);
+		await enter(page, 'Quay thẻ');
+		const stage = room(page).locator('.roll-stage');
+		await expect(room(page)).toContainText('Mở lúc 0 giờ ngày 24/12');
+		await expect(stage).not.toHaveClass(/festive/);
+		server.gachaDay = '2026-12-24';
+		await page.clock.runFor(3 * 60_000);
+		await expect(stage).toHaveClass(/festive/);
+		await expect(room(page)).toContainText('dễ ra gấp 2 thẻ khác cùng rank');
+	});
+});

@@ -77,9 +77,9 @@
 			name: 'Lò',
 			empty: 'Lò còn nguội. Chưa con nào bị đem ra đập.',
 			filters: [
-				{ id: 'smash', name: 'Đập cộng', types: ['smash-up', 'smash-keep', 'smash-drop', 'smash-break'] },
-				{ id: 'pot', name: 'Nồi', types: ['pot-start', 'pot-boil', 'pot-burn', 'pot-take', 'low'] },
-				{ id: 'swap', name: 'Đổi đời', types: ['swap-won', 'swap-lost'] }
+				{ id: 'smash', name: 'Chó chặt', types: ['smash-up', 'smash-keep', 'smash-drop', 'smash-break'] },
+				{ id: 'pot', name: 'Lẩu chó', types: ['pot-start', 'pot-boil', 'pot-burn', 'pot-take', 'low'] },
+				{ id: 'swap', name: 'Bạc', types: ['swap-won', 'swap-lost'] }
 			]
 		},
 		{

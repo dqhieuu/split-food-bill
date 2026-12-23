@@ -69,7 +69,7 @@
 				{:else}Đang ở ngoài trại, kiếm <Bones n={dogIncome(farm, dog)} />/ngày.{/if}
 			</p>
 			<div class="focus-actions">
-				<Button onclick={onforge}><Hammer /> Đập cộng</Button>
+				<Button onclick={onforge}><Hammer /> Chó chặt</Button>
 				<Button variant="outline" onclick={onstyle}><Shirt /> Làm đẹp</Button>
 				<Button variant="outline" onclick={onmanage}>Quản lý</Button>
 			</div>

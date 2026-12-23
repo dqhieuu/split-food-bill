@@ -47,11 +47,18 @@
 	const ranks = $derived(
 		RANKS.map(({ id, name }) => {
 			const cards = stock.filter(({ key }) => cardOf(key)?.rank === id);
-			return { id, name, cards, count: total(cards) };
+			const inside = total(picked(picks, cards));
+			return { id, name, cards, inside, count: total(cards) };
 		}).filter(({ count }) => count)
 	);
-	const throwIn = (cards: CardCount[]) =>
-		(picks = { ...picks, ...Object.fromEntries(cards.map(({ key, count }) => [key, count])) });
+	/** Throws a whole rank in, or takes it out again when all of it is in. */
+	const toggleRank = ({ cards, inside, count }: (typeof ranks)[number]) =>
+		(picks = {
+			...picks,
+			...Object.fromEntries(cards.map((card) => [card.key, inside === count ? 0 : card.count]))
+		});
+	/** On a phone the list of single cards would bury the pot, and whole ranks are what most people throw in. */
+	const roomy = matchMedia('(min-width: 64rem)').matches;
 
 	/** Cards with the same rank and printing share one row of chances. */
 	function rowsOf(cards: CardCount[], potSize: number) {
@@ -71,13 +78,30 @@
 		return [...rows].map(([id, row]) => ({ id, ...row, odds: potOdds(toCard(row.key), potSize) }));
 	}
 	type Row = ReturnType<typeof rowsOf>[number];
-	const partsOf = ({ odds }: Row) =>
+	/** What one boil does to all of these together: shares of the pot, and how many cards that is. */
+	function sumOf(rows: Row[]) {
+		const count = rows.reduce((sum, row) => sum + row.count, 0);
+		const share = (id: keyof Row['odds']) =>
+			rows.reduce((sum, row) => sum + row.odds[id] * row.count, 0) / count;
+		const odds = {
+			rank: share('rank'),
+			finish: share('finish'),
+			both: share('both'),
+			stay: share('stay'),
+			burn: share('burn')
+		};
+		return { count, odds, up: (odds.rank + odds.finish + odds.both) * count, burn: odds.burn * count };
+	}
+	const about = (count: number) =>
+		count.toLocaleString('vi-VN', { maximumFractionDigits: count < 10 ? 1 : 0 });
+	const partsOf = ({ odds }: Pick<Row, 'odds'>) =>
 		odds.stay === 1
 			? [{ id: 'stay', label: 'Đỉnh rồi, không cháy', chance: 1 }]
 			: [
 					{ id: 'rank', label: 'Lên bậc', chance: odds.rank },
 					{ id: 'finish', label: 'Lên kiểu in', chance: odds.finish },
 					{ id: 'both', label: 'Lên cả hai', chance: odds.both },
+					{ id: 'stay', label: 'Đứng yên', chance: odds.stay },
 					{ id: 'burn', label: 'Cháy', chance: odds.burn }
 				].filter(({ chance }) => chance);
 
@@ -102,6 +126,21 @@
 		piles.map(({ key, count }) => ({ key, count: count - (out[key] ?? 0) })).filter(({ count }) => count)
 	);
 	const setOut = (key: CardKey, count: number) => (out = { ...out, [key]: count });
+
+	/** Most of the time the good ranks come out and the rest boils on. */
+	const potRanks = $derived(
+		RANKS.map(({ id, name }) => {
+			const cards = piles.filter(({ key }) => cardOf(key)?.rank === id);
+			return { id, name, cards, count: total(cards), away: total(picked(out, cards)) };
+		})
+			.filter(({ count }) => count)
+			.toReversed()
+	);
+	const toggleOut = ({ cards, count, away }: (typeof potRanks)[number]) =>
+		(out = {
+			...out,
+			...Object.fromEntries(cards.map((card) => [card.key, away === count ? 0 : card.count]))
+		});
 
 	let highGuard = $state<ReturnType<typeof Precious>>();
 	let lowGuard = $state<ReturnType<typeof Precious>>();
@@ -167,6 +206,19 @@
 	const need = $derived(batch ? needOf(batch.cards, goal) : Infinity);
 	const sure = $derived(Math.floor(lowCount / need));
 	const extra = $derived(lowCount / need - sure);
+	/** The fewest cards with which the sure ones stay just as many. */
+	const fewest = $derived.by(() => {
+		if (!sure || !extra) return lowCount;
+		const least = Math.ceil(sure * need);
+		return Math.floor(least / need) < sure ? least + 1 : least;
+	});
+	/** Takes surplus copies off the biggest piles, so every kind of card stays in as long as it can. */
+	function justEnough() {
+		const left = lowCards.map((card) => ({ ...card }));
+		for (let count = lowCount; count > fewest; count--)
+			left.reduce((most, card) => (card.count > most.count ? card : most)).count--;
+		lowPicks = Object.fromEntries(left.map(({ key, count }) => [key, count]));
+	}
 	const lowDogs = $derived(total(lowCards.filter(({ key }) => cardOf(key)?.kind === 'dog')));
 	const nextName = $derived.by(() => {
 		if (!batch || !lowCards.length || need === Infinity) return '';
@@ -342,14 +394,28 @@
 	<p class="play-warn">Nồi chỉ chứa {MAX_POT_CARDS.toLocaleString('vi-VN')} thẻ. Lấy bớt ra nhé.</p>
 {/snippet}
 {#snippet chances(rows: Row[])}
-	<ul class="pot-rows">
-		{#each rows as row (row.id)}
-			<li>
-				<h4><strong class="number">{row.count}</strong> thẻ {row.name}</h4>
-				<OddsBar small label={`Cơ hội của mỗi thẻ ${row.name}`} parts={partsOf(row)} />
-			</li>
-		{/each}
-	</ul>
+	{@const sum = sumOf(rows)}
+	<div class="pot-sum">
+		<p>
+			Trung bình một lượt đun {sum.count} thẻ:
+			<strong data-part="rank">{about(sum.up)} thẻ lên</strong>,
+			<strong data-part="burn">{about(sum.burn)} thẻ cháy</strong>.
+		</p>
+		<OddsBar label="Trung bình cả nồi" parts={partsOf(sum)} />
+	</div>
+	{#if rows.length > 1}
+		<details class="pot-detail">
+			<summary>Cơ hội riêng của từng loại thẻ</summary>
+			<ul class="pot-rows">
+				{#each rows as row (row.id)}
+					<li>
+						<h4><strong class="number">{row.count}</strong> thẻ {row.name}</h4>
+						<OddsBar small label={`Cơ hội của mỗi thẻ ${row.name}`} parts={partsOf(row)} />
+					</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
 {/snippet}
 
 <div class="pot-room" class:cooking={!!pot} bind:this={top} tabindex="-1">
@@ -380,12 +446,85 @@
 			<span class="pot-icon"><Flame aria-hidden="true" /></span>
 			<p>
 				<strong>Nồi đang có {pot.cards.length} thẻ, đã đun {pot.round} lượt.</strong>
-				Thưởng nồi vẫn tính theo {pot.size} thẻ lúc đầu: {percent(potBonus(pot.size))}. Thoát ra vào lại nồi
-				vẫn còn đây.
+				Sức nồi vẫn giữ {percent(potBonus(pot.size))} như lúc đầu có {pot.size} thẻ. Thoát ra vào lại nồi vẫn còn
+				đây.
 			</p>
 		</div>
+		<h3>Vớt ra hay đun tiếp?</h3>
+		<p class="play-note">Bật bậc nào thì vớt hết bậc đó về kho. Thẻ đã lên UR được vớt sẵn.</p>
+		<div class="farm-chips" role="group" aria-label="Vớt cả bậc ra">
+			{#each potRanks as rank (rank.id)}
+				<button
+					type="button"
+					class="farm-chip"
+					aria-pressed={rank.away === rank.count}
+					disabled={store.busy}
+					onclick={() => toggleOut(rank)}
+				>
+					{rank.name}
+					<small class="number">
+						{rank.away && rank.away < rank.count ? `${rank.away}/${rank.count}` : rank.count}
+					</small>
+				</button>
+			{/each}
+		</div>
+		<details class="pot-each" open={roomy}>
+			<summary>Chọn từng thẻ</summary>
+			<ul class="pot-piles">
+				{#each piles as { key, count } (key)}
+					{@const { card, finish } = parseKey(key)!}
+					{@const away = Math.min(out[key] ?? 0, count)}
+					<li class:taken={away === count}>
+						<div class="pot-pile">
+							<GachaCard {card} {finish} /><span class="fodder-count">×{count}</span>
+						</div>
+						<span class="fodder-name">{card.name}<small>{card.rank} · {finishOf(finish).name}</small></span>
+						{#if count === 1}
+							<button
+								type="button"
+								class="pot-toggle"
+								aria-pressed={away === 1}
+								aria-label={`Vớt ${fullName(key)}`}
+								disabled={store.busy}
+								onclick={() => setOut(key, away ? 0 : 1)}
+							>
+								{away ? 'Vớt ra' : 'Đun tiếp'}
+							</button>
+						{:else}
+							<div class="play-stepper" role="group" aria-label={`Số bản vớt ra của ${fullName(key)}`}>
+								<button
+									type="button"
+									aria-label="Vớt bớt đi một"
+									disabled={store.busy || !away}
+									onclick={() => setOut(key, away - 1)}
+								>
+									<Minus size={16} aria-hidden="true" />
+								</button>
+								<button
+									type="button"
+									class="play-stepper-all"
+									aria-label={away === count ? 'Cho cả chồng đun tiếp' : 'Vớt cả chồng'}
+									disabled={store.busy}
+									onclick={() => setOut(key, away === count ? 0 : count)}
+								>
+									Vớt {away}/{count}
+								</button>
+								<button
+									type="button"
+									aria-label="Vớt thêm một"
+									disabled={store.busy || away === count}
+									onclick={() => setOut(key, away + 1)}
+								>
+									<Plus size={16} aria-hidden="true" />
+								</button>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</details>
 		{#if rows.length}
-			<h3>Cơ hội lượt tới, cho mỗi thẻ đun tiếp</h3>
+			<h3>Nếu đun tiếp</h3>
 			{@render chances(rows)}
 		{/if}
 		<div class="play-buttons pot-go">
@@ -398,124 +537,85 @@
 				Vớt hết {pot.cards.length} thẻ
 			</Button>
 		</div>
-		<h3>Vớt ra hay đun tiếp?</h3>
-		<p class="play-note">Thẻ đã lên UR được vớt sẵn. Muốn liều lên kiểu in thì cho nó đun tiếp.</p>
-		<ul class="pot-piles">
-			{#each piles as { key, count } (key)}
-				{@const { card, finish } = parseKey(key)!}
-				{@const away = Math.min(out[key] ?? 0, count)}
-				<li class:taken={away === count}>
-					<div class="pot-pile"><GachaCard {card} {finish} /><span class="fodder-count">×{count}</span></div>
-					<span class="fodder-name">{card.name}<small>{card.rank} · {finishOf(finish).name}</small></span>
-					{#if count === 1}
-						<button
-							type="button"
-							class="pot-toggle"
-							aria-pressed={away === 1}
-							aria-label={`Vớt ${fullName(key)}`}
-							disabled={store.busy}
-							onclick={() => setOut(key, away ? 0 : 1)}
-						>
-							{away ? 'Vớt ra' : 'Đun tiếp'}
-						</button>
-					{:else}
-						<div class="play-stepper" role="group" aria-label={`Số bản vớt ra của ${fullName(key)}`}>
-							<button
-								type="button"
-								aria-label="Vớt bớt đi một"
-								disabled={store.busy || !away}
-								onclick={() => setOut(key, away - 1)}
-							>
-								<Minus size={16} aria-hidden="true" />
-							</button>
-							<button
-								type="button"
-								class="play-stepper-all"
-								aria-label={away === count ? 'Cho cả chồng đun tiếp' : 'Vớt cả chồng'}
-								disabled={store.busy}
-								onclick={() => setOut(key, away === count ? 0 : count)}
-							>
-								Vớt {away}/{count}
-							</button>
-							<button
-								type="button"
-								aria-label="Vớt thêm một"
-								disabled={store.busy || away === count}
-								onclick={() => setOut(key, away + 1)}
-							>
-								<Plus size={16} aria-hidden="true" />
-							</button>
-						</div>
-					{/if}
-				</li>
-			{/each}
-		</ul>
 	{:else if fire === 'high'}
 		<div class="pot-columns">
 			<div class="pot-throw">
-				<p class="play-note">
-					Ném cả đống thẻ trùng vào, chó hay đồ ăn đều được. Mỗi thẻ tự quay một lần: lên bậc, lên kiểu in,
-					lên cả hai, hoặc cháy.
-				</p>
+				<h3>Ném thẻ trùng theo bậc</h3>
 				{#if ranks.length}
-					<div class="play-buttons" role="group" aria-label="Ném nhanh">
-						{#each ranks as { id, name, cards, count } (id)}
-							<Button variant="outline" disabled={store.busy} onclick={() => throwIn(cards)}>
-								Hết {name} trùng ({count})
-							</Button>
+					<div class="farm-chips" role="group" aria-label="Ném cả bậc vào nồi">
+						{#each ranks as rank (rank.id)}
+							<button
+								type="button"
+								class="farm-chip"
+								aria-pressed={rank.inside === rank.count}
+								disabled={store.busy}
+								onclick={() => toggleRank(rank)}
+							>
+								{rank.name}
+								<small class="number">
+									{rank.inside && rank.inside < rank.count ? `${rank.inside}/${rank.count}` : rank.count}
+								</small>
+							</button>
 						{/each}
 					</div>
 				{/if}
+				<p class="play-note">
+					Mỗi thẻ tự quay một lần: lên bậc, lên kiểu in, lên cả hai, hoặc cháy mất. Bản cuối cùng của mỗi thẻ
+					luôn được giữ lại.
+				</p>
 			</div>
 			<div class="pot-fire">
-				<svg class="pot-art" viewBox="0 0 240 190" aria-hidden="true">
-					<path
-						class="pot-flame"
-						d="M62 186c-22-22 2-32 0-52 20 14 26 34 14 52ZM104 188c-26-26 6-38 6-62 26 18 34 42 16 62ZM156 186c-22-22 2-32 0-52 20 14 26 34 14 52Z"
-					/>
-					<path class="iron" d="M34 48h172c10 0 10 14 0 16-2 52-24 94-86 94S36 116 34 64c-10-2-10-16 0-16Z" />
-					<path class="glint" d="M56 78c4 30 14 46 32 56" />
-				</svg>
-				{#if size}
-					<div class="pot-banner">
-						<span class="pot-icon"><Flame aria-hidden="true" /></span>
-						<p>
-							<strong>Thưởng nồi {percent(potBonus(size))} với {size} thẻ.</strong>
-							Ném {size * 2} thẻ thì được {percent(potBonus(size * 2))}. Càng nhiều càng gần 100%, nhưng không
-							bao giờ chạm.
+				<div class="pot-view ember">
+					<svg class="pot-art" class:lit={size > 0} viewBox="0 0 240 190" aria-hidden="true">
+						<path
+							class="pot-flame"
+							d="M62 186c-22-22 2-32 0-52 20 14 26 34 14 52ZM104 188c-26-26 6-38 6-62 26 18 34 42 16 62ZM156 186c-22-22 2-32 0-52 20 14 26 34 14 52Z"
+						/>
+						<path
+							class="iron"
+							d="M34 48h172c10 0 10 14 0 16-2 52-24 94-86 94S36 116 34 64c-10-2-10-16 0-16Z"
+						/>
+						<path class="glint" d="M56 78c4 30 14 46 32 56" />
+						{#if size}<text x="120" y="118" text-anchor="middle">{size}</text>{/if}
+					</svg>
+					{#if size}
+						{@render chances(rowsOf(chosen, size))}
+						<p class="play-note pot-power">
+							Sức nồi <strong>{percent(potBonus(size))}</strong>: càng nhiều thẻ thì thẻ nào cũng càng dễ lên.
+							Gấp đôi số thẻ thì được {percent(potBonus(size * 2))}.
 						</p>
-					</div>
-					<h3>Cơ hội của mỗi thẻ trong lượt đầu</h3>
-					{@render chances(rowsOf(chosen, size))}
-				{/if}
+					{:else}
+						<p class="play-note">Chọn bậc muốn ném để xem trước lên được mấy thẻ, cháy mấy thẻ.</p>
+					{/if}
+				</div>
 				<Precious
 					bind:this={highGuard}
 					cards={chosen}
 					title="Ném đồ xịn vào nồi thật chứ?"
 					risk="Mỗi thẻ đều có thể cháy, mà cháy là mất hẳn."
 				/>
+				{#if size > MAX_POT_CARDS}{@render tooMany()}{/if}
 				<div class="play-buttons pot-go">
 					<Button disabled={store.busy || !size || size > MAX_POT_CARDS} onclick={startIt}>
 						<Flame aria-hidden="true" />{size ? `Châm lửa, đun ${size} thẻ` : 'Nồi đang trống'}
 					</Button>
-					{#if size > MAX_POT_CARDS}{@render tooMany()}{/if}
 				</div>
 			</div>
-			<div class="pot-pick">
-				<h3>Chọn từng thẻ</h3>
+			<details class="pot-pick" open={roomy}>
+				<summary>Chọn từng thẻ</summary>
 				<FodderPicker
 					bind:picks
 					{stock}
 					disabled={store.busy}
 					empty="Chưa có thẻ trùng nào để ném vào nồi."
 				/>
-			</div>
+			</details>
 		</div>
 	{:else}
 		<div class="pot-low">
 			<p class="play-note">
-				Nấu kiểu ít may rủi: bỏ các thẻ cùng bậc, cùng kiểu in, trộn chó với đồ ăn cũng được, biết trước ra
-				chắc mấy thẻ. Lợi ít hơn lửa lớn, đổi lại tim đập chậm.
+				Ít may rủi hơn lửa lớn: thẻ cùng bậc, cùng kiểu in nấu chung, biết trước chắc chắn ra mấy thẻ. Đổi lại
+				lợi ít hơn.
 			</p>
 			{#if batch}
 				<div class="farm-chips" role="group" aria-label="Bậc thẻ">
@@ -578,6 +678,11 @@
 									{:else}<strong>{percent(extra)}</strong> được 1 thẻ, <strong>{percent(1 - extra)}</strong> không
 										được gì.{/if}
 								</p>
+								{#if fewest < lowCount}
+									<Button variant="outline" disabled={store.busy} onclick={justEnough}>
+										Chỉ nấu {fewest} thẻ cho chắc {sure}
+									</Button>
+								{/if}
 							{/if}
 							<p class="play-note">
 								{#if nextName}Ra {nextName}.{/if} Trung bình cứ {need.toLocaleString('vi-VN', {
@@ -591,19 +696,12 @@
 								{/if}
 							</p>
 						{/if}
-						{#if lowCount > MAX_POT_CARDS}{@render tooMany()}{/if}
 						<Precious
 							bind:this={lowGuard}
 							cards={lowCards}
 							title="Nấu đồ xịn thật chứ?"
 							risk="Thẻ bỏ vào là đi hẳn, chỉ ra lại vài thẻ mới."
 						/>
-						<Button
-							disabled={store.busy || need === Infinity || !lowCount || lowCount > MAX_POT_CARDS}
-							onclick={cookIt}
-						>
-							{lowCount ? `Nấu ${lowCount} thẻ` : 'Bỏ thẻ vào đã'}
-						</Button>
 					</div>
 				</div>
 				<h3>Nấu thẻ nào?</h3>
@@ -612,10 +710,27 @@
 						bind:picks={lowPicks}
 						stock={batch.cards}
 						filters={false}
+						all={lowCount > 0 && lowCount < batch.count}
 						disabled={store.busy}
 						empty="Chưa có thẻ trùng nào để nấu."
 					/>
 				{/key}
+				{#if lowCount > MAX_POT_CARDS}{@render tooMany()}{/if}
+				<div class="play-buttons pot-go">
+					{#if lowCount}
+						<Button disabled={store.busy || need === Infinity || lowCount > MAX_POT_CARDS} onclick={cookIt}>
+							<Flame aria-hidden="true" />Nấu {lowCount} thẻ
+						</Button>
+					{:else}
+						<Button
+							disabled={store.busy}
+							onclick={() =>
+								(lowPicks = Object.fromEntries(batch.cards.map(({ key, count }) => [key, count])))}
+						>
+							Bỏ hết {batch.count} thẻ này
+						</Button>
+					{/if}
+				</div>
 			{:else}
 				<p class="play-empty">Chưa có thẻ trùng nào để nấu.</p>
 			{/if}

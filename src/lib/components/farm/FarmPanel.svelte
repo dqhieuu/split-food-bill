@@ -109,9 +109,9 @@
 		kitchen: { name: 'Bếp', icon: Soup, kind: 'sheet' },
 		shop: { name: 'Tiệm tạp hóa', icon: Store, kind: 'sheet', from: UNLOCK.shop },
 		diary: { name: 'Nhật ký', icon: ScrollText, kind: 'sheet' },
-		forge: { name: 'Lò đập phôi', icon: Flame, kind: 'scene', from: UNLOCK.forge },
-		village: { name: 'Hàng xóm', icon: Users, kind: 'scene', from: UNLOCK.raid },
-		style: { name: 'Làm đẹp', icon: Shirt, kind: 'scene' },
+		forge: { name: 'Lò đập phôi', icon: Flame, kind: 'book', from: UNLOCK.forge },
+		village: { name: 'Hàng xóm', icon: Users, kind: 'book', from: UNLOCK.raid },
+		style: { name: 'Làm đẹp', icon: Shirt, kind: 'book' },
 		roll: { name: 'Quay thẻ', icon: Dices, kind: 'scene' },
 		market: { name: 'Trao đổi thẻ', icon: ArrowLeftRight, kind: 'book', from: UNLOCK.trade },
 		checkin: { name: 'Điểm danh', icon: CalendarCheck, kind: 'book' },
@@ -938,7 +938,7 @@
 						<Kennel {store} {farm} collection={gacha.state} {attempt} bind:selected={sheet} />
 					{:else if tab === 'checkin'}<CheckInPanel store={gacha} />
 					{:else if tab === 'roll'}
-						<RollPanel store={gacha} />
+						<RollPanel store={gacha} oncheckin={() => openRoom('checkin')} />
 						{#if loadSimulator && preferences.testView}
 							<details class="roll-lab" bind:open={lab}>
 								<summary>Thử nghiệm: giả lập quay thẻ</summary>

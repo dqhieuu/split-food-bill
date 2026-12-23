@@ -17,7 +17,7 @@
 		memberOf: (uid: string) => Member | undefined;
 	} = $props();
 
-	const TOP = 3;
+	const TOP = 10;
 	let all = $state(false);
 	const best = $derived(people.find(({ uid }) => uid === actor)?.best ?? 0);
 	const rank = $derived(medalRank(best));
