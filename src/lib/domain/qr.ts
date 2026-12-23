@@ -2,8 +2,44 @@ import { banks } from './banks';
 
 const paymentMessageLimit = 50;
 
+export const INSTALLMENT_PRESETS = [2, 3, 4, 6] as const;
+
+/** Computes a suggested installment amount, rounded up to 1.000 ₫ when the balance is large enough. */
+export function installmentShare(total: number, parts: number): number {
+	if (!Number.isSafeInteger(total) || total <= 0) return 0;
+	if (!Number.isSafeInteger(parts) || parts <= 1) return total;
+	const exact = Math.ceil(total / parts);
+	if (total >= parts * 2000) {
+		const rounded = Math.ceil(total / parts / 1000) * 1000;
+		if (rounded < total) return rounded;
+	}
+	return Math.min(total, Math.max(1, exact));
+}
+
+/** Parses a whole-VND amount string, allowing spaces and `.` thousand separators. */
+export function parseVndAmount(raw: string): number | null {
+	const cleaned = raw.trim().replace(/[\s.]/g, '');
+	if (!/^\d+$/.test(cleaned)) return null;
+	const parsed = Number(cleaned);
+	return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+export function validateInstallmentAmount(
+	raw: string,
+	totalOwed: number
+): { amount: number; remaining: number } | { error: string } {
+	const parsed = parseVndAmount(raw);
+	if (parsed === null || parsed <= 0) return { error: 'Nhập số tiền lớn hơn 0 ₫.' };
+	if (parsed > 1_000_000_000) return { error: 'Số tiền thanh toán tối đa là 1 tỷ đồng.' };
+	if (parsed > totalOwed)
+		return {
+			error: `Số tiền không được vượt quá khoản nợ hiện tại (${new Intl.NumberFormat('vi-VN').format(totalOwed)} ₫).`
+		};
+	return { amount: parsed, remaining: totalOwed - parsed };
+}
+
 /** Keep transfer notes unaccented and preserve the purpose within our message limit. */
-export function qrPaymentMessage(payerName: string): string {
+export function qrPaymentMessage(payerName: string, options?: { installment?: boolean }): string {
 	const name = payerName
 		.normalize('NFD')
 		.replace(/\p{Diacritic}/gu, '')
@@ -12,7 +48,7 @@ export function qrPaymentMessage(payerName: string): string {
 		.replace(/[^a-z0-9 ]/gi, '')
 		.trim()
 		.replace(/\s+/g, ' ');
-	const purpose = ' tra tien an QR';
+	const purpose = options?.installment ? ' tra gop QR' : ' tra tien an QR';
 	const budget = paymentMessageLimit - purpose.length;
 	const shortName = name.length <= budget ? name : name.split(' ').at(-1)!.slice(0, budget);
 	return `${shortName || 'Ban'}${purpose}`;

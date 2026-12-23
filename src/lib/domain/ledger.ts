@@ -456,10 +456,23 @@ export function applyCommand(
 		reference = bill.id;
 	} else if (command === 'confirmQrPayment') {
 		const data = z
-			.object({ id: identifier, to: identifier, from: identifier.optional(), amount })
+			.object({
+				id: identifier,
+				to: identifier,
+				from: identifier.optional(),
+				amount,
+				installment: z.boolean().optional().default(false)
+			})
 			.parse(input);
 		const payer = data.from ?? actor;
 		if (payer !== actor) requireAdmin(state, actor);
+		const description = data.installment
+			? payer === actor
+				? 'Trả góp bằng QR'
+				: 'Quản trị viên xác nhận trả góp bằng QR'
+			: payer === actor
+				? 'Auto trả tiền bằng QR'
+				: 'Quản trị viên xác nhận thanh toán bằng QR';
 		const entryId = `qr-${data.id}`;
 		const existing = state.ledger.find((entry) => entry.id === entryId);
 		if (existing) {
@@ -468,7 +481,8 @@ export function applyCommand(
 				existing.from !== payer ||
 				existing.to !== data.to ||
 				existing.amount !== data.amount ||
-				existing.source !== 'qr'
+				existing.source !== 'qr' ||
+				existing.description !== description
 			)
 				throw new DomainError('Mã thanh toán đã được sử dụng cho một giao dịch khác.', 409);
 			return { reference: data.id };
@@ -484,7 +498,7 @@ export function applyCommand(
 			amount: data.amount,
 			date: now,
 			createdAt: now,
-			description: payer === actor ? 'Auto trả tiền bằng QR' : 'Quản trị viên xác nhận thanh toán bằng QR',
+			description,
 			note: '',
 			creator: actor,
 			source: 'qr',

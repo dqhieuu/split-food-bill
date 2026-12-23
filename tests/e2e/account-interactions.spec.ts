@@ -2264,6 +2264,61 @@ for (const width of [1280, 390]) {
 			await expect(page).toHaveURL(/\/balances$/);
 		});
 
+		test('supports paying a debt in installments with presets and custom amounts', async ({ page }) => {
+			const { state } = await openFixture(page);
+			let payload: Record<string, unknown> | undefined;
+			await page.route('**/api/groups/local/commands/confirmQrPayment', async (route) => {
+				payload = route.request().postDataJSON();
+				const result = applyCommand(state, ACTOR, 'confirmQrPayment', payload, now);
+				await route.fulfill({ json: { state, result } });
+			});
+			const recipient = page.locator('.counterpart').filter({ hasText: 'Hoàng Nam' });
+			await recipient.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			const dialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			await expect(dialog.getByRole('button', { name: 'Trả toàn bộ', exact: true })).toHaveAttribute(
+				'aria-pressed',
+				'true'
+			);
+			await expect(dialog.locator('.qr-content h2')).toHaveText('20.000 ₫');
+			const fullQr = await dialog.locator('.qr-content img').getAttribute('src');
+
+			await dialog.getByRole('button', { name: 'Trả góp', exact: true }).click();
+			const twoParts = dialog.getByRole('button', { name: /2 kỳ/ });
+			await expect(twoParts).toHaveAttribute('aria-pressed', 'true');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('10.000 ₫');
+			await expect(dialog).toContainText('Còn lại sau đợt này: 10.000 ₫');
+			await expect(dialog.locator('.qr-content img')).toBeVisible();
+			expect(await dialog.locator('.qr-content img').getAttribute('src')).not.toBe(fullQr);
+
+			await dialog.getByRole('button', { name: /3 kỳ/ }).click();
+			await expect(dialog.locator('.qr-content h2')).toHaveText('7.000 ₫');
+			await expect(dialog).toContainText('Còn lại sau đợt này: 13.000 ₫');
+
+			const amountInput = dialog.getByLabel('Số tiền trả đợt này', { exact: true });
+			await amountInput.fill('0');
+			await expect(dialog.getByRole('alert')).toContainText('Nhập số tiền lớn hơn 0 ₫.');
+			await expect(dialog.locator('.qr-content img')).toHaveCount(0);
+			await expect(dialog.getByRole('checkbox')).toBeDisabled();
+			await expect(dialog.getByRole('button', { name: 'Đã thanh toán', exact: true })).toBeDisabled();
+
+			await amountInput.fill('25000');
+			await expect(dialog.getByRole('alert')).toContainText('không được vượt quá khoản nợ hiện tại');
+			await expect(dialog.locator('.qr-content img')).toHaveCount(0);
+
+			await amountInput.fill('8000');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('8.000 ₫');
+			await expect(dialog).toContainText('Còn lại sau đợt này: 12.000 ₫');
+			await expect(dialog.locator('.qr-content img')).toBeVisible();
+			await dialog.getByRole('checkbox', { name: 'Đã chuyển khoản xong', exact: true }).click();
+			await dialog.getByRole('button', { name: 'Đã thanh toán', exact: true }).click();
+			await expect(dialog).toHaveCount(0);
+			expect(payload).toMatchObject({ to: 'nam', amount: 8000, installment: true });
+			await expect(recipient).toContainText('12.000 ₫');
+			await recipient.getByRole('button', { name: 'Xem lịch sử với Hoàng Nam', exact: true }).click();
+			await expect(recipient.locator('.counterpart-history')).toContainText('Trả góp bằng QR');
+			await expect(recipient.locator('.counterpart-history')).toContainText('8.000 ₫');
+		});
+
 		test('regular members can browse another account and history while payment actions remain disabled', async ({
 			page
 		}) => {
@@ -3387,6 +3442,19 @@ for (const [platform, userAgent] of [
 			await expect(dialog).toContainText('Ngân hàng của bạn chưa hỗ trợ mở ứng dụng');
 			await expect(dialog.locator('img')).toBeVisible();
 			await expect(dialog.locator('.qr-bank-link')).toHaveCount(0);
+		});
+
+		test('updates the bank app transfer link when switching to installments', async ({ page }) => {
+			await openFixture(page, '/balances?group=local&to=nam', (state) => {
+				state.members.find((member) => member.id === ACTOR)!.bankCode = '970418';
+			});
+			const dialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			await dialog.getByRole('button', { name: 'Trả góp', exact: true }).click();
+			const link = dialog.locator('.qr-bank-link');
+			await expect(link).toBeVisible();
+			const url = new URL((await link.getAttribute('href'))!);
+			expect(url.searchParams.get('am')).toBe('10000');
+			expect(url.searchParams.get('tn')).toBe('Minh An tra gop QR');
 		});
 	});
 }
