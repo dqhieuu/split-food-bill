@@ -1305,6 +1305,18 @@ for (const { day, when, open: running } of [
 			}
 	});
 
+test('a check-in from before the Christmas rolls were live is made up for', async ({ page }) => {
+	server.gachaDay = '2026-12-24';
+	standard();
+	Object.assign(server.gacha(), { checkIns: ['2026-12-24'], rolls: 11, totalRolls: 0 });
+	await open(page);
+	await enter(page, 'Quay thẻ');
+	await expect(room(page).locator('.roll-stage')).toContainText('Còn 71 lượt');
+	await enter(page, 'Điểm danh');
+	await expect(button(room(page), 'Hôm nay đã điểm danh')).toBeDisabled();
+	await expect(room(page)).toContainText('được bù 50 lượt và đền thêm 10 lượt');
+});
+
 test.describe('far from Vietnam', () => {
 	test.use({ timezoneId: 'America/Los_Angeles' });
 	test('the Christmas pack opens at midnight in Vietnam on a page that is already open', async ({ page }) => {

@@ -2,7 +2,13 @@
 	import { ChevronLeft, ChevronRight, Flame, PawPrint } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
-	import { FIRST_CHECK_IN_BONUS, STREAK_REWARDS, nextReward, streakOn } from '$lib/domain/check-in';
+	import {
+		FIRST_CHECK_IN_BONUS,
+		MAKEUP_ROLLS,
+		STREAK_REWARDS,
+		nextReward,
+		streakOn
+	} from '$lib/domain/check-in';
 	import { daysInMonth } from '$lib/domain/calendar';
 	import { CHRISTMAS, isChristmas } from '$lib/domain/christmas';
 
@@ -87,6 +93,10 @@
 		</p>
 		{#if isChristmas(store.today)}<p class="farm-note">
 				Giáng sinh tặng thêm {CHRISTMAS.rolls} lượt quay mỗi ngày điểm danh, đến hết ngày 25/12.
+			</p>{/if}
+		{#if store.state.makeup?.some((day) => day.slice(0, 7) === store.today.slice(0, 7))}<p class="farm-note">
+				Bạn điểm danh trước khi bản Giáng sinh kịp lên, nên đã được bù {CHRISTMAS.rolls} lượt và đền thêm {MAKEUP_ROLLS}
+				lượt.
 			</p>{/if}
 		<div class="checkin-month">
 			<Button variant="ghost" size="icon-sm" aria-label="Tháng trước" onclick={() => monthOffset--}>

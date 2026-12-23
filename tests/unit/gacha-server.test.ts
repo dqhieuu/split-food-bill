@@ -313,3 +313,74 @@ describe('badges on the server', () => {
 		expect(profile).not.toHaveProperty('badgesSeen');
 	});
 });
+
+describe('check-ins from before the Christmas rolls were live', () => {
+	const eve = new Date('2026-12-24T01:00:00Z');
+	const christmasDay = new Date('2026-12-25T01:00:00Z');
+	/** Checked in from the 22nd to the 24th on the old Worker: 11 + 1 + 2 rolls, three of them spent. */
+	const early = () => ({
+		...emptyGachaState(),
+		checkIns: ['2026-12-22', '2026-12-23', '2026-12-24'],
+		rolls: 11,
+		totalRolls: 3
+	});
+
+	it('pays the missing 50 and 10 more for the trouble, once, on the next visit', async () => {
+		const { store, documents } = fixture();
+		documents.set(path, early());
+		const seen = await readGacha(store, 'lunch', uid, eve);
+		expect(seen.state.rolls).toBe(71);
+		expect(seen.state.makeup).toEqual(['2026-12-24']);
+		// Reading writes nothing and asking again adds nothing.
+		expect((await readGacha(store, 'lunch', uid, eve)).state.rolls).toBe(71);
+		expect(documents.get(path)).toEqual(early());
+
+		const { state } = await gachaPull(store, 'lunch', uid, { count: 10, requestId: first }, eve);
+		expect([state.rolls, state.totalRolls]).toEqual([61, 13]);
+		expect((await readGacha(store, 'lunch', uid, eve)).state.rolls).toBe(61);
+		const again = await gachaPull(store, 'lunch', uid, { count: 10, requestId: second }, eve);
+		expect(again.state.rolls).toBe(51);
+		expect((await gachaCheckIn(store, 'lunch', uid, eve)).reward).toBe(0);
+	});
+
+	it('goes on as usual the next day, and is still there after the event', async () => {
+		const { store, documents } = fixture();
+		documents.set(path, early());
+		const next = await gachaCheckIn(store, 'lunch', uid, christmasDay);
+		expect(next.reward).toBe(STREAK_REWARDS[3] + 50);
+		expect(next.state.rolls).toBe(71 + STREAK_REWARDS[3] + 50);
+		documents.set(path, early());
+		const late = await readGacha(store, 'lunch', uid, new Date('2026-12-30T01:00:00Z'));
+		expect(late.state.rolls).toBe(71);
+	});
+
+	it('owes nothing to whoever got the 50, came on another day or never came', async () => {
+		const { store, documents } = fixture();
+		expect((await readGacha(store, 'lunch', uid, eve)).state).toEqual(emptyGachaState());
+		for (const time of [eve, christmasDay, new Date('2026-12-26T01:00:00Z')])
+			await gachaCheckIn(store, 'lunch', uid, time);
+		await gachaPull(store, 'lunch', uid, { count: 10, requestId: first }, christmasDay);
+		const saved = documents.get(path) as ReturnType<typeof early>;
+		expect(saved.rolls + saved.totalRolls).toBe(FIRST_CHECK_IN_BONUS + 1 + 1 + 2 + 2 * 50);
+		expect((await readGacha(store, 'lunch', uid, christmasDay)).state).not.toHaveProperty('makeup');
+
+		// A broken streak counts from one again.
+		const before = {
+			...early(),
+			checkIns: ['2026-12-20', '2026-12-22', '2026-12-23'],
+			rolls: 12,
+			totalRolls: 0
+		};
+		documents.set(path, before);
+		expect((await readGacha(store, 'lunch', uid, eve)).state).toEqual(before);
+	});
+
+	it('survives another change saved first, such as a card hung on the profile', async () => {
+		const { store, documents } = fixture();
+		documents.set(path, early());
+		const pinned = await gachaPinBadges(store, 'lunch', uid, { badges: [] }, eve);
+		expect(pinned.state.rolls).toBe(71);
+		expect((await gachaHang(store, 'lunch', uid, { cards: [] }, eve)).state.rolls).toBe(71);
+		expect((await readGacha(store, 'lunch', uid, eve)).state.rolls).toBe(71);
+	});
+});
