@@ -1,5 +1,6 @@
 import { FIRST_CHECK_IN_BONUS, STREAK_REWARDS, emptyGachaState, type FinishId } from './check-in';
 import {
+	ANY_DAY,
 	CARDS,
 	FINISHES,
 	RANKS,
@@ -29,7 +30,6 @@ export type PullStats = {
 };
 export type CollectionDays = { cards: number; low: number; median: number; high: number };
 
-const ANY_DAY = '2026-01-01';
 const draw = (count: number, random: Random): PullResult[] =>
 	pull({ ...emptyGachaState(), rolls: count }, count, random, ANY_DAY).results;
 

@@ -1,3 +1,5 @@
+import { christmasRolls } from './christmas';
+
 /** Daily check-in: one per member per local day. Rolls come only from here, never from real balances. */
 /** How a card is printed, from everyday to spectacular. */
 export const FINISH_IDS = ['plain', 'color', 'foil', 'prism'] as const;
@@ -60,7 +62,7 @@ export function canCheckIn(state: GachaState, today: string): boolean {
 
 export function nextReward(state: GachaState, today: string): number {
 	const reward = STREAK_REWARDS[streakOn(state.checkIns, today) % STREAK_REWARDS.length];
-	return reward + (state.checkIns.length ? 0 : FIRST_CHECK_IN_BONUS);
+	return reward + (state.checkIns.length ? 0 : FIRST_CHECK_IN_BONUS) + christmasRolls(today);
 }
 
 /** Returns null when today is already checked in. */

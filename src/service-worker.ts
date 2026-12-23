@@ -14,7 +14,7 @@ const SHELL = scoped('');
 const IMMUTABLE = new Set([...immutable, ...assets].map(({ path }) => scoped(path)));
 const COURT_ASSETS = [...IMMUTABLE].filter((path) => path.startsWith(scoped('models/court/')));
 /** Optional extras are cached when first shown, not on install. */
-const ON_DEMAND = [scoped('models/court/'), scoped('gacha/'), scoped('badges/')];
+const ON_DEMAND = [scoped('models/court/'), scoped('gacha/'), scoped('badges/'), scoped('farm/')];
 const PRECACHE = [...IMMUTABLE].filter((path) => !ON_DEMAND.some((prefix) => path.startsWith(prefix)));
 
 sw.addEventListener('install', (event) => {

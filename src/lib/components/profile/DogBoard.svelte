@@ -2,12 +2,15 @@
 	import { Paperclip, Pencil, RefreshCw } from '@lucide/svelte';
 	import { cardDrag } from '$lib/client/card-drag';
 	import { Button } from '$lib/components/ui/button';
+	import type { Loss } from '$lib/domain/farm/marks';
 	import { finishOf, rankOf } from '$lib/domain/gacha';
 	import { SHOWCASE_SIZE, type DogPrinting } from '$lib/domain/showcase';
 	import GachaCard from '../gacha/GachaCard.svelte';
+	import LostMark, { LOSS_WORDS } from './LostMark.svelte';
 
 	let {
 		hung,
+		isLost,
 		isOwn,
 		name,
 		ready,
@@ -19,6 +22,8 @@
 		onRetry
 	}: {
 		hung: DogPrinting[];
+		/** How a hung dog was lost, for those the member no longer holds. */
+		isLost: (printing: DogPrinting) => Loss | undefined;
 		isOwn: boolean;
 		name: string;
 		ready: boolean;
@@ -43,13 +48,19 @@
 	{#if ready && hung.length}
 		<ul class="hung-cards">
 			{#each hung as { card, finish }, index (card.id + finish)}
+				{@const how = isLost({ card, finish })}
 				<li
 					data-hook={index}
 					class:draggable={!!onMove}
 					use:cardDrag={{ enabled: !!onMove, onDrop: (to) => onMove?.(index, to) }}
 				>
 					<GachaCard {card} {finish} eager live />
-					<span class="sr-only">{card.name}, {rankOf(card.rank).name}, bản {finishOf(finish).name}</span>
+					{#if how}<LostMark {how} />{/if}
+					<span class="sr-only"
+						>{card.name}, {rankOf(card.rank).name}, bản {finishOf(finish).name}{#if how}, {LOSS_WORDS[
+								how
+							]}{/if}</span
+					>
 					{#if finish !== 'plain'}<span class="finish-sticker" aria-hidden="true">
 							{finishOf(finish).name}
 						</span>{/if}

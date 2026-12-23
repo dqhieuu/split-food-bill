@@ -39,10 +39,13 @@ export function createGachaStore(groupId: string): GachaStore {
 	let today = $state('');
 	let error = $state('');
 	let loading = false;
+	/** Counts accepted replies, so a slow read never covers a pull or check-in that finished in the meantime. */
+	let accepted = 0;
 	/** Kept until its reply arrives, so trying again after a lost connection cannot spend rolls twice. */
 	let pending: { id: string; count: number } | null = null;
 
 	function accept<T extends Reply>(reply: T): T {
+		accepted++;
 		state = reply.state;
 		today = reply.today;
 		error = '';
@@ -54,8 +57,10 @@ export function createGachaStore(groupId: string): GachaStore {
 	async function load() {
 		if (loading) return;
 		loading = true;
+		const before = accepted;
 		try {
-			accept((await requestJson(path)) as Reply);
+			const reply = (await requestJson(path)) as Reply;
+			if (before === accepted) accept(reply);
 		} catch (cause) {
 			if (!today) error = cause instanceof Error ? cause.message : 'Không tải được Trại chó.';
 		} finally {

@@ -680,5 +680,110 @@
 		"rank": "UR",
 		"name": "Thiên Cẩu ăn trăng",
 		"note": "Nó cắn bánh trung thu, nhân gian gọi là nguyệt thực."
+	},
+	{
+		"id": "cun-tuyet",
+		"kind": "dog",
+		"rank": "C",
+		"name": "Cún tuyết",
+		"note": "Đứng ngoài sân cả đêm. Ai hỏi cũng bảo không lạnh."
+	},
+	{
+		"id": "banh-gung-cun",
+		"kind": "food",
+		"rank": "C",
+		"name": "Bánh gừng cún",
+		"note": "Cứng đầu ngoài, mềm lòng trong, thơm cả nhà."
+	},
+	{
+		"id": "keo-gay-xuong",
+		"kind": "food",
+		"rank": "U",
+		"name": "Kẹo gậy xương",
+		"note": "Một đầu ngọt, một đầu cũng ngọt, ở giữa là mặt cún."
+	},
+	{
+		"id": "banh-khuc-cay-cun",
+		"kind": "food",
+		"rank": "C",
+		"name": "Bánh khúc cây cún",
+		"note": "Khúc cây duy nhất biết vẫy đuôi."
+	},
+	{
+		"id": "cheemsdoru",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cheemsdoru",
+		"note": "Hashire sori yo. Hát từ tháng Mười Một chưa chịu nghỉ."
+	},
+	{
+		"id": "pug-hop-qua",
+		"kind": "dog",
+		"rank": "U",
+		"name": "Pug hộp quà",
+		"note": "Quà đã bóc thì miễn trả lại."
+	},
+	{
+		"id": "chocobomb",
+		"kind": "food",
+		"rank": "U",
+		"name": "Chócobomb",
+		"note": "Thả vào sữa nóng là nổ, nổ xong là ngon."
+	},
+	{
+		"id": "cho-claus",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Chó Claus",
+		"note": "Làm việc một đêm, nghỉ ba trăm sáu mươi tư ngày."
+	},
+	{
+		"id": "cheems-loc",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Cheems lộc",
+		"note": "Mũi đỏ không phải vì lạnh, mà vì sắp phải kéo xe."
+	},
+	{
+		"id": "christmausage",
+		"kind": "dog",
+		"rank": "R",
+		"name": "Christmausage",
+		"note": "Lạp xưởng giao quà: thân dài nên chở được nhiều."
+	},
+	{
+		"id": "cheems-ket-ong-khoi",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Cheems kẹt ống khói",
+		"note": "Lọt được cái đầu là tưởng lọt được cả người."
+	},
+	{
+		"id": "santa-cuoi-cheems",
+		"kind": "dog",
+		"rank": "SR",
+		"name": "Santa cưỡi cheems",
+		"note": "Tuần lộc nghỉ phép, cheems tăng ca."
+	},
+	{
+		"id": "cheems-strong-santa",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Cheems Strong Santa",
+		"note": "Không chui ống khói. Đi thẳng qua tường."
+	},
+	{
+		"id": "satan-gia-santa",
+		"kind": "dog",
+		"rank": "SSR",
+		"name": "Satan giả Santa",
+		"note": "Viết nhầm một chữ, cả lớp nhận quà nóng hổi."
+	},
+	{
+		"id": "cheems-cuoi-cheems-loc",
+		"kind": "dog",
+		"rank": "UR",
+		"name": "Cheems cưỡi cheems lộc",
+		"note": "Hai cheems kéo, một cheems cầm gậy. Quà tới là phải nhận."
 	}
 ]

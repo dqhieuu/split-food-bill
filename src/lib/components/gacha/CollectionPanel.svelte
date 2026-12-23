@@ -12,12 +12,14 @@
 		isFoil,
 		printingRate,
 		type CardKind,
+		type RankId,
 		type GachaCard as Card
 	} from '$lib/domain/gacha';
 	import { dateLabel } from '$lib/domain/ledger';
 	import GachaCard from './GachaCard.svelte';
 
-	let { collection }: { collection: GachaState } = $props();
+	/** A book on the farm: one rank at a time, and the chosen card on the page beside it. */
+	let { collection, today }: { collection: GachaState; today: string } = $props();
 	const kinds: { id: CardKind | 'all'; label: string }[] = [
 		{ id: 'all', label: 'Tất cả' },
 		{ id: 'dog', label: 'Chó' },
@@ -60,7 +62,8 @@
 			};
 		})
 	);
-	const visible = $derived(groups.filter((group) => group.cards.length));
+	let rankId = $state<RankId>('C');
+	const visible = $derived(groups.filter((group) => group.rank.id === rankId && group.cards.length));
 	const selectedRank = $derived(RANKS.find((rank) => rank.id === selected?.rank));
 	const percent = (value: number) =>
 		new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 2 }).format(value) + '%';
@@ -68,11 +71,64 @@
 	function show(card: Card) {
 		selected = card;
 		shown = bestFinish(ownedCard(card.id)) ?? 'plain';
-		open = true;
+		// A wide book shows it on the page beside the cards.
+		open = !beside;
 	}
+	let width = $state(0);
+	const beside = $derived(width >= 880);
+	/** What the page beside the cards shows before anything is chosen. */
+	const first = $derived(visible[0]?.cards.find((card) => copiesOf(ownedCard(card.id))));
+	$effect(() => {
+		if (!beside || (selected?.rank === rankId && !open)) return;
+		selected = first ?? null;
+		if (first) shown = bestFinish(ownedCard(first.id)) ?? 'plain';
+	});
 </script>
 
-<section class="panel collection-panel" aria-labelledby="collection-title">
+{#snippet detail()}
+	{#if selected && selectedRank}
+		{@const owned = ownedCard(selected.id)}
+		<div class="card-detail">
+			<GachaCard card={selected} finish={shown} eager live />
+			<div>
+				<ul class="finish-tabs" aria-label="Phiên bản">
+					{#each FINISHES as finish}
+						{@const count = owned?.copies[finish.id] ?? 0}
+						<li>
+							<button
+								type="button"
+								class:active={shown === finish.id}
+								aria-pressed={shown === finish.id}
+								disabled={!count}
+								onclick={() => (shown = finish.id)}
+							>
+								<span>{finish.name}</span><small>
+									{count ? `×${count}` : owned && !copiesOf(owned) ? 'không có' : 'chưa có'}
+								</small>
+							</button>
+						</li>
+					{/each}
+				</ul>
+				<dl>
+					<div>
+						<dt>Rank</dt>
+						<dd>{selectedRank.name}</dd>
+					</div>
+					<div>
+						<dt>Tỉ lệ ra đúng bản này</dt>
+						<dd>{percent(printingRate(selected, shown, today))}</dd>
+					</div>
+					{#if owned}<div>
+							<dt>Mở lần đầu</dt>
+							<dd>{dateLabel(owned.first)}</dd>
+						</div>{/if}
+				</dl>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
+<section class="panel collection-panel book" aria-labelledby="collection-title" bind:clientWidth={width}>
 	<div class="panel-heading">
 		<div>
 			<h2 id="collection-title">Bộ sưu tập</h2>
@@ -104,6 +160,14 @@
 			</div>
 		</div>
 	</div>
+	<div class="rank-rail" role="group" aria-label="Rank">
+		{#each groups as { rank, owned, total } (rank.id)}
+			<button type="button" aria-pressed={rankId === rank.id} onclick={() => (rankId = rank.id)}>
+				<img src={`/gacha/emblem-${rank.id.toLowerCase()}.webp`} alt="" width="136" height="136" />
+				<span>{rank.name}<small>{owned}/{total}</small></span>
+			</button>
+		{/each}
+	</div>
 	<div class="gacha-panel-body">
 		{#each visible as { rank, cards, owned, total } (rank.id)}
 			<section class="collection-rank" aria-labelledby={`rank-${rank.id}`}>
@@ -123,11 +187,17 @@
 						{@const count = copiesOf(owned)}
 						<li>
 							{#if owned}
-								<button type="button" onclick={() => show(card)}>
+								<button
+									type="button"
+									aria-pressed={beside ? selected?.id === card.id : undefined}
+									onclick={() => show(card)}
+								>
 									<GachaCard {card} finish={bestFinish(owned)} />
 									{#if count > 1}<span class="card-count" aria-hidden="true">×{count}</span>{/if}
-									<span class="card-caption">
-										{card.name}{#if count > 1}<span class="sr-only">, có {count} thẻ</span>{/if}
+									<span class="card-caption" class:muted={!count}>
+										{card.name}{#if !count}<br />Đã từng có{/if}{#if count > 1}<span class="sr-only">
+												, có {count} thẻ
+											</span>{/if}
 									</span>
 								</button>
 							{:else}
@@ -148,45 +218,15 @@
 			</p>
 		{/each}
 	</div>
+	{#if beside && selected}
+		<section class="book-card" aria-label="Thẻ đang xem">
+			<h3>{selected.name}</h3>
+			<p>{selected.note}</p>
+			{@render detail()}
+		</section>
+	{/if}
 </section>
 
 <Modal bind:open title={selected?.name ?? ''} description={selected?.note ?? ''}>
-	{#if selected && selectedRank}
-		{@const owned = ownedCard(selected.id)}
-		<div class="card-detail">
-			<GachaCard card={selected} finish={shown} eager live />
-			<div>
-				<ul class="finish-tabs" aria-label="Phiên bản">
-					{#each FINISHES as finish}
-						{@const count = owned?.copies[finish.id] ?? 0}
-						<li>
-							<button
-								type="button"
-								class:active={shown === finish.id}
-								aria-pressed={shown === finish.id}
-								disabled={!count}
-								onclick={() => (shown = finish.id)}
-							>
-								<span>{finish.name}</span><small>{count ? `×${count}` : 'chưa có'}</small>
-							</button>
-						</li>
-					{/each}
-				</ul>
-				<dl>
-					<div>
-						<dt>Rank</dt>
-						<dd>{selectedRank.name}</dd>
-					</div>
-					<div>
-						<dt>Tỉ lệ ra đúng bản này</dt>
-						<dd>{percent(printingRate(selected, shown))}</dd>
-					</div>
-					{#if owned}<div>
-							<dt>Mở lần đầu</dt>
-							<dd>{dateLabel(owned.first)}</dd>
-						</div>{/if}
-				</dl>
-			</div>
-		</div>
-	{/if}
+	{@render detail()}
 </Modal>

@@ -7,6 +7,7 @@ import type { AchievementGroup } from './achievement-list';
  * - `branch 0`: eaten on a day of this earthly branch, 0 for Tý
  * - `month 1`: eaten in this lunar month
  * - `words phở cuốn|…`: one of these is in the bill's name or the member's own line
+ *   (whole words; `-ấm cúng` is a phrase that does not count, even though it contains one that does)
  * - `digits 68`: these digits are in the member's share
  * - `exact 50000`: the member's share is exactly this
  * - `people 4`: eaten by exactly this many people
@@ -225,9 +226,14 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 		dish('bun-cha', 'Bún chả Hàng Mành', 'Ăn bún chả', 'bún chả|bun cha'),
 		dish('bun-dau', 'Đậu mắm tôm', 'Ăn bún đậu', 'bún đậu|bun dau|mắm tôm'),
 		dish('bun-bo', 'Bún bò xứ Huế', 'Ăn bún bò', 'bún bò|bun bo'),
-		dish('bun-rieu', 'Riêu cua ốc', 'Ăn bún riêu, bún ốc', 'bún riêu|bún ốc|bun rieu'),
-		dish('bun-ca', 'Bún cá cay', 'Ăn bún cá', 'bún cá|bánh đa cua|bánh đa|bun ca'),
-		dish('bun-thang', 'Bún thang ngày rỗi', 'Ăn bún thang', 'bún thang|bún mọc|bún măng|bún mắm|bún lèo'),
+		dish('bun-rieu', 'Riêu cua ốc', 'Ăn bún riêu, bún ốc', 'bún riêu|bún ốc|bun rieu|bun zieu|bún zieu'),
+		dish('bun-ca', 'Bún cá cay', 'Ăn bún cá, bánh đa', 'bún cá|bánh đa cua|bánh đa|bun ca'),
+		dish(
+			'bun-thang',
+			'Bún thang ngày rỗi',
+			'Ăn bún thang, bún mọc, bún mắm',
+			'bún thang|bún mọc|bún măng|bún mắm|bún lèo'
+		),
 		dish(
 			'pho-cuon',
 			'Phở cuốn Ngũ Xã',
@@ -239,46 +245,66 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 		dish('banh-beo', 'Bèo nậm lọc', 'Ăn bánh bèo, nậm, lọc', 'bánh bèo|bánh nậm|bánh lọc|bánh bột lọc'),
 		dish('banh-canh', 'Bánh canh cua', 'Ăn bánh canh', 'bánh canh'),
 		dish('banh-trang', 'Pizza Đà Lạt', 'Ăn bánh tráng', 'bánh tráng|bánh đa nướng|bánh tráng trộn'),
-		dish('banh-bao', 'Bánh bao nóng đây', 'Ăn bánh bao', 'bánh bao|há cảo|dimsum|dim sum|sủi cảo'),
+		dish(
+			'banh-bao',
+			'Bánh bao nóng đây',
+			'Ăn bánh bao, há cảo, dimsum',
+			'bánh bao|há cảo|dimsum|dim sum|sủi cảo'
+		),
 		dish('banh-ran', 'Tròn vo', 'Ăn bánh rán, bánh tiêu, quẩy', 'bánh rán|bánh cam|bánh tiêu|quẩy|bánh gối'),
 		dish(
 			'banh-gio',
 			'Giò nóng',
-			'Ăn bánh giò, bánh nếp',
+			'Ăn bánh giò, bánh chưng, bánh nếp',
 			'bánh giò|bánh nếp|bánh tẻ|bánh ú|bánh chưng|bánh tét|bánh dày'
 		),
 		dish('nem-ran', 'Cuốn vàng ruộm', 'Ăn nem rán, chả giò', 'nem rán|chả giò|nem cua bể|chả ram'),
 		dish('nem-chua', 'Đặc sản xứ Thanh', 'Ăn nem chua, nem nướng', 'nem chua|nem nướng|nem lụi|tré'),
-		dish('goi-cuon', 'Gỏi cuốn chấm tương', 'Ăn gỏi cuốn hoặc nộm', 'gỏi cuốn|gỏi|nộm|đồ cuốn|cuốn tôm thịt'),
+		dish(
+			'goi-cuon',
+			'Gỏi cuốn chấm tương',
+			'Ăn gỏi cuốn hoặc nộm',
+			'gỏi cuốn|gỏi|nộm|đồ cuốn|cuốn tôm thịt|bò bía'
+		),
 		dish('cao-lau', 'Cao lầu phố cổ', 'Ăn cao lầu', 'cao lầu'),
 		dish('mi-quang', 'Mì Quảng không cần nước', 'Ăn mì Quảng', 'mì quảng|mỳ quảng'),
 		dish('hu-tieu', 'Hủ tiếu gõ', 'Ăn hủ tiếu', 'hủ tiếu|hủ tíu'),
 		dish('com-tam', 'Sườn bì chả', 'Ăn cơm tấm', 'cơm tấm|cơm sườn|com tam'),
 		dish('com-rang', 'Rang dưa bò', 'Ăn cơm rang', 'cơm rang|cơm chiên'),
-		dish('com-ga', 'Cơm gà Hội An', 'Ăn cơm gà', 'cơm gà|xôi gà|cơm vịt'),
+		dish('com-ga', 'Cơm gà Hội An', 'Ăn cơm gà', 'cơm gà'),
 		dish(
 			'com-nha',
 			'Mâm cơm nhà',
 			'Ăn cơm nhà, cơm văn phòng',
 			'cơm nhà|cơm văn phòng|cơm trưa|cơm bình dân|cơm niêu|cơm quê|nấu ăn'
 		),
-		dish('chao-long', 'Lòng se điếu', 'Ăn lòng, cháo lòng', 'cháo lòng|lòng|tiết canh|dồi|phèo|phá lấu'),
+		dish(
+			'chao-long',
+			'Lòng se điếu',
+			'Ăn lòng, cháo lòng',
+			'cháo lòng|lòng|tiết canh|dồi|phèo|phá lấu|-vui lòng|-hài lòng|-bằng lòng'
+		),
 		dish('xoi', 'Xôi chắc dạ', 'Ăn xôi', 'xôi|xoi'),
-		dish('bo-kho', 'Bò sốt vang', 'Ăn bò kho, bò sốt vang', 'bò kho|sốt vang|bò né|bò lá lốt|bò bía|bò tơ'),
+		dish('bo-kho', 'Bò sốt vang', 'Ăn bò kho, sốt vang, bò né', 'bò kho|sốt vang|bò né|bò lá lốt|bò tơ'),
 		dish('vit-lon', 'Giải đen', 'Ăn trứng vịt lộn', 'vịt lộn|hột vịt|cút lộn|trứng lộn'),
-		dish('mon-oc', 'Hội đồng ốc', 'Ăn ốc', 'ốc|sò|ngao|hến|nghêu'),
-		dish('cha-ca', 'Chả cá Lã Vọng', 'Ăn chả cá', 'chả cá|cá lăng|cá kho|cá nướng'),
-		dish('lau-ga', 'Lẩu gà lá é', 'Ăn lẩu gà, lẩu bò', 'lẩu gà|lẩu bò|lẩu riêu|lẩu ếch|gà tần|gà ủ muối'),
-		dish('lau-thai', 'Chua cay', 'Ăn lẩu Thái, lẩu mắm', 'lẩu thái|lẩu mắm|lẩu hải sản|lẩu cá'),
-		dish('thit-de', 'Dê núi Ninh Bình', 'Ăn thịt dê, thịt trâu', 'dê|trâu|cừu|nai|lợn mán'),
+		dish('mon-oc', 'Hội đồng ốc', 'Ăn ốc, sò, ngao', 'ốc|sò|ngao|hến|nghêu'),
+		dish('cha-ca', 'Chả cá Lã Vọng', 'Ăn chả cá, cá nướng, cá kho', 'chả cá|cá lăng|cá kho|cá nướng'),
+		dish('lau-ga', 'Lẩu gà lá é', 'Ăn lẩu gà, lẩu bò, lẩu riêu', 'lẩu gà|lẩu bò|lẩu riêu'),
+		dish('lau-thai', 'Chua cay', 'Ăn lẩu Thái, lẩu mắm, lẩu cá', 'lẩu thái|lẩu mắm|lẩu hải sản|lẩu cá'),
+		dish('thit-de', 'Dê núi Ninh Bình', 'Ăn thịt dê, trâu, cừu', 'dê|trâu|cừu'),
 		dish(
 			'xien-ban',
 			'Xiên bẩn cổng trường',
 			'Ăn đồ xiên, đồ chiên',
 			'xiên|xiên bẩn|cá viên|nem chua rán|lạp xưởng|xúc xích|hồ lô'
 		),
-		dish('mi-tom', 'Cuối tháng nấu mì', 'Ăn mì tôm', 'mì tôm|mỳ tôm|mì gói|mì cay|hảo hảo|indomie'),
-		dish('khoai-ngo', 'Ngô khoai vỉa hè', 'Ăn ngô, khoai, hạt dẻ', 'ngô|khoai|bắp|hạt dẻ|sắn'),
+		dish('mi-tom', 'Cuối tháng nấu mì', 'Ăn mì tôm, mì cay', 'mì tôm|mỳ tôm|mì gói|mì cay|hảo hảo|indomie'),
+		dish(
+			'khoai-ngo',
+			'Ngô khoai vỉa hè',
+			'Ăn ngô, khoai, hạt dẻ',
+			'ngô nướng|ngô luộc|ngô chiên|ngô xào|bắp nướng|bắp luộc|bắp xào|khoai|-khoai tây|hạt dẻ|sắn'
+		),
 		dish('tra-da', 'Trà đá vỉa hè', 'Uống trà đá, nhân trần', 'trà đá|nhân trần|nước vối|trà nóng'),
 		dish(
 			'tra-chanh',
@@ -292,66 +318,86 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 			'Uống cà phê trứng, muối, cốt dừa',
 			'cà phê trứng|cafe trứng|cà phê muối|cafe muối|cốt dừa'
 		),
-		dish('bac-xiu', 'Bạc xỉu nhiều sữa', 'Uống bạc xỉu, nâu đá', 'bạc xỉu|nâu đá|cà phê sữa|phin|nâu|đen đá'),
-		dish('nuoc-mia', 'Nước mía siêu sạch', 'Uống nước mía, nước dừa', 'nước mía|nước dừa|dừa|rau má'),
-		dish('sinh-to', 'Sinh tố bơ', 'Uống sinh tố, nước ép', 'sinh tố|nước ép|bơ|juice|smoothie'),
+		dish(
+			'bac-xiu',
+			'Bạc xỉu nhiều sữa',
+			'Uống bạc xỉu, nâu, đen đá',
+			'bạc xỉu|nâu đá|cà phê sữa|phin|nâu|đen đá'
+		),
+		dish('nuoc-mia', 'Nước mía siêu sạch', 'Uống nước mía, nước dừa', 'nước mía|nước dừa|rau má|dừa tươi'),
+		dish('sinh-to', 'Sinh tố bơ', 'Uống sinh tố, nước ép', 'sinh tố|nước ép|juice|smoothie'),
 		dish('sau-rieng', 'Thơm hay thối', 'Ăn sầu riêng, mít', 'sầu riêng|mít'),
 		dish('hoa-qua', 'Mâm ngũ quả', 'Ăn hoa quả', 'hoa quả|trái cây|xoài|dưa hấu|cam|ổi|dứa|vải|nhãn|bưởi'),
-		dish('che', 'Chè thập cẩm', 'Ăn chè, tào phớ', 'chè|tào phớ|tàu hũ|thạch|sương sáo'),
+		dish('che', 'Chè thập cẩm', 'Ăn chè, tào phớ', 'chè|tào phớ|tàu hũ|sương sáo|thạch rau câu'),
 		dish('kem', 'Kem Tràng Tiền', 'Ăn kem, sữa chua', 'kem|sữa chua|gelato|yaourt'),
-		dish('bia-hoi', 'Bia hơi góc phố', 'Uống bia hơi', 'bia hơi|bia tươi|bia cỏ|bia'),
+		dish('bia-hoi', 'Bia hơi góc phố', 'Uống bia', 'bia hơi|bia tươi|bia cỏ|bia'),
 		dish('ruou-can', 'Rượu cần Tây Nguyên', 'Uống rượu', 'rượu|táo mèo|rượu cần|soju|sake|cocktail'),
 		dish('dau-phong', 'Mồi nhắm', 'Gọi đồ nhắm', 'lạc|mồi|đồ nhắm|khô gà|khô bò|mực khô|bim bim|snack')
 	],
 	places: [
-		place('ha-noi', 'Tháp Rùa', 'Hà Nội', 'hà nội|hn|hồ gươm|hoàn kiếm|hồ tây|phố cổ|tạ hiện'),
+		place('ha-noi', 'Tháp Rùa', 'Hà Nội', 'hà nội|hn|hồ gươm|hoàn kiếm|hồ tây|tạ hiện'),
 		place('sai-gon', 'Chợ Bến Thành', 'Sài Gòn', 'sài gòn|saigon|hcm|sg|hồ chí minh|bùi viện'),
 		place('hai-phong', 'Hoa phượng đỏ', 'Hải Phòng', 'hải phòng|hp|đồ sơn|cát bà'),
 		place('da-nang', 'Cầu Rồng phun lửa', 'Đà Nẵng', 'đà nẵng|dn|bà nà|mỹ khê|sơn trà'),
 		place('hue', 'Ngọ Môn', 'Huế', 'huế|cố đô|lăng cô'),
-		place('hoi-an', 'Chùa Cầu', 'Hội An', 'hội an|quảng nam|cù lao chàm'),
-		place('da-lat', 'Ga Đà Lạt', 'Đà Lạt', 'đà lạt|dalat|lâm đồng'),
-		place('nha-trang', 'Tháp Bà', 'Nha Trang', 'nha trang|khánh hoà|cam ranh'),
-		place('vung-tau', 'Hải đăng Vũng Tàu', 'Vũng Tàu', 'vũng tàu|hồ tràm|long hải'),
-		place('phu-quoc', 'Đảo ngọc', 'Phú Quốc', 'phú quốc|kiên giang|nam du'),
-		place('ha-long', 'Hòn Trống Mái', 'Hạ Long', 'hạ long|quảng ninh|cô tô|quan lạn|vân đồn'),
-		place('sapa', 'Nóc nhà Đông Dương', 'Sa Pa', 'sapa|sa pa|fansipan|lào cai|y tý'),
-		place('ha-giang', 'Cột cờ Lũng Cú', 'Hà Giang', 'hà giang|lũng cú|đồng văn|mã pì lèng'),
+		place('hoi-an', 'Chùa Cầu', 'Hội An, Quảng Nam', 'hội an|quảng nam|cù lao chàm'),
+		place('da-lat', 'Ga Đà Lạt', 'Đà Lạt, Lâm Đồng', 'đà lạt|dalat|lâm đồng'),
+		place('nha-trang', 'Tháp Bà', 'Nha Trang, Khánh Hoà', 'nha trang|khánh hoà|cam ranh'),
+		place('vung-tau', 'Hải đăng Vũng Tàu', 'Vũng Tàu, Hồ Tràm', 'vũng tàu|hồ tràm|long hải'),
+		place('phu-quoc', 'Đảo ngọc', 'Phú Quốc, Nam Du', 'phú quốc|nam du'),
+		place('ha-long', 'Hòn Trống Mái', 'Hạ Long, Quảng Ninh', 'hạ long|quảng ninh|cô tô|quan lạn|vân đồn'),
+		place('sapa', 'Nóc nhà Đông Dương', 'Sa Pa, Lào Cai', 'sapa|sa pa|fansipan|lào cai|y tý'),
+		place('ha-giang', 'Cột cờ Lũng Cú', 'Hà Giang', 'hà giang|lũng cú|đồng văn|mã pì lèng|hoàng su phì'),
 		place('ninh-binh', 'Thuyền Tràng An', 'Ninh Bình', 'ninh bình|tràng an|tam cốc|bái đính'),
-		place('moc-chau', 'Đồi chè Mộc Châu', 'Mộc Châu', 'mộc châu|sơn la|tà xùa'),
-		place('mu-cang-chai', 'Ruộng bậc thang', 'Mù Cang Chải', 'mù cang chải|yên bái|hoàng su phì'),
-		place('cao-bang', 'Thác Bản Giốc', 'Cao Bằng', 'cao bằng|bản giốc|bắc kạn|ba bể|lạng sơn'),
-		place('tam-dao', 'Mây Tam Đảo', 'Tam Đảo, Ba Vì', 'tam đảo|ba vì|vĩnh phúc|sóc sơn|đại lải'),
+		place('moc-chau', 'Đồi chè Mộc Châu', 'Mộc Châu, Sơn La', 'mộc châu|sơn la|tà xùa'),
+		place('mu-cang-chai', 'Ruộng bậc thang', 'Mù Cang Chải, Yên Bái', 'mù cang chải|yên bái'),
+		place(
+			'cao-bang',
+			'Thác Bản Giốc',
+			'Cao Bằng, Bắc Kạn, Lạng Sơn',
+			'cao bằng|bản giốc|bắc kạn|ba bể|lạng sơn'
+		),
+		place('tam-dao', 'Mây Tam Đảo', 'Tam Đảo, Ba Vì, Sóc Sơn', 'tam đảo|ba vì|sóc sơn'),
 		place('sam-son', 'Sóng Sầm Sơn', 'xứ Thanh, xứ Nghệ', 'sầm sơn|thanh hoá|nghệ an|cửa lò|tp vinh|hà tĩnh'),
-		place('quang-binh', 'Hang Sơn Đoòng', 'Quảng Bình', 'quảng bình|phong nha|sơn đoòng|quảng trị'),
+		place(
+			'quang-binh',
+			'Hang Sơn Đoòng',
+			'Quảng Bình, Quảng Trị',
+			'quảng bình|phong nha|sơn đoòng|quảng trị'
+		),
 		place('quy-nhon', 'Tháp Đôi', 'Quy Nhơn, Phú Yên', 'quy nhơn|bình định|phú yên|tuy hoà'),
-		place('mui-ne', 'Đồi cát bay', 'Mũi Né', 'mũi né|phan thiết|bình thuận|dunes|cồn cát|đồi cát'),
+		place('mui-ne', 'Đồi cát bay', 'Mũi Né', 'mũi né|phan thiết|bình thuận|đồi cát'),
 		place('tay-nguyen', 'Nhà rông', 'Tây Nguyên', 'tây nguyên|buôn ma thuột|đắk lắk|pleiku|gia lai|kon tum'),
-		place('tay-ninh', 'Núi Bà Đen', 'Tây Ninh', 'tây ninh|núi bà đen|bình dương|đồng nai'),
+		place('tay-ninh', 'Núi Bà Đen', 'Tây Ninh', 'tây ninh|núi bà đen'),
 		place(
 			'can-tho',
 			'Chợ nổi Cái Răng',
 			'miền Tây',
 			'cần thơ|miền tây|bến tre|cái răng|an giang|đồng tháp|tiền giang'
 		),
-		place('ca-mau', 'Mũi đất cuối trời', 'Cà Mau', 'cà mau|đất mũi|bạc liêu|sóc trăng')
+		place('ca-mau', 'Mũi đất cuối trời', 'Cà Mau, Bạc Liêu, Sóc Trăng', 'cà mau|đất mũi|bạc liêu|sóc trăng')
 	],
 	outing: [
-		dish('sinh-nhat', 'Thổi nến ước đi', 'Dự sinh nhật', 'sinh nhật|snvv|birthday|bánh sinh nhật|bánh kem'),
+		dish('sinh-nhat', 'Thổi nến ước đi', 'Dự sinh nhật', 'sinh nhật|snvv|birthday|bánh sinh nhật'),
 		dish('dam-cuoi', 'Phong bì mừng cưới', 'Đi ăn cưới', 'đám cưới|cưới|ăn cưới|ăn hỏi'),
-		dish('tan-gia', 'Mừng nhà mới', 'Dự tân gia, liên hoan', 'tân gia|liên hoan|party|tiệc|chia tay|khao'),
+		dish(
+			'tan-gia',
+			'Mừng nhà mới',
+			'Dự tân gia, liên hoan',
+			'tân gia|liên hoan|party|tiệc|chia tay|khao|-party box'
+		),
 		dish('cau-long', 'Đập cầu', 'Chơi cầu lông, pickleball', 'cầu lông|pickleball|tennis|bóng bàn'),
 		dish('bong-da', 'Phủi sân cỏ', 'Đá bóng', 'đá bóng|bóng đá|sân bóng|đá phủi|futsal'),
 		dish('bida', 'Đánh dấu cơ', 'Chơi bida', 'bida|bi a|bi da|billiards'),
-		dish('boi-loi', 'Kình ngư', 'Đi bơi, tắm biển', 'bơi|bể bơi|tắm biển|biển|vé bơi'),
+		dish('boi-loi', 'Kình ngư', 'Đi bơi, tắm biển', 'bơi|bể bơi|tắm biển|vé bơi|đi biển'),
 		dish('cam-trai', 'Lửa trại', 'Đi cắm trại, leo núi', 'cắm trại|camping|lều|trekking|leo núi|dã ngoại'),
+		dish('di-cho', 'Làn đi chợ', 'Đi chợ, siêu thị', 'chợ|siêu thị|winmart|nguyên liệu|rau|big c|lotte|mart'),
 		dish(
-			'di-cho',
-			'Làn đi chợ',
-			'Đi chợ, siêu thị',
-			'chợ|siêu thị|winmart|đồ ăn|nguyên liệu|rau|big c|lotte'
+			'di-chua',
+			'Cầu được ước thấy',
+			'Đi chùa, đi lễ',
+			'chùa|đi lễ|lễ chùa|đi đền|phủ tây hồ|đồ cúng|cúng rằm'
 		),
-		dish('di-chua', 'Cầu được ước thấy', 'Đi chùa, đi lễ', 'chùa|đền|đi lễ|lễ chùa|phủ|cúng'),
 		dish('xo-so', 'Chiều xổ', 'Mua vé số', 'vé số|xổ số|vietlott|lô đề|lô tô'),
 		dish('concert', 'Quẩy lên', 'Đi concert, xem hát', 'concert|liveshow|ca nhạc|kịch|nhạc sống|show'),
 		dish(
@@ -366,16 +412,16 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 			'tien-nha',
 			'Đến hẹn lại lên',
 			'Chia tiền nhà, điện nước',
-			'tiền nhà|tiền điện|điện nước|tiền nước|tiền mạng|wifi|phòng'
+			'tiền nhà|tiền điện|điện nước|tiền nước|tiền mạng|wifi|tiền phòng'
 		),
-		dish('ve-que', 'Về quê ăn cỗ', 'Về quê, ăn cỗ', 'quê|về quê|ăn cỗ|cỗ|giỗ'),
-		dish('chup-anh', 'Tách!', 'Đi chụp ảnh, photobooth', 'chụp ảnh|photobooth|studio|in ảnh|film'),
-		dish('gui-xe', 'Vé gửi xe', 'Trả tiền gửi xe, xăng', 'gửi xe|đỗ xe|xăng|vé xe|cầu đường|bot'),
+		dish('ve-que', 'Về quê ăn cỗ', 'Về quê, ăn cỗ', 'về quê|ăn cỗ|cỗ|giỗ'),
+		dish('chup-anh', 'Tách!', 'Đi chụp ảnh, photobooth', 'chụp ảnh|photobooth|studio|in ảnh'),
+		dish('gui-xe', 'Vé gửi xe', 'Trả tiền gửi xe, xăng', 'gửi xe|đỗ xe|xăng|cầu đường|bot'),
 		dish(
 			'may-bay',
 			'Bay thôi',
 			'Đi tàu, máy bay',
-			'máy bay|vé máy bay|vietjet|vietnam airlines|bamboo airways|tàu hoả|vé tàu|tàu'
+			'máy bay|vé máy bay|vietjet|vietnam airlines|bamboo airways|tàu hoả|vé tàu|đi tàu'
 		)
 	],
 	wibu: [
@@ -399,15 +445,15 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 		day('astro', 'Cậu bé tên lửa', 'sinh nhật Astro Boy, 7/4', 'solar 04-07'),
 		['mua-anime', 'Mùa anime mới', on('trong tuần đầu tháng 1, 4, 7, 10'), 'custom', [1, 8, 30, 80, 200]],
 		day('comiket', 'Xếp hàng Comiket', 'dịp Comiket, 29 đến 31/12', 'solar 12-29 12-30 12-31'),
-		dish('sushi', 'Sushi băng chuyền', 'Ăn sushi, sashimi', 'sushi|sashimi|kimbap'),
+		dish('sushi', 'Sushi băng chuyền', 'Ăn sushi, sashimi', 'sushi|sashimi'),
 		dish('ramen', 'Thêm chashu', 'Ăn ramen', 'ramen|mì nhật|tsukemen'),
-		dish('takoyaki', 'Bạch tuộc viên', 'Ăn takoyaki', 'takoyaki|okonomiyaki|bạch tuộc'),
+		dish('takoyaki', 'Bạch tuộc viên', 'Ăn takoyaki, okonomiyaki', 'takoyaki|okonomiyaki'),
 		dish('com-nam', 'Onigiri giờ ra chơi', 'Ăn cơm nắm', 'onigiri|cơm nắm'),
 		dish('matcha', 'Trà đạo', 'Uống matcha', 'matcha|trà xanh'),
 		dish('mochi', 'Dẻo như mochi', 'Ăn mochi, bánh Nhật', 'mochi|dorayaki|taiyaki|dango|bánh cá'),
 		dish('udon', 'Sợi to bằng ngón tay', 'Ăn udon, soba', 'udon|soba|yakisoba'),
-		dish('bento', 'Bento người ấy làm', 'Ăn bento', 'bento|box|cơm hộp|green box'),
-		dish('ca-ri', 'Cà ri thứ Sáu', 'Ăn cà ri', 'cà ri|curry|katsu|tonkatsu'),
+		dish('bento', 'Bento người ấy làm', 'Ăn bento', 'bento|cơm hộp'),
+		dish('ca-ri', 'Cà ri thứ Sáu', 'Ăn cà ri, katsu', 'cà ri|curry|katsu|tonkatsu'),
 		dish(
 			'izakaya',
 			'Itadakimasu',
@@ -415,7 +461,7 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 			'izakaya|yakitori|teppanyaki|quán nhật|đồ nhật|món nhật|nhật bản|bbq nhật'
 		),
 		dish('cosplay', 'Hoá thân', 'Đi lễ hội, chơi cosplay', 'cosplay|fes|festival|matsuri|lễ hội|triển lãm'),
-		dish('manga', 'Kệ truyện tranh', 'Mua manga, truyện', 'manga|truyện|light novel|kim đồng|sách'),
+		dish('manga', 'Kệ truyện tranh', 'Mua manga, truyện', 'manga|truyện|light novel'),
 		dish('anime', 'Thức xem đến sáng', 'Xem anime', 'anime|ghibli|madoka|conan|shinkai|doraemon|gundam'),
 		dish(
 			'figure',
@@ -432,7 +478,7 @@ const rows: Partial<Record<AchievementGroup, Row[]>> = {
 		dish(
 			'hoyo',
 			'Bảo hiểm 90 roll',
-			'Nạp game',
+			'Nạp hoặc mua game',
 			'genshin|honkai|hsr|zzz|wuwa|blue archive|nạp game|nạp|cyberpunk|steam'
 		)
 	],

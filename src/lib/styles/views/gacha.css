@@ -1,11 +1,3 @@
-.gacha-layout {
-	display: grid;
-	grid-template-columns: minmax(18rem, 5fr) minmax(0, 7fr);
-	align-items: start;
-	gap: calc(var(--spacing) * 6);
-	margin-bottom: calc(var(--spacing) * 6);
-}
-
 .gacha-panel-body {
 	padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6) calc(var(--spacing) * 6);
 }
@@ -706,18 +698,7 @@
 	background: var(--md-sys-color-tertiary-container);
 }
 
-@media (max-width: 64rem) {
-	.gacha-layout {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
 @media (max-width: 48rem) {
-	.gacha-layout {
-		gap: calc(var(--spacing) * 4);
-		margin-bottom: calc(var(--spacing) * 4);
-	}
-
 	.gacha-panel-body {
 		padding: calc(var(--spacing) * 4);
 	}
@@ -732,10 +713,6 @@
 
 	.checkin-calendar li {
 		height: 2.5rem;
-	}
-
-	.roll-side .roll-buttons button {
-		flex: 1;
 	}
 
 	.rate-table small {

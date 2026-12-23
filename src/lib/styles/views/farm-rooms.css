@@ -1,0 +1,2610 @@
+/*
+ * What the buttons of the farm open: a sheet of paper beside the island, a scene over the whole window, or a book in
+ * the middle. Paper is always light and a scene always dark, whatever the theme; the tokens below repaint every part
+ * of the rooms at once.
+ */
+.farm-world :is(.farm-room:not([data-kind='scene']), .slip-paper, .focus-card, .farm-first),
+.farm-room[data-kind='scene'] .roll-side {
+	color-scheme: light;
+
+	--md-sys-color-surface: #fbf3e1;
+	--md-sys-color-surface-bright: #fffaf0;
+	--md-sys-color-surface-container-lowest: #fffaf0;
+	--md-sys-color-surface-container-low: #f3e6c8;
+	--md-sys-color-surface-container: #f0e1bd;
+	--md-sys-color-surface-container-high: #ead9b4;
+	--md-sys-color-surface-container-highest: #e2d1a8;
+	--md-sys-color-on-surface: #2a180c;
+	--md-sys-color-on-surface-variant: #6b5644;
+	--md-sys-color-outline: #b99b66;
+	--md-sys-color-outline-variant: #dcc99f;
+	--md-sys-color-primary: #315e47;
+	--md-sys-color-on-primary: #fff;
+	--md-sys-color-primary-container: #dcebd0;
+	--md-sys-color-on-primary-container: #1f3f2f;
+	--md-sys-color-secondary-container: #f0e1bd;
+	--md-sys-color-on-secondary-container: #2a180c;
+	--md-sys-color-tertiary-container: #ffe2a0;
+	--md-sys-color-on-tertiary-container: #4a3205;
+	--md-sys-color-background: #fbf3e1;
+	--app-surface-selected: #315e47;
+	--app-on-surface-selected: #fff;
+	--app-data-gold: #a06a12;
+	--farm-quiet: #6b5644;
+
+	color: #2a180c;
+	background: #fbf3e1;
+}
+
+.farm-room {
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	outline: none;
+	line-height: 1.5;
+}
+
+.room-head {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 1.25rem 1.125rem 0.875rem 2.125rem;
+}
+
+.room-head > div {
+	flex: 1;
+	min-width: 0;
+}
+
+.farm-world .room-head h2 {
+	font-family: var(--font-serif);
+	font-size: 1.75rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.room-head p {
+	font-size: 0.9375rem;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.room-icon {
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 2.625rem;
+	height: 2.625rem;
+	border-radius: 50%;
+	color: #fff;
+	background: #9a5a34;
+}
+
+.room-wallet {
+	display: flex;
+	align-items: center;
+	height: 2.75rem;
+	padding: 0 1rem;
+	border-radius: 1.375rem;
+	font-weight: 700;
+	color: #fffaf0;
+	background: #0a120ed6;
+
+	--app-data-gold: #ffc83d;
+}
+
+.room-body {
+	flex: 1;
+	min-height: 0;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	container: farm / inline-size;
+	scrollbar-width: thin;
+	scrollbar-color: #c9b27c transparent;
+}
+
+.room-content {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.5rem;
+	padding: 0.25rem 1.875rem 1.75rem 2.125rem;
+}
+
+.room-content > [data-slot='button'] {
+	justify-self: center;
+}
+
+.farm-room :is(h3, h4) {
+	font-family: var(--font-serif);
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+.farm-room h4 {
+	font-size: 1.0625rem;
+}
+
+.farm-room h3 :is(small, .number) {
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
+}
+
+/* Tabs fill the row and scroll when there are too many for a phone. */
+.farm-room .segmented-control {
+	display: flex;
+	width: 100%;
+	padding: 0.25rem;
+	gap: 0.25rem;
+	border-radius: 0.6875rem;
+	background: var(--md-sys-color-surface-container-high);
+	scrollbar-width: none;
+}
+
+.farm-room .segmented-control button {
+	flex: 1 0 auto;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding-inline: 0.625rem;
+	text-align: center;
+	border-radius: 0.5rem;
+	font-weight: 700;
+	color: var(--md-sys-color-on-surface);
+}
+
+.farm-room .segmented-control button.active {
+	color: var(--app-on-surface-selected);
+	box-shadow: none;
+}
+
+.farm-world.farm-panel [data-slot='button'][data-variant='outline'] {
+	border-color: transparent;
+	color: var(--md-sys-color-on-surface);
+	background: var(--md-sys-color-surface-container-high);
+}
+
+.farm-world [data-slot='button'] {
+	font-weight: 700;
+}
+
+.farm-world .farm-chip:not([aria-pressed='true']) {
+	border-color: transparent;
+	background: var(--md-sys-color-surface-container-high);
+}
+
+/* ---- a sheet with a torn edge */
+.farm-room[data-kind='sheet'] {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: 35rem;
+	clip-path: polygon(
+		10px 0,
+		100% 0,
+		100% 100%,
+		8px 100%,
+		2px 93%,
+		11px 86%,
+		4px 78%,
+		12px 69%,
+		3px 60%,
+		10px 52%,
+		2px 43%,
+		12px 35%,
+		5px 26%,
+		13px 18%,
+		3px 9%
+	);
+}
+
+/* ---- a book with a wooden cover */
+.room-shade {
+	position: absolute;
+	inset: 0;
+	z-index: 49;
+	border: 0;
+	background: #060c0959;
+}
+
+.farm-room[data-kind='book'] {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(72.5rem, 100vw - 6rem);
+	height: min(47rem, 100svh - 5rem);
+	border-radius: 0.5rem;
+	box-shadow:
+		0 0 0 10px #7a4a2c,
+		0 0 0 12px #17120f;
+	/* Not even a focused field may push the title out. */
+	overflow: clip;
+	translate: -50% -50%;
+}
+
+.farm-room[data-kind='book'] .room-head {
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.farm-room[data-kind='book'] .room-content {
+	padding: 1.5rem 2.125rem 1.75rem;
+}
+
+.farm-room[data-room='checkin'] {
+	width: min(44rem, 100vw - 6rem);
+}
+
+/* ---- a scene of its own */
+:is(.farm-room[data-kind='scene'], .farm-room .ember) {
+	color-scheme: dark;
+
+	--md-sys-color-on-surface: #fffaf0;
+	--md-sys-color-on-surface-variant: #e6d9c4;
+	--md-sys-color-surface-container-high: #fffaf024;
+	--md-sys-color-surface-container-highest: #fffaf02e;
+	--md-sys-color-surface-container: #fffaf01f;
+	--md-sys-color-surface-container-low: #fffaf014;
+	--md-sys-color-surface-bright: #fffaf01f;
+	--md-sys-color-secondary-container: #fffaf01f;
+	--md-sys-color-on-secondary-container: #fffaf0;
+	--md-sys-color-outline: #fffaf066;
+	--md-sys-color-outline-variant: #fffaf033;
+	--md-sys-color-primary: #315e47;
+	--md-sys-color-on-primary: #fff;
+	--app-surface-selected: #315e47;
+	--app-on-surface-selected: #fff;
+	--app-data-gold: #ffc83d;
+}
+
+.farm-room[data-kind='scene'] {
+	position: absolute;
+	inset: 0;
+	color: #fffaf0;
+	background: #14271d;
+}
+
+.farm-room[data-kind='scene'] .room-head {
+	padding: calc(1.25rem + var(--safe-top)) 2rem 0.75rem 3rem;
+}
+
+.farm-room[data-kind='scene'] .room-head h2 {
+	font-size: 2.125rem;
+}
+
+.farm-room[data-kind='scene'] .room-content {
+	padding: 0.25rem 3rem 2.5rem;
+}
+
+.farm-room[data-room='roll'] {
+	background: repeating-conic-gradient(from 0deg at 33% 50%, var(--ray-a) 0deg 9deg, var(--ray-b) 9deg 18deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.farm-room[data-kind='sheet'] {
+		animation: room-side 320ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.farm-room[data-kind='book'] {
+		animation: room-rise 320ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.farm-room[data-kind='scene'] {
+		animation: room-fade 220ms ease-out;
+	}
+}
+
+@keyframes room-side {
+	from {
+		transform: translateX(3rem);
+		opacity: 0;
+	}
+}
+
+@keyframes room-rise {
+	from {
+		transform: translateY(2rem);
+		opacity: 0;
+	}
+}
+
+@keyframes room-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+/* ---- dogs */
+.farm-room[data-room='dogs'] .kennel-grid {
+	grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+}
+
+.farm-room[data-room='dogs'] .farm-pair .kennel-grid {
+	grid-template-columns: repeat(auto-fill, minmax(5.5rem, 6.5rem));
+}
+
+.kennel-free {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 0.375rem;
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	border: 2px dashed var(--md-sys-color-outline);
+	border-radius: 0.5rem;
+	font-weight: 700;
+	color: #7a5326;
+	background: none;
+	cursor: pointer;
+}
+
+/* ---- things */
+.farm-room .box-shelf {
+	padding: 0.875rem 1.125rem;
+	border-radius: 0.75rem;
+	background: var(--md-sys-color-surface-container);
+}
+
+.farm-room[data-room='bag'] .box-shelf {
+	grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+
+.farm-room[data-room='bag'] .box-shelf .farm-details {
+	grid-column: 1 / -1;
+}
+
+.farm-room .item-card[data-tier='odd'] {
+	background: #dcebd0;
+}
+
+.farm-room .item-card[data-tier='rare'] {
+	background: #d6e4ef;
+}
+
+.farm-room .item-card[data-tier='epic'] {
+	background: #e6d8ee;
+}
+
+.farm-room .item-card[aria-pressed='true'] {
+	box-shadow: inset 0 0 0 3px var(--md-sys-color-primary);
+}
+
+.bag-foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.875rem;
+	margin: 0 -1.875rem -1.75rem -2.125rem;
+	padding: 0.875rem 1.875rem 1.125rem;
+	border-top: 1px solid var(--md-sys-color-outline-variant);
+	background: #f3e6c8;
+}
+
+.bag-foot small {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.bag-foot p {
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+/* ---- food */
+.dish-list {
+	display: grid;
+}
+
+.dish-list > li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.875rem;
+	padding-block: 0.6875rem;
+	border-bottom: 1px solid var(--md-sys-color-surface-container-high);
+}
+
+.dish-list .kennel-card {
+	grid-template-columns: 3.625rem minmax(0, 1fr);
+	align-content: center;
+	column-gap: 0.875rem;
+}
+
+.dish-list .kennel-picture {
+	grid-row: 1 / span 4;
+	margin: 0;
+}
+
+/* ---- the shop under its awning */
+.shop-awning {
+	display: flex;
+	margin-bottom: -0.5rem;
+	border-top: 8px solid #17120f;
+}
+
+.shop-awning i {
+	flex: 1;
+	height: 2.75rem;
+	margin-left: -2px;
+	border: 2px solid #17120f;
+	border-top: 0;
+	border-radius: 0 0 0.875rem 0.875rem;
+	background: #fffaf0;
+}
+
+.shop-awning i:nth-child(even) {
+	background: #c8503f;
+}
+
+.farm-room .shop-shelf {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.875rem;
+}
+
+.farm-room .shop-shelf .item-card {
+	display: grid;
+	grid-template-columns: 6.25rem minmax(0, 1fr) auto;
+	align-items: center;
+	justify-items: start;
+	gap: 0 1rem;
+	padding: 0.75rem 0.75rem 1.5rem;
+	border: 0;
+	text-align: left;
+	background: linear-gradient(#17120f, #17120f) 0 100% / 100% 14px no-repeat;
+	border-radius: 0 0 0.25rem 0.25rem;
+	position: relative;
+}
+
+.farm-room .shop-shelf .item-card::after {
+	content: '';
+	position: absolute;
+	inset: auto 2px 2px;
+	height: 10px;
+	border-radius: 0.125rem;
+	background: #b9783f;
+}
+
+.shop-shelf .item-card > svg {
+	grid-row: 1 / span 4;
+	width: 6.25rem;
+	height: 6.25rem;
+}
+
+.shop-shelf .item-card > :is(.tier-name, strong, p, small) {
+	grid-column: 2;
+}
+
+.shop-shelf .item-card > strong {
+	font-family: var(--font-serif);
+	font-size: 1.375rem;
+	line-height: 1.3;
+}
+
+.shop-shelf .item-card > [data-slot='button'] {
+	grid-row: 1 / span 4;
+	grid-column: 3;
+	min-width: 7rem;
+}
+
+/*
+ * ---- the furnace: what is on the anvil stands on a panel of embers, what goes in lies on paper beside it, and the
+ * one button that matters is always in sight
+ */
+.farm-room .ember {
+	padding: 1.25rem;
+	border-radius: 0.625rem;
+	color: #fffaf0;
+	background: radial-gradient(circle at 50% 40%, #9c3d1c, #55200f 55%, #2b110b);
+}
+
+.farm-world .farm-room .ember :is(.anvil-choose, .plain-button) {
+	border-color: #fffaf066;
+	color: #fffaf0;
+	background: #17120f73;
+}
+
+.farm-room[data-room='forge'][data-kind='book'] {
+	--book: min(54rem, 100svh - 5rem);
+
+	width: min(80rem, 100vw - 5rem);
+	height: var(--book);
+}
+
+.farm-room[data-room='forge'] .room-content {
+	gap: 1rem;
+}
+
+.farm-room .play-tabs {
+	justify-self: center;
+	width: min(100%, 30rem);
+}
+
+/* Said once, before anything is chosen. */
+.farm-room .forge-lead {
+	justify-self: center;
+	max-width: 90ch;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	text-align: center;
+	text-wrap: balance;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.farm-room:has(.forge-fuel, .swap-chance, .pot-art.lit, .pot-low, .pot-room.cooking) .forge-lead {
+	display: none;
+}
+
+.farm-room .forge-columns {
+	gap: 1rem;
+}
+
+.farm-room .anvil {
+	min-height: 0;
+	padding-top: 1rem;
+	overflow: visible;
+	background: radial-gradient(closest-side, #ff8c3299, transparent);
+}
+
+.farm-room .anvil-card {
+	width: 8.5rem;
+}
+
+.farm-room .anvil-art {
+	width: 18rem;
+}
+
+.farm-room .anvil.empty {
+	justify-self: center;
+	width: min(100%, 26rem);
+	min-height: 10.5rem;
+}
+
+.forge-stage,
+.forge-fuel,
+.swap-view,
+.pot-view {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 0.875rem;
+	min-width: 0;
+}
+
+.farm-room :is(.forge-fuel, .forge-side, .pot-throw, .pot-pick, .gate-plan) {
+	padding: 1.25rem;
+	border-radius: 0.625rem;
+}
+
+.farm-room[data-room='forge'] :is(.forge-fuel, .forge-side, .pot-throw, .pot-pick) {
+	border: 1px solid #dcc99f;
+	background: #fffaf0;
+}
+
+.farm-room .forge-fuel .forge-part {
+	padding: 0;
+	background: none;
+}
+
+.farm-room .forge-fuel > .forge-part + .forge-part,
+.farm-room .forge-fuel > .charms {
+	padding-top: 0.875rem;
+	border-top: 1px solid #dcc99f;
+	border-radius: 0;
+}
+
+.farm-room .forge-fuel .play-warn {
+	display: grid;
+	justify-items: start;
+	gap: 0.625rem;
+}
+
+.farm-room .dust {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.farm-room .forge-history {
+	padding: 0.25rem 1.25rem;
+	border-radius: 0.625rem;
+}
+
+.farm-room .forge-history {
+	border: 1px solid #dcc99f;
+}
+
+.farm-room .ember :is(.anvil-name, .play-note),
+.farm-room .forge-go .play-note {
+	text-align: center;
+	text-wrap: balance;
+}
+
+/* A look ahead, before anything is in the bar. */
+.smash-odds.preview {
+	opacity: 0.72;
+}
+
+.farm-room .smash-odds .odds li span {
+	font-size: 0.8125rem;
+	white-space: nowrap;
+}
+
+.smash-facts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.625rem;
+}
+
+.smash-facts > div {
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
+	text-align: center;
+	background: #0000003d;
+}
+
+.smash-facts dt {
+	font-size: 0.8125rem;
+	color: #f3d9c4;
+}
+
+.smash-facts dd {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+}
+
+.go-odds {
+	display: none;
+	justify-content: center;
+	gap: 1.25rem;
+	font-size: 0.875rem;
+}
+
+.go-odds b {
+	font-variant-numeric: tabular-nums;
+	color: var(--part);
+}
+
+/* ---- what goes in */
+.farm-room .fodder {
+	gap: 0.875rem;
+}
+
+.farm-room .fodder-grid {
+	grid-template-columns: repeat(auto-fill, minmax(5.625rem, 1fr));
+	gap: 0.875rem 0.625rem;
+	padding: 0.3125rem;
+	margin: -0.3125rem;
+}
+
+.farm-room .fodder-grid .fodder-name {
+	min-height: 3.25rem;
+	font-size: 0.8125rem;
+}
+
+.farm-room .fodder-grid .fodder-name small {
+	font-size: 0.75rem;
+}
+
+.farm-room .fodder-steps {
+	grid-template-columns: none;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+}
+
+.farm-room .fodder-steps button {
+	min-width: 0;
+}
+
+/* ---- the wheel */
+.farm-room .swap-stage {
+	width: min(100%, 15rem);
+}
+
+.farm-room .choosing .swap-stage {
+	width: min(100%, 12rem);
+}
+
+.swap-view .play-buttons {
+	justify-content: center;
+}
+
+.swap-chance {
+	font-size: 1.125rem;
+	text-align: center;
+}
+
+.swap-chance strong {
+	font-size: 2.25rem;
+	font-weight: 800;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+	color: #ffc83d;
+}
+
+/* ---- the pot */
+.pot-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+}
+
+:is(.pot-throw, .pot-fire, .pot-low) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 1rem;
+}
+
+.pot-art {
+	width: 11rem;
+	margin-inline: auto;
+	overflow: visible;
+}
+
+.pot-art text {
+	font-size: 52px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	fill: #fffaf0;
+	stroke: #17120f;
+	stroke-width: 9;
+	paint-order: stroke;
+	stroke-linejoin: round;
+}
+
+.pot-flame {
+	fill: #6d4a3a;
+	stroke: #17120f;
+	stroke-width: 5;
+	stroke-linejoin: round;
+	transition: fill 200ms;
+}
+
+.pot-art.lit .pot-flame {
+	fill: #ff8a3c;
+}
+
+.farm-room .pot-art .iron {
+	fill: #6d7380;
+}
+
+.pot-sum {
+	display: grid;
+	gap: 0.875rem;
+}
+
+.pot-sum p {
+	font-size: 1.0625rem;
+	line-height: 1.5;
+}
+
+.pot-sum p strong {
+	color: var(--part);
+}
+
+.ember .pot-sum p {
+	text-align: center;
+}
+
+.pot-room summary {
+	min-height: 2.75rem;
+	align-content: center;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.pot-detail .pot-rows,
+.pot-each .pot-piles {
+	padding-top: 0.5rem;
+}
+
+.farm-room .pot-pick > .fodder,
+.farm-room .pot-pick > .play-empty {
+	margin-top: 0.75rem;
+}
+
+.farm-room .pot-go [data-slot='button'] {
+	flex: 1 1 8.5rem;
+	min-height: 3.25rem;
+	padding-inline: 0.625rem;
+	font-size: clamp(0.9375rem, 0.75rem + 0.8cqi, 1.0625rem);
+}
+
+/* The next step is always within reach. */
+.farm-room :is(.pot-low, .pot-room.cooking) .pot-go {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	padding-block: 0.75rem;
+	border-top: 1px solid #dcc99f;
+	background: #fbf3e1;
+}
+
+@container farm (max-width: 67.99rem) {
+	/* Opened up, so the button can stay in view past the list of fodder. */
+	.farm-room :is(.forge-columns > .forge-main:has(.forge-go), .pot-columns > .pot-fire) {
+		display: contents;
+	}
+
+	.farm-room :is(.forge-columns, .pot-columns) :is(.forge-go, .pot-go) {
+		position: sticky;
+		bottom: 0;
+		z-index: 3;
+		order: 9;
+		padding-block: 0.625rem 0.75rem;
+		border-top: 1px solid #dcc99f;
+		background: #fbf3e1;
+	}
+
+	.farm-room .play-error {
+		order: 10;
+	}
+
+	.go-odds {
+		display: flex;
+	}
+
+	.farm-room .swap-stage {
+		width: min(100%, 11rem);
+	}
+
+	.farm-room .anvil-card {
+		width: 7rem;
+	}
+
+	.farm-room .anvil-art {
+		width: 15rem;
+	}
+
+	/* One column until there is room for all of it: half a window is neither. */
+	.farm-room .forge-columns:has(.forge-side) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@container farm (min-width: 68rem) {
+	/* Header, tabs, history and the space between them. */
+	.farm-room[data-room='forge'] {
+		--columns: calc(var(--book) - 15.5rem);
+	}
+
+	.farm-room .forge-columns:has(.forge-side) {
+		grid-template-columns: minmax(0, 1fr) 27.5rem;
+	}
+
+	.farm-room .forge-main:has(.forge-fuel) {
+		grid-template: 'fuel stage' auto 'fuel go' auto 'fuel rest' 1fr / 18rem minmax(0, 1fr);
+		gap: 0.75rem 1rem;
+		align-items: start;
+	}
+
+	.farm-room .forge-main:has(.swap-view) {
+		gap: 0.75rem;
+	}
+
+	.farm-room .forge-fuel {
+		grid-area: fuel;
+	}
+
+	.farm-room .forge-main:has(.forge-fuel) .forge-stage {
+		grid-area: stage;
+	}
+
+	.farm-room .forge-main:has(.forge-fuel) .forge-go {
+		grid-area: go;
+	}
+
+	.farm-room .forge-main:has(.forge-fuel) .play-error {
+		grid-area: rest;
+		align-self: start;
+	}
+
+	/* The lists are what scrolls, so the odds and the button stay where they are. */
+	.farm-room .forge-side,
+	.farm-room .pot-columns .pot-pick {
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: #c9b27c transparent;
+	}
+
+	.farm-room .forge-side {
+		max-height: max(20rem, var(--columns));
+	}
+
+	.farm-room .pot-columns {
+		grid-template: 'fire throw' auto 'fire pick' 1fr / minmax(0, 1fr) minmax(0, 1.1fr);
+		gap: 0 1rem;
+	}
+
+	.farm-room .pot-fire {
+		grid-area: fire;
+		gap: 0.75rem;
+	}
+
+	.farm-room .pot-columns .pot-throw {
+		grid-area: throw;
+		padding-bottom: 0.5rem;
+		border-bottom: 0;
+		border-radius: 0.625rem 0.625rem 0 0;
+	}
+
+	.farm-room .pot-columns .pot-pick {
+		grid-area: pick;
+		max-height: max(14rem, var(--columns) - 14.5rem);
+		padding-top: 0;
+		border-top: 0;
+		border-radius: 0 0 0.625rem 0.625rem;
+	}
+}
+
+/* An ordinary screen: the picture gives way so that the button stays in the window. */
+@media (max-height: 72rem) {
+	@container farm (min-width: 68rem) {
+		.farm-room .anvil {
+			padding-block: 0 0.25rem;
+		}
+
+		.farm-room .anvil-card {
+			width: 6.75rem;
+			margin-bottom: 3.25rem;
+		}
+
+		.farm-room .anvil-art {
+			bottom: 3.5rem;
+			width: 14rem;
+		}
+
+		.farm-room :is(.forge-stage, .swap-view, .pot-view) {
+			gap: 0.625rem;
+		}
+
+		.farm-room .forge-main:not(.choosing) .swap-stage {
+			width: min(100%, 12rem);
+		}
+	}
+}
+
+/* A small laptop: only what is needed to decide. */
+@media (max-height: 56rem) {
+	@container farm (min-width: 68rem) {
+		.farm-room[data-room='forge'] {
+			--columns: calc(var(--book) - 13rem);
+		}
+
+		.farm-room[data-room='forge'] .room-content {
+			gap: 0.75rem;
+			padding-block: 0.75rem;
+		}
+
+		.farm-room .ember {
+			padding: 0.75rem 1rem;
+		}
+
+		.farm-room .forge-stage > .play-note,
+		.farm-room .pot-power {
+			display: none;
+		}
+
+		.farm-room .anvil-card {
+			width: 4.75rem;
+			margin-bottom: 2.625rem;
+		}
+
+		.farm-room .anvil-art {
+			bottom: 3.25rem;
+			width: 11rem;
+		}
+
+		.farm-room .pot-art {
+			width: 8rem;
+		}
+
+		.farm-room .smash-odds .odds ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 0.5rem;
+		}
+
+		.farm-room .smash-odds .odds li strong {
+			font-size: 1.0625rem;
+		}
+
+		.farm-room .forge-main:not(.choosing) .swap-stage {
+			width: min(100%, 8rem);
+		}
+
+		.farm-room .swap-chance strong {
+			font-size: 1.75rem;
+		}
+	}
+}
+
+.farm-room .play-modes {
+	justify-self: center;
+	max-width: 20rem;
+}
+
+/*
+ * ---- the neighbours: houses on the left, the yard at night in the middle, the plan on the right. Three steps from
+ * left to right, and on a phone from top to bottom.
+ */
+.farm-room[data-room='village'][data-kind='book'] {
+	--book: min(54rem, 100svh - 5rem);
+
+	width: min(80rem, 100vw - 5rem);
+	height: var(--book);
+}
+
+.village-room,
+.village,
+.gate,
+.gate-yard,
+.gate-plan,
+.plan-go,
+.village-more {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.village-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem 1.5rem;
+}
+
+.village-room .play-tabs {
+	flex: 1 1 18rem;
+	grid-template-columns: none;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	max-width: 27.5rem;
+}
+
+.village-head > p {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.village-head svg {
+	flex: none;
+}
+
+.village-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 2.75rem;
+}
+
+.village-title .farm-icon-button {
+	margin-right: -0.5rem;
+}
+
+.village-room h4 {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.village-room h4 .number {
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
+}
+
+.farm-room .gate-back {
+	justify-self: start;
+}
+
+/* a house */
+.village .street {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 0.75rem;
+}
+
+.farm-room .street > li {
+	position: relative;
+	gap: 0.625rem;
+	padding: 0.875rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #fffaf0;
+}
+
+.farm-room .street > li.closed {
+	background: #f3e6c8;
+}
+
+.farm-room .street > li:hover {
+	border-color: #b99b66;
+}
+
+.farm-room .street > li.here {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.farm-room .street > li:has(button:focus-visible) {
+	outline: 3px solid #315e47;
+	outline-offset: 2px;
+}
+
+.street h3 {
+	font-size: 1.0625rem;
+	line-height: 1.3;
+}
+
+.street header p {
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.yard {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 3.25rem));
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.yard li {
+	position: relative;
+}
+
+.yard > .play-note {
+	grid-column: 1 / -1;
+}
+
+.yard .yard-more {
+	font-size: 0.875rem;
+	font-weight: 700;
+	text-align: center;
+}
+
+.yard .plus-tag {
+	top: -0.25rem;
+	right: -0.25rem;
+	padding: 0 0.1875rem;
+	font-size: 0.6875rem;
+}
+
+.closed .yard {
+	filter: grayscale(0.8);
+	opacity: 0.6;
+}
+
+.street-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-top: auto;
+}
+
+.house-state {
+	display: grid;
+	gap: 0.125rem;
+	min-width: 0;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.house-state span {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: #6b5644;
+}
+
+.house-state .open {
+	font-weight: 700;
+	color: #2c6245;
+}
+
+.house-state .shut {
+	font-weight: 600;
+	color: #8a4a12;
+}
+
+.house-state svg {
+	flex: none;
+}
+
+/* The whole card is the button. */
+.street-foot button::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+/* a dog to take back */
+.debt {
+	display: grid;
+	grid-template-columns: 3.75rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem 0.875rem;
+	padding: 0.875rem;
+	border-radius: 0.625rem;
+	color: #fffaf0;
+	background: #5a1f1a;
+}
+
+.farm-room .debt h3 {
+	font-size: 1.0625rem;
+	line-height: 1.35;
+}
+
+.debt .play-note {
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: #f3d9c4;
+}
+
+.debt [data-slot='button'] {
+	grid-column: 1 / -1;
+	width: 100%;
+}
+
+/* the yard at night */
+.gate-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0 1rem;
+}
+
+.gate-night {
+	overflow: hidden;
+	border-radius: 0.625rem;
+	background: #171e40;
+}
+
+.farm-room .gate-night .farm-scene {
+	border-radius: 0;
+}
+
+/* Thieves only come at night. */
+.gate-night .farm-scene .farm-dark {
+	fill: #0a144080;
+}
+
+.gate-night .farm-scene .farm-lights {
+	display: inline;
+}
+
+.target-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+	gap: 0.5rem;
+}
+
+.farm-room .target-list button {
+	display: grid;
+	grid-template-columns: 3rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.625rem;
+	height: 100%;
+	padding: 0.5rem;
+}
+
+.farm-room :is(.target-list, .tool-list) button {
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #fffaf0;
+}
+
+.farm-room :is(.target-list, .tool-list) button:hover:enabled {
+	border-color: #b99b66;
+}
+
+.farm-room :is(.target-list, .tool-list) button[aria-pressed='true'] {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.farm-room .target-list button > .target-card {
+	outline: 0;
+}
+
+.target-list .fodder-name {
+	font-size: 0.875rem;
+	line-height: 1.3;
+}
+
+.target-list .fodder-name small {
+	font-size: 0.75rem;
+}
+
+.target-list .fodder-name strong {
+	display: block;
+	font-size: 1rem;
+	font-weight: 800;
+}
+
+.target-list .plus-tag {
+	margin-left: 0.375rem;
+	font-size: 0.75rem;
+}
+
+/* the plan */
+.farm-room .gate-plan {
+	border: 1px solid #dcc99f;
+	background: #fffaf0;
+}
+
+.raid-plan {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.raid-aim {
+	display: grid;
+	grid-template-columns: 4.5rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.875rem;
+}
+
+.raid-chance {
+	font-size: 0.9375rem;
+	line-height: 1.4;
+}
+
+.raid-chance strong {
+	display: block;
+	font-size: 2.25rem;
+	font-weight: 800;
+	line-height: 1.15;
+	color: #315e47;
+}
+
+.raid-why {
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+.raid-why > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-block: 0.375rem;
+	border-bottom: 1px solid #ecdcb8;
+}
+
+.raid-why dt {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.raid-why dd {
+	margin: 0;
+	font-weight: 700;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.farm-room .plan-hint {
+	padding: 1.25rem 1rem;
+	border: 1px dashed #b99b66;
+	border-radius: 0.625rem;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.tool-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+	gap: 0.5rem;
+}
+
+.tool-list button {
+	display: grid;
+	grid-template-columns: 2.25rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	height: 100%;
+	min-height: 3.5rem;
+	padding: 0.5rem 0.75rem;
+	line-height: 1.4;
+	text-align: left;
+	color: inherit;
+}
+
+.tool-list button:disabled {
+	opacity: 0.5;
+}
+
+.tool-list small {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.tool-list small:last-child {
+	display: block;
+}
+
+.farm-room .raid-go {
+	width: 100%;
+	min-height: 3.25rem;
+	font-size: 1.0625rem;
+	text-wrap: balance;
+}
+
+/* the ranking and the letters */
+.village-more {
+	justify-self: center;
+	width: min(100%, 60rem);
+}
+
+.farm-room .village-more .plus-board {
+	padding: 0;
+	background: none;
+}
+
+.farm-room .village-more .plus-board > * {
+	align-self: start;
+	padding: 1.25rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #fffaf0;
+}
+
+.letters {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 0.75rem;
+}
+
+.letters li {
+	padding: 0.5rem 1rem;
+	border-radius: 0.25rem;
+	line-height: 1.5rem;
+	color: #3d3021;
+	background: repeating-linear-gradient(#fffaf0 0 calc(1.5rem - 1px), #eadfbd calc(1.5rem - 1px) 1.5rem) 0
+		0.375rem;
+}
+
+.letters p {
+	font-family: var(--font-serif);
+	font-style: italic;
+}
+
+.letters small {
+	display: block;
+	text-align: right;
+}
+
+.farm-room .village .rules {
+	padding: 0;
+	background: none;
+}
+
+.rules ul {
+	display: grid;
+	gap: 0.375rem;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.rules strong {
+	color: var(--md-sys-color-on-surface);
+}
+
+/* One column: the button that robs follows along the bottom. */
+.village-room:not(.beside) .plan-go {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	padding-block: 0.75rem;
+	border-top: 1px solid #dcc99f;
+	background: #fbf3e1;
+}
+
+/* Side by side: each column scrolls by itself and the button stays where it is. */
+.village-room.beside {
+	grid-template-rows: auto minmax(0, 1fr);
+	height: calc(var(--book) - 8rem);
+}
+
+.beside .village-columns {
+	display: grid;
+	grid-template-columns: 17.5rem minmax(0, 1fr);
+	gap: 1.25rem;
+	min-height: 0;
+}
+
+.beside .gate {
+	grid-template: 'yard plan' minmax(0, 1fr) 'yard go' auto / minmax(0, 1fr) 20.5rem;
+	align-content: stretch;
+	gap: 0.875rem 1.25rem;
+	min-height: 0;
+}
+
+.beside .gate-yard {
+	grid-area: yard;
+}
+
+.beside .gate-plan {
+	grid-area: plan;
+	align-self: start;
+	max-height: 100%;
+}
+
+.beside .plan-go {
+	grid-area: go;
+}
+
+.beside :is(.village, .gate-yard, .gate-plan, .village-more) {
+	/* Rows keep their height and the column scrolls, even where a row clips what it holds. */
+	grid-auto-rows: max-content;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #c9b27c transparent;
+}
+
+.beside :is(.village-title, .gate-title) {
+	min-height: 2rem;
+}
+
+/* The picture leaves room for the dogs under it: what does not fit is sky. */
+.beside .gate-night {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 11;
+	max-height: max(16rem, var(--book) - 31.5rem);
+}
+
+.beside .gate-night .farm-scene {
+	position: absolute;
+	inset: auto 0 0;
+	max-width: none;
+}
+
+/* Told again above the yard. */
+.beside .street header p span {
+	display: none;
+}
+
+.beside .street {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.beside .street-foot button {
+	position: absolute;
+	inset: 0;
+	height: auto;
+	opacity: 0;
+}
+
+/* ---- clothes: the mirror on the left, the shop on the right, and the till under it */
+.farm-room[data-room='style'][data-kind='book'] {
+	--book: min(48rem, 100svh - 5rem);
+
+	width: min(72.5rem, 100vw - 5rem);
+	height: var(--book);
+}
+
+.farm-room .style-room {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.25rem;
+}
+
+.farm-room .style-tabs {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.125rem;
+	padding: 0.125rem;
+	border-radius: 0.625rem;
+	background: #f0e1bd;
+}
+
+.farm-room .style-tabs button {
+	min-height: 2.75rem;
+	padding: 0.25rem;
+	border: 0;
+	border-radius: 0.5rem;
+	font-size: 0.9375rem;
+	line-height: 1.25;
+	text-align: center;
+	color: #2a180c;
+	background: none;
+}
+
+.farm-room .style-tabs button[aria-pressed='true'] {
+	font-weight: 650;
+	color: #fff;
+	background: #315e47;
+}
+
+.style-view {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 0.875rem;
+	min-width: 0;
+}
+
+.style-mirror {
+	position: relative;
+	display: grid;
+	place-items: end center;
+	min-height: 17rem;
+	padding: 1rem;
+	overflow: hidden;
+	border-radius: 0.625rem;
+	color: #fffaf0;
+	background:
+		radial-gradient(ellipse 42% 9% at 50% 91%, #0f2a1c80, transparent),
+		radial-gradient(circle at 50% 42%, #7fb08a, #4a7d5c 46%, #2f5a43);
+}
+
+.farm-room .style-stage {
+	position: relative;
+	width: min(100%, 15rem);
+	aspect-ratio: 4 / 5;
+	container-type: inline-size;
+	overflow: visible;
+	background: none;
+}
+
+.style-trying {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.75rem;
+	z-index: 2;
+	padding: 0.25rem 0.75rem;
+	border-radius: 1rem;
+	font-size: 0.875rem;
+	font-weight: 650;
+	color: #2a180c;
+	background: #ffc83d;
+}
+
+.farm-room .style-dogs {
+	display: flex;
+	gap: 0.5rem;
+	max-width: 100%;
+	padding: 0.3125rem 0.3125rem 0.5rem;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	scrollbar-color: #c9b27c transparent;
+}
+
+.style-dogs > li {
+	/* Holds the hidden name, which would widen the room otherwise. */
+	position: relative;
+	flex: 0 0 3.75rem;
+}
+
+.style-dogs > li:has([data-slot='button']) {
+	flex-basis: auto;
+	align-self: center;
+}
+
+.style-dogs :is(.kennel-name, small) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.farm-room .style-choices {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	justify-items: stretch;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.farm-room .style-shelf {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.625rem;
+}
+
+.farm-room .style-shelf button {
+	position: relative;
+	align-content: center;
+	gap: 0.25rem;
+	min-height: 7rem;
+	padding: 0.75rem 0.375rem 0.625rem;
+	border-color: #dcc99f;
+	border-radius: 0.625rem;
+	font-weight: 600;
+	background: #fffaf0;
+}
+
+.farm-room .style-shelf button:hover {
+	border-color: #b99b66;
+}
+
+.farm-room .style-shelf button[aria-pressed='true'] {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.farm-room .style-shelf svg:not(.bones svg) {
+	width: auto;
+	height: 2.75rem;
+}
+
+.farm-room .style-shelf i {
+	width: 2.75rem;
+	height: 2.75rem;
+}
+
+.farm-room .style-shelf small {
+	font-weight: 500;
+}
+
+.farm-room .style-shelf .short-of {
+	color: #a8321f;
+}
+
+.farm-room .style-shelf .in-use {
+	font-weight: 700;
+	color: #315e47;
+}
+
+/* What the choice costs and does, always in the same place. */
+.style-till {
+	display: grid;
+	gap: 0.625rem;
+	padding: 0.875rem 1rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	background: #f3e6c8;
+}
+
+.style-till > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem 1rem;
+}
+
+.style-till p {
+	flex: 1 1 11rem;
+	margin: 0;
+	line-height: 1.45;
+}
+
+.style-till p strong {
+	display: block;
+}
+
+.style-till .buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.farm-room .style-name label {
+	font-size: 0.875rem;
+}
+
+/* ---- the farm itself, seen from afar */
+.style-tiles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.625rem;
+}
+
+.style-tiles.walls {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.style-tiles button {
+	display: grid;
+	align-content: start;
+	gap: 0.375rem;
+	width: 100%;
+	height: 100%;
+	padding: 0.375rem 0.375rem 0.5rem;
+	border: 1px solid #dcc99f;
+	border-radius: 0.625rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: center;
+	color: inherit;
+	background: #fffaf0;
+}
+
+.style-tiles button[aria-pressed='true'] {
+	border-color: #315e47;
+	box-shadow: inset 0 0 0 2px #315e47;
+	background: #eaf3df;
+}
+
+.style-tiles button:disabled:not([aria-pressed='true']) {
+	opacity: 0.62;
+}
+
+.style-tiles :is(img, svg.tile, .none) {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 14 / 9;
+	overflow: hidden;
+	border-radius: 0.375rem;
+	color: #6b5644;
+	background: #d6eef0;
+}
+
+.style-tiles .walls-back {
+	background: #33584a;
+}
+
+.style-tiles small {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	font-weight: 500;
+	color: #6b5644;
+}
+
+.farm-room .style-choices .farm-block {
+	display: grid;
+	justify-items: stretch;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.farm-room .style-choices .farm-block + .farm-block {
+	padding-top: 1rem;
+	border-top: 1px solid #dcc99f;
+}
+
+.farm-room .style-choices :is(h3, h4) {
+	margin: 0;
+	font-size: 1.125rem;
+}
+
+@container farm (min-width: 56rem) {
+	/* Both sides fill the popup and scroll by themselves. */
+	.farm-room .style-room {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: 1.5rem;
+		height: calc(var(--book) - 8rem);
+	}
+
+	.farm-room .style-view {
+		grid-template-rows: minmax(0, 1fr) auto auto;
+		align-content: stretch;
+		min-height: 0;
+	}
+
+	.style-mirror {
+		min-height: 0;
+	}
+
+	.farm-room .style-stage {
+		width: auto;
+		height: min(100%, 26rem);
+	}
+
+	.farm-room .style-choices {
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		align-content: stretch;
+		align-self: stretch;
+		min-height: 0;
+	}
+
+	.style-scroll {
+		min-height: 0;
+		padding-right: 0.375rem;
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: #c9b27c transparent;
+	}
+}
+
+.style-scroll {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 1rem;
+}
+
+@container farm (max-width: 55.99rem) {
+	/* The dog stays on top while its clothes are scrolled through; the name can wait until the end. */
+	.farm-room .style-view {
+		display: contents;
+	}
+
+	.style-mirror {
+		position: sticky;
+		top: 0;
+		z-index: 3;
+		min-height: 12.5rem;
+		padding: 0.75rem;
+	}
+
+	.farm-room .style-stage {
+		width: 9rem;
+	}
+
+	.farm-room .style-room {
+		gap: 0.875rem;
+	}
+
+	.farm-room .style-name {
+		order: 3;
+	}
+
+	.farm-room .style-shelf button {
+		min-height: 6.25rem;
+	}
+
+	.farm-room .style-till {
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+	}
+
+	.farm-room .style-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+/* ---- the three panels that used to lie under the farm */
+.farm-room .panel {
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.farm-room .panel > .panel-heading {
+	padding: 0;
+	border: 0;
+}
+
+.farm-room .panel > .panel-heading::after,
+.farm-room .panel > .panel-heading h2 {
+	display: none;
+}
+
+.farm-room .gacha-panel-body {
+	padding: 0;
+}
+
+.farm-room .checkin-panel .panel-heading {
+	margin-bottom: 1rem;
+}
+
+.farm-room .checkin-track li {
+	border-radius: 0.625rem;
+	background: var(--md-sys-color-surface-container);
+}
+
+.farm-room .checkin-track strong {
+	font-family: var(--font-serif);
+	font-size: 1.5rem;
+}
+
+.farm-room .checkin-track .done {
+	background: #dcebd0;
+}
+
+.farm-room .checkin-track .next {
+	color: #2a180c;
+	background: #ffc83d;
+}
+
+.farm-room .checkin-button {
+	width: 100%;
+	min-height: 3.5rem;
+	font-size: 1.125rem;
+}
+
+/* ---- rolling: the deck on a stage of its own, what can come out of it on paper beside it */
+.farm-room[data-room='roll'] {
+	--ray-a: #2b5a43;
+	--ray-b: #235039;
+}
+
+.farm-room[data-room='roll']:has(.festive) {
+	--ray-a: #a82a21;
+	--ray-b: #98221b;
+}
+
+.farm-room .roll-panel .panel-heading {
+	position: fixed;
+	top: calc(1.25rem + var(--safe-top));
+	right: 5rem;
+}
+
+.farm-room .roll-panel .sound-toggle {
+	margin: 0;
+	color: inherit;
+}
+
+.roll-lab > summary {
+	min-height: 2.75rem;
+	align-content: center;
+	cursor: pointer;
+}
+
+/* Rolling costs tickets, not bones. */
+.farm-room[data-room='roll'] .room-wallet {
+	display: none;
+}
+
+.farm-room .roll-panel .gacha-panel-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.5rem;
+	width: 100%;
+	max-width: 84rem;
+	margin-inline: auto;
+}
+
+.roll-stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	justify-items: center;
+	align-content: center;
+	gap: 0.875rem;
+	padding-block: 0.5rem 1rem;
+	text-align: center;
+}
+
+.roll-stage > .roll-title {
+	font-family: var(--font-serif);
+	font-size: clamp(1.625rem, 3.2cqi, 2.375rem);
+	font-weight: 700;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+.roll-stage > .roll-lead {
+	max-width: 44ch;
+	line-height: 1.5;
+	text-wrap: balance;
+	color: #f4e6cf;
+}
+
+.roll-stage .roll-tickets {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.25rem;
+	padding-inline: 1rem;
+	border-radius: 1.125rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: #fffaf0;
+	background: #0a120e8c;
+}
+
+.roll-tickets svg {
+	color: #ffc83d;
+}
+
+.roll-stage .roll-buttons {
+	flex-wrap: nowrap;
+	width: min(100%, 28rem);
+}
+
+.farm-room .roll-stage .roll-buttons button {
+	flex: 1;
+	min-height: 3.5rem;
+	font-size: 1.0625rem;
+}
+
+.farm-room .roll-stage .roll-buttons button:first-child {
+	color: #2a180c;
+	background: #ffc83d;
+}
+
+.farm-room .roll-stage .roll-buttons button:not(:first-child) {
+	border: 1px solid #fffaf066;
+	color: #fffaf0;
+	background: #0a120e66;
+}
+
+.roll-fan {
+	--fan: min(32cqi, 9rem);
+
+	position: relative;
+	width: var(--fan);
+	aspect-ratio: 3 / 4;
+	margin-block: 1.25rem 0.75rem;
+}
+
+.roll-fan > * {
+	position: absolute;
+	inset: 0;
+	border-radius: 0.625rem;
+	box-shadow: 0 0 0 2px #17120f;
+	transform: rotate(calc(var(--i) * 8deg));
+	transform-origin: 50% 120%;
+}
+
+/* Faces are worth seeing: further apart, with the best one in front. */
+.roll-fan.faces {
+	/* The outer corners hang below the middle card. */
+	margin-bottom: calc(var(--fan) * 0.36);
+}
+
+.roll-fan.faces > * {
+	z-index: calc(5 - max(var(--i), -1 * var(--i)));
+	transform: rotate(calc(var(--i) * 13deg));
+	transform-origin: 50% 165%;
+}
+
+.farm-room .roll-side {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 1rem;
+	margin: 0;
+	padding: 1.25rem;
+	border-radius: 0.75rem;
+}
+
+.farm-room .roll-side .style-tabs {
+	grid-template-columns: none;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+}
+
+.farm-room .roll-side :is(.finish-list, .rate-table, .gacha-note) {
+	margin: 0;
+}
+
+.farm-room .rate-matrix tbody th small {
+	display: none;
+}
+
+.farm-room .rate-matrix td[style] {
+	background: none;
+}
+
+@container farm (min-width: 62rem) {
+	.farm-room .roll-panel .gacha-panel-body {
+		grid-template-columns: minmax(0, 1fr) 35rem;
+		align-items: start;
+		gap: 3rem;
+	}
+
+	/* The deck stays in the middle of the window while the list beside it scrolls. */
+	.roll-stage {
+		position: sticky;
+		top: 0;
+		min-height: min(46rem, 100svh - 7.5rem);
+	}
+
+	.roll-fan {
+		--fan: min(14rem, 24svh);
+	}
+}
+
+/* The collection opened as a book */
+.collection-panel.book {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+}
+
+.collection-panel.book .panel-heading {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.collection-panel.book .collection-filters {
+	justify-content: start;
+}
+
+.collection-panel.book .segmented-control {
+	width: auto;
+}
+
+.collection-panel.book .collection-rank header {
+	margin-bottom: 0.75rem;
+}
+
+.collection-panel.book .collection-grid {
+	grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+	gap: 0.75rem;
+}
+
+.collection-panel.book .collection-grid button[aria-pressed='true'] {
+	outline: 3px solid var(--md-sys-color-primary);
+	outline-offset: 3px;
+}
+
+.rank-rail {
+	display: flex;
+	gap: 0.5rem;
+	margin-inline: -1.25rem;
+	padding-inline: 1.25rem;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.rank-rail button {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	gap: 0.625rem;
+	min-height: 3.75rem;
+	padding: 0.25rem 0.875rem 0.25rem 0.5rem;
+	border: 0;
+	border-radius: 0.625rem;
+	font-weight: 700;
+	line-height: 1.3;
+	text-align: left;
+	color: inherit;
+	background: none;
+	cursor: pointer;
+}
+
+.rank-rail button[aria-pressed='true'] {
+	color: #fff;
+	background: var(--md-sys-color-primary);
+}
+
+.rank-rail img {
+	width: 2.75rem;
+	height: 2.75rem;
+}
+
+.rank-rail small {
+	display: block;
+	font-weight: 400;
+}
+
+.book-card {
+	align-self: start;
+	display: grid;
+	gap: 0.5rem;
+	padding: 1.125rem;
+	border-radius: 0.625rem;
+	text-align: center;
+	background: var(--md-sys-color-surface-container-low);
+}
+
+.book-card > p {
+	font-size: 0.875rem;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.book-card .card-detail {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	text-align: left;
+}
+
+.book-card .card-detail > .gacha-card {
+	width: min(100%, 11rem);
+	margin-inline: auto;
+}
+
+@container farm (min-width: 58rem) {
+	.collection-panel.book {
+		grid-template: 'rail head card' auto 'rail body card' 1fr / 13rem minmax(0, 1fr) 16.5rem;
+		column-gap: 1.75rem;
+	}
+
+	.collection-panel.book .panel-heading {
+		grid-area: head;
+	}
+
+	.collection-panel.book .gacha-panel-body {
+		grid-area: body;
+	}
+
+	.rank-rail {
+		grid-area: rail;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+	}
+
+	.book-card {
+		grid-area: card;
+		position: sticky;
+		top: 0;
+	}
+}
+
+/* ---- achievements */
+.trophy-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	font-weight: 600;
+}
+
+.trophy-group select {
+	min-height: 2.75rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--md-sys-color-outline);
+	border-radius: 0.5rem;
+	color: inherit;
+	background-color: var(--md-sys-color-surface-bright);
+}
+
+.trophy-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	gap: 0.75rem;
+}
+
+.trophy-grid li {
+	display: grid;
+	grid-template-columns: 4.5rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.875rem;
+	padding: 0.75rem 0.875rem;
+	border-radius: 0.625rem;
+	background: var(--md-sys-color-surface-container-low);
+	content-visibility: auto;
+	contain-intrinsic-size: auto 7rem;
+}
+
+.trophy-grid li.locked .badge-art {
+	opacity: 0.55;
+}
+
+.trophy-grid strong {
+	margin-right: 0.375rem;
+}
+
+.trophy-grid :is(small, p) {
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.trophy-grid .farm-bar {
+	margin-block: 0.375rem 0.25rem;
+}
+
+.trophy-grid .farm-bar i {
+	background: var(--md-sys-color-primary);
+}
+
+/* ---- the road to 67 */
+.road-eras {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(6.75rem, 1fr));
+	gap: 0.625rem;
+	margin: -0.25rem;
+	padding: 0.25rem;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.road-eras button {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	font-size: 0.875rem;
+	line-height: 1.35;
+	text-align: left;
+	color: inherit;
+	background: none;
+	cursor: pointer;
+}
+
+.road-eras svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-bottom: 0.4375rem;
+	border-radius: 0.5rem;
+	outline: 1.5px solid #17120f;
+}
+
+.road-eras [aria-current] svg {
+	outline: 3px solid var(--md-sys-color-primary);
+}
+
+.road-eras .locked svg {
+	filter: grayscale(0.85) opacity(0.6);
+}
+
+.road-eras :is(strong, small) {
+	display: block;
+}
+
+.road-eras small {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.road-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.25rem;
+}
+
+.farm-room .farm-road {
+	position: relative;
+	max-height: 26rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	outline: none;
+	scrollbar-width: thin;
+}
+
+.farm-room .farm-road li {
+	display: grid;
+	grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.875rem;
+	padding: 0.5625rem 0.75rem;
+	border-bottom: 1px solid var(--md-sys-color-surface-container-high);
+	line-height: 1.35;
+}
+
+.farm-room .farm-road b {
+	display: grid;
+	place-items: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+	font-family: var(--font-serif);
+	background: var(--md-sys-color-surface-container);
+}
+
+.farm-room .farm-road :is(.done, [aria-current]) b {
+	color: #fff;
+	background: var(--md-sys-color-primary);
+}
+
+.farm-room .farm-road [aria-current] {
+	border-radius: 0.5rem;
+	background: var(--md-sys-color-primary-container);
+}
+
+.farm-road :is(small, em) {
+	display: block;
+	font-style: normal;
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+.road-next {
+	order: -1;
+	display: grid;
+	align-content: start;
+	gap: 0.875rem;
+	padding: 1.25rem;
+	border-radius: 0.625rem;
+	text-align: center;
+	background: var(--md-sys-color-surface-container-low);
+}
+
+.road-next > svg {
+	width: 100%;
+	height: 8.5rem;
+}
+
+.farm-room .road-next h3 {
+	justify-content: center;
+	font-size: 1.625rem;
+}
+
+.upgrade-action {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.upgrade-action [data-slot='button'] {
+	min-height: 3.375rem;
+	font-size: 1.0625rem;
+}
+
+@container farm (min-width: 52rem) {
+	.road-columns {
+		grid-template-columns: minmax(0, 1fr) 20.5rem;
+		gap: 2rem;
+	}
+
+	.road-next {
+		order: 0;
+		align-self: start;
+	}
+}
+
+/* ---- phones: paper and books slide up, scenes stay whole */
+@media (max-width: 47.9rem) {
+	.farm-room[data-kind='sheet'] {
+		inset: auto 0 0;
+		width: auto;
+		height: min(37.75rem, 100svh - 5.75rem);
+		border-radius: 1rem 1rem 0 0;
+		clip-path: none;
+		overflow: hidden;
+	}
+
+	.farm-room[data-room][data-kind='book'] {
+		inset: calc(3.5rem + var(--safe-top)) 0 0;
+		width: auto;
+		height: auto;
+		border-radius: 1rem 1rem 0 0;
+		box-shadow: none;
+		translate: none;
+	}
+
+	.farm-room .room-head {
+		gap: 0.625rem;
+		padding: 0.75rem 0.5rem 0.625rem 1.25rem;
+	}
+
+	.farm-room[data-kind='scene'] .room-head {
+		padding: calc(0.75rem + var(--safe-top)) 0.5rem 0.5rem 1.125rem;
+	}
+
+	.farm-world .farm-room .room-head h2 {
+		font-size: 1.4375rem;
+	}
+
+	.farm-room .room-content,
+	.farm-room[data-kind='book'] .room-content {
+		gap: 1.25rem;
+		padding: 0.5rem 1.25rem calc(1.5rem + var(--safe-bottom));
+	}
+
+	.farm-room[data-kind='book'] .room-content {
+		padding-top: 1rem;
+	}
+
+	.farm-room[data-kind='scene'] .room-content {
+		padding: 0.375rem 1rem calc(1.5rem + var(--safe-bottom));
+	}
+
+	.bag-foot {
+		margin: 0 -1.25rem calc(-1.5rem - var(--safe-bottom));
+		padding-inline: 1.25rem;
+	}
+
+	.farm-room .segmented-control button {
+		padding-inline: 0.5rem;
+		font-size: 0.875rem;
+	}
+
+	.farm-room .shop-shelf .item-card {
+		grid-template-columns: 5rem minmax(0, 1fr);
+	}
+
+	.shop-shelf .item-card > svg {
+		width: 5rem;
+		height: 5rem;
+	}
+
+	.shop-shelf .item-card > [data-slot='button'] {
+		grid-row: auto;
+		grid-column: 2;
+		margin-block: 0.375rem;
+	}
+
+	.farm-room .roll-panel .panel-heading {
+		top: calc(0.75rem + var(--safe-top));
+		right: 3.5rem;
+	}
+}

@@ -3,7 +3,7 @@
 	import { gachaSound } from '$lib/client/gacha-sound.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import type { FinishId } from '$lib/domain/check-in';
-	import { FINISHES, RANKS, openingTimes, type PullResult, type RankId } from '$lib/domain/gacha';
+	import { CARDS, FINISHES, RANKS, openingTimes, type PullResult, type RankId } from '$lib/domain/gacha';
 	import {
 		COMBOS,
 		GOALS,
@@ -42,12 +42,12 @@
 	];
 	const GOAL_NAMES: Record<GoalId, [name: string, note: string]> = {
 		pairs: ['Đủ 24 kiểu mở', 'mỗi rank một thẻ ở mỗi kiểu'],
-		cards: ['Đủ 100 thẻ', 'kiểu nào cũng được'],
-		plain: ['100 thẻ Thường', 'cả bộ đen trắng'],
-		color: ['100 thẻ Có màu', 'cả bộ có màu'],
-		foil: ['100 thẻ Lấp lánh', 'cả bộ lấp lánh'],
-		prism: ['100 thẻ Màu lấp lánh', 'cả bộ màu lấp lánh'],
-		everything: ['Đủ cả 400', '100 thẻ, mỗi thẻ đủ 4 kiểu']
+		cards: [`Đủ ${CARDS.length} thẻ`, 'kiểu nào cũng được'],
+		plain: [`${CARDS.length} thẻ Thường`, 'cả bộ đen trắng'],
+		color: [`${CARDS.length} thẻ Có màu`, 'cả bộ có màu'],
+		foil: [`${CARDS.length} thẻ Lấp lánh`, 'cả bộ lấp lánh'],
+		prism: [`${CARDS.length} thẻ Màu lấp lánh`, 'cả bộ màu lấp lánh'],
+		everything: [`Đủ cả ${CARDS.length * FINISHES.length}`, `${CARDS.length} thẻ, mỗi thẻ đủ 4 kiểu`]
 	};
 	const goals = GOALS.map(({ id, goal }) => ({
 		id,
