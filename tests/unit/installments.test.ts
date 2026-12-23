@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand, pairBalance } from '../../src/lib/domain/ledger';
 import {
+	QUICK_PAYMENT_AMOUNTS,
+	canUseQuickPaymentAmount,
 	parseVndAmount,
 	paymentSliderMin,
 	paymentSliderStep,
@@ -71,6 +73,20 @@ describe('QR payment slider helpers', () => {
 		expect(snapSliderAmount(1, 2)).toBe(1);
 		expect(snapSliderAmount(2, 2)).toBe(2);
 		expect(snapSliderAmount(500, 0)).toBe(0);
+	});
+
+	it('enables quick payment buttons only when the owed debt is strictly greater', () => {
+		expect(QUICK_PAYMENT_AMOUNTS).toEqual([50_000, 100_000, 500_000]);
+		expect(canUseQuickPaymentAmount(50_000, 50_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(50_001, 50_000)).toBe(true);
+		expect(canUseQuickPaymentAmount(100_000, 100_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(100_001, 100_000)).toBe(true);
+		expect(canUseQuickPaymentAmount(500_000, 500_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(500_001, 500_000)).toBe(true);
+		expect(canUseQuickPaymentAmount(20_000, 50_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(0, 50_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(100_000, 0)).toBe(false);
+		expect(canUseQuickPaymentAmount(100_000, -50_000)).toBe(false);
 	});
 
 	it('parses formatted VND amounts and rejects non-digit inputs', () => {

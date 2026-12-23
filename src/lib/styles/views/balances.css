@@ -537,6 +537,50 @@
 	font-variant-numeric: tabular-nums;
 }
 
+.qr-quick-amounts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: calc(var(--spacing) * 1.5);
+}
+
+.qr-quick-amount {
+	min-height: 2.25rem;
+	padding: 0 calc(var(--spacing) * 2);
+	border: 1px solid var(--md-sys-color-outline-variant);
+	border-radius: 0.5rem;
+	background: var(--md-sys-color-surface-bright);
+	color: var(--md-sys-color-on-surface);
+	font-size: var(--md-sys-typescale-label-large-size);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		color 150ms ease;
+}
+
+.qr-quick-amount:hover:not(:disabled) {
+	border-color: var(--md-sys-color-primary);
+	background: var(--app-state-hover);
+}
+
+.qr-quick-amount:focus-visible {
+	outline: 2px solid var(--md-sys-color-primary);
+	outline-offset: 2px;
+}
+
+.qr-quick-amount.active {
+	border-color: var(--md-sys-color-primary);
+	background: var(--md-sys-color-primary-container);
+	color: var(--md-sys-color-on-primary-container);
+}
+
+.qr-quick-amount:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
 .qr-amount-field {
 	position: relative;
 	display: flex;

@@ -2,6 +2,18 @@ import { banks } from './banks';
 
 const paymentMessageLimit = 50;
 
+export const QUICK_PAYMENT_AMOUNTS = [50_000, 100_000, 500_000] as const;
+
+/** True only when the owed balance strictly exceeds the quick-pay button amount. */
+export function canUseQuickPaymentAmount(totalOwed: number, amount: number): boolean {
+	return (
+		Number.isSafeInteger(totalOwed) &&
+		Number.isSafeInteger(amount) &&
+		amount > 0 &&
+		totalOwed > amount
+	);
+}
+
 /** Returns a human-friendly slider step size based on the total owed VND amount. */
 export function paymentSliderStep(total: number): number {
 	if (!Number.isSafeInteger(total) || total <= 0) return 1;

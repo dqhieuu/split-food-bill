@@ -25,6 +25,8 @@
 		vietQrPayload,
 		bankNames,
 		qrPaymentMessage,
+		QUICK_PAYMENT_AMOUNTS,
+		canUseQuickPaymentAmount,
 		paymentSliderMin,
 		paymentSliderStep,
 		snapSliderAmount,
@@ -650,6 +652,19 @@
 						<span>{currency(sliderMin)}</span>
 						<span>{currency(qrPayment.totalAmount)}</span>
 					</div>
+				</div>
+				<div class="qr-quick-amounts" role="group" aria-label="Chọn nhanh số tiền trả">
+					{#each QUICK_PAYMENT_AMOUNTS as quickAmount}
+						{@const enabled = canUseQuickPaymentAmount(qrPayment.totalAmount, quickAmount)}
+						<button
+							type="button"
+							class="qr-quick-amount"
+							class:active={activeAmount === quickAmount}
+							aria-pressed={activeAmount === quickAmount}
+							disabled={busy || !canManage || !enabled}
+							onclick={() => updatePaymentAmount(quickAmount)}>{quickAmount / 1000}k</button
+						>
+					{/each}
 				</div>
 				<div class="qr-amount-field">
 					<Input

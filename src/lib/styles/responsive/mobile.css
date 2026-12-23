@@ -493,6 +493,9 @@
 		width: 1.625rem;
 		height: 1.625rem;
 	}
+	.qr-quick-amount {
+		min-height: 2.625rem;
+	}
 	.qr-amount-field input {
 		font-size: 1rem !important;
 		height: 2.625rem;

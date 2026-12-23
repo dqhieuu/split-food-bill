@@ -2281,6 +2281,9 @@ for (const width of [1280, 390]) {
 			await expect(dialog.locator('.qr-content h2')).toHaveText('20.000 ₫');
 			await expect(amountInput).toHaveValue('20.000');
 			await expect(dialog).toContainText('Thanh toán hết khoản nợ (20.000 ₫).');
+			await expect(dialog.getByRole('button', { name: '50k', exact: true })).toBeDisabled();
+			await expect(dialog.getByRole('button', { name: '100k', exact: true })).toBeDisabled();
+			await expect(dialog.getByRole('button', { name: '500k', exact: true })).toBeDisabled();
 			const fullQr = await dialog.locator('.qr-content img').getAttribute('src');
 
 			if (width === 390) {
@@ -2326,6 +2329,83 @@ for (const width of [1280, 390]) {
 			await recipient.getByRole('button', { name: 'Xem lịch sử với Hoàng Nam', exact: true }).click();
 			await expect(recipient.locator('.counterpart-history')).toContainText('Trả một phần nợ bằng QR');
 			await expect(recipient.locator('.counterpart-history')).toContainText('8.000 ₫');
+		});
+
+		test('enables 50k, 100k, and 500k quick-pay buttons only when debt exceeds the button amount', async ({
+			page
+		}) => {
+			await openFixture(page, '/balances', (state) => {
+				const extra = (id: string, to: string, amount: number): LedgerEntry => ({
+					id,
+					from: ACTOR,
+					to,
+					amount,
+					type: 'debt',
+					date: now,
+					description: id,
+					note: '',
+					creator: ACTOR,
+					source: 'bill',
+					reference: id
+				});
+				state.ledger.push(
+					extra('nam-extra', 'nam', 130_000),
+					extra('mai-exact', 'mai', 500_000),
+					extra('vy-large', 'vy', 600_000)
+				);
+			});
+
+			const namRow = page.locator('.counterpart').filter({ hasText: 'Hoàng Nam' });
+			await namRow.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			const dialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			const btn50 = dialog.getByRole('button', { name: '50k', exact: true });
+			const btn100 = dialog.getByRole('button', { name: '100k', exact: true });
+			const btn500 = dialog.getByRole('button', { name: '500k', exact: true });
+			const amountInput = dialog.getByLabel('Số tiền trả nợ', { exact: true });
+
+			await expect(btn50).toBeEnabled();
+			await expect(btn100).toBeEnabled();
+			await expect(btn500).toBeDisabled();
+
+			await btn50.click();
+			await expect(btn50).toHaveAttribute('aria-pressed', 'true');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('50.000 ₫');
+			await expect(amountInput).toHaveValue('50.000');
+			await expect(dialog).toContainText('Còn lại: 100.000 ₫');
+
+			await btn100.click();
+			await expect(btn100).toHaveAttribute('aria-pressed', 'true');
+			await expect(btn50).toHaveAttribute('aria-pressed', 'false');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('100.000 ₫');
+			await expect(dialog).toContainText('Còn lại: 50.000 ₫');
+
+			await dialog.locator('.modal-actions').getByRole('button', { name: 'Đóng', exact: true }).click();
+
+			const maiRow = page.locator('.counterpart').filter({ hasText: 'Ngọc Mai' });
+			await maiRow.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			await expect(btn50).toBeEnabled();
+			await expect(btn100).toBeEnabled();
+			await expect(btn500).toBeDisabled();
+			await dialog.locator('.modal-actions').getByRole('button', { name: 'Đóng', exact: true }).click();
+
+			const vyRow = page.locator('.counterpart').filter({ hasText: 'Tường Vy' });
+			await vyRow.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			await expect(btn50).toBeEnabled();
+			await expect(btn100).toBeEnabled();
+			await expect(btn500).toBeEnabled();
+			await btn500.click();
+			await expect(dialog.locator('.qr-content h2')).toHaveText('500.000 ₫');
+			await expect(dialog).toContainText('Còn lại: 100.000 ₫');
+
+			if (width === 390) {
+				const dialogMetrics = await dialog.evaluate((el) => ({
+					scrollWidth: el.scrollWidth,
+					clientWidth: el.clientWidth
+				}));
+				expect(dialogMetrics.scrollWidth).toBeLessThanOrEqual(dialogMetrics.clientWidth + 1);
+				const box = await btn500.boundingBox();
+				expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+			}
 		});
 
 		test('regular members can browse another account and history while payment actions remain disabled', async ({
