@@ -2,8 +2,7 @@
 	import { parseKey } from '$lib/domain/farm/cards';
 	import { DYES } from '$lib/domain/farm/style';
 	import type { CardKey } from '$lib/domain/farm/types';
-	import { isColored } from '$lib/domain/gacha';
-	import { bodyOf, WEAR_FILE, type Place } from './art';
+	import { bodyOf, dogPicture, WEAR_FILE, type Place } from './art';
 	import Fire from './Fire.svelte';
 
 	let {
@@ -29,9 +28,7 @@
 	} = $props();
 
 	const printing = $derived(parseKey(dog.key));
-	const picture = $derived(
-		printing ? `/gacha/${printing.card.id}${isColored(printing.finish) ? '-color' : ''}.webp` : ''
-	);
+	const picture = $derived(dogPicture(dog.key));
 	const body = $derived(bodyOf(printing?.card.id ?? ''));
 	const name = $derived(dog.name || printing?.card.name || 'Chó');
 	const hourly = $derived(Math.floor((dog.income ?? 0) / 24));

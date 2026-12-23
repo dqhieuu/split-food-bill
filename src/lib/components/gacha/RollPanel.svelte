@@ -20,14 +20,7 @@
 	import PullReveal from './PullReveal.svelte';
 	import SoundToggle from './SoundToggle.svelte';
 
-	let {
-		store,
-		stage = false
-	}: {
-		store: GachaStore;
-		/** On the farm the cards wait on a stage and the odds lie beside it. */
-		stage?: boolean;
-	} = $props();
+	let { store }: { store: GachaStore } = $props();
 	const BIG_PULL = 10;
 	const sample = CARDS.find((card) => card.id === 'doge-kinh-ngau') ?? CARDS[0];
 	const percent = (value: number) =>
@@ -80,34 +73,29 @@
 	</Button>
 {/snippet}
 
-{#snippet trouble()}
-	{#if error}<p class="validation-error" role="alert">{error}</p>
-	{:else if !store.state.rolls}<p class="gacha-note">
-			Hết lượt. {store.due ? 'Điểm danh để nhận thêm.' : 'Mai điểm danh sẽ có thêm.'}
-		</p>{/if}
-{/snippet}
-<section class="panel roll-panel" class:stage aria-labelledby="roll-title">
+<section class="panel roll-panel" aria-labelledby="roll-title">
 	<div class="panel-heading">
 		<h2 id="roll-title">Quay thẻ</h2>
 		<SoundToggle />
 		<span class="gacha-pill active"><Ticket size={16} aria-hidden="true" />Còn {store.state.rolls} lượt</span>
 	</div>
 	<div class="gacha-panel-body">
-		{#if stage}
-			<div class="roll-stage">
-				<div class="roll-fan" aria-hidden="true">
-					{#each { length: 5 } as _, index (index)}
-						<img src="/gacha/back.webp" alt="" width="360" height="480" style:--i={index - 2} />
-					{/each}
-				</div>
-				<p>Hôm nay con nào về trại?</p>
-				<span class="gacha-pill active">
-					<Ticket size={16} aria-hidden="true" />Còn {store.state.rolls} lượt
-				</span>
-				<div class="roll-buttons">{@render rollButtons()}</div>
-				{@render trouble()}
+		<div class="roll-stage">
+			<div class="roll-fan" aria-hidden="true">
+				{#each { length: 5 } as _, index (index)}
+					<img src="/gacha/back.webp" alt="" width="360" height="480" style:--i={index - 2} />
+				{/each}
 			</div>
-		{/if}
+			<p>Hôm nay con nào về trại?</p>
+			<span class="gacha-pill active">
+				<Ticket size={16} aria-hidden="true" />Còn {store.state.rolls} lượt
+			</span>
+			<div class="roll-buttons">{@render rollButtons()}</div>
+			{#if error}<p class="validation-error" role="alert">{error}</p>
+			{:else if !store.state.rolls}<p class="gacha-note">
+					Hết lượt. {store.due ? 'Điểm danh để nhận thêm.' : 'Mai điểm danh sẽ có thêm.'}
+				</p>{/if}
+		</div>
 		<div class="roll-side">
 			<h3>Kiểu thẻ</h3>
 			<ul class="finish-list">
@@ -118,10 +106,6 @@
 					</li>
 				{/each}
 			</ul>
-			{#if !stage}
-				<div class="roll-buttons">{@render rollButtons()}</div>
-				{@render trouble()}
-			{/if}
 		</div>
 
 		<table class="rate-table rate-matrix">

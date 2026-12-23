@@ -457,7 +457,7 @@ test('a lost reply and a second try: the same request, one result', async ({ pag
 	expect(server.farm().plus[DOG]).toBe(after.plus);
 });
 
-test('without the farm API the rest of the page still works, and the farm can be tried again', async ({
+test('without the farm API the gate says so, leads out, and the farm can be tried again', async ({
 	page
 }) => {
 	expected = /status of 404/;
@@ -466,11 +466,52 @@ test('without the farm API the rest of the page still works, and the farm can be
 	await open(page);
 	await expect(panel(page)).toContainText('Máy chủ chưa dựng xong khu trại');
 	await expect(panel(page)).toContainText('Cổng trại đang kẹt');
-	await expect(page.locator('.gacha-layout > *')).toHaveCount(2);
-	await expect(page.locator('.gacha-card').first()).toBeAttached();
+	await expect(page.getByRole('link', { name: 'Rời trại' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Trại chó' })).toHaveCount(0);
 	server.missing = false;
 	await press(page, button(panel(page), 'Thử lại'));
 	await expect(panel(page).locator('.farm-title')).toContainText('Cấp 20');
+});
+
+test('the first visit waits at the gate for the farm and its pictures, a later one goes straight in', async ({
+	page
+}) => {
+	standard();
+	const held: (() => void)[] = [];
+	let hold = true;
+	const wait = () => (hold ? new Promise<void>((resolve) => held.push(resolve)) : Promise.resolve());
+	const release = () => held.splice(0).forEach((go) => go());
+	await page.route('**/farm/ground-*.svg', async (route) => {
+		await wait();
+		await route.continue();
+	});
+	await server.install(page, '/overview');
+	const gate = page.locator('.farm-gate');
+	const enterFarm = () =>
+		page
+			.locator('#main-sidebar')
+			.getByRole('link', { name: /^Trại chó/ })
+			.click();
+
+	await enterFarm();
+	await expect(gate.getByRole('status')).toHaveText('Đang quét sân đón bạn…', { timeout: 25_000 });
+	await expect(page.locator('#main-sidebar')).toBeHidden();
+	await expect(page.locator('.farm-world')).toHaveCount(0);
+	// Nothing of the page the farm used to share is seen on the way in.
+	await expect(page.getByRole('heading', { name: /Trại chó|Điểm danh|Quay thẻ|Bộ sưu tập/ })).toHaveCount(0);
+	await expect.poll(() => held.length).toBeGreaterThan(0);
+	hold = false;
+	release();
+	await expect(panel(page).locator('.farm-title')).toContainText('Cấp 20');
+	await expect(gate).toHaveCount(0);
+
+	await page.getByRole('link', { name: 'Rời trại' }).filter({ visible: true }).click();
+	await expect(page.locator('#main-sidebar')).toBeVisible();
+	hold = true;
+	await enterFarm();
+	await expect(panel(page).locator('.farm-title')).toContainText('Cấp 20');
+	hold = false;
+	release();
 });
 
 /** Every enabled control of the farm can be brought on screen and is what a finger would hit there. */
@@ -1000,7 +1041,7 @@ test.describe('the island', () => {
 				'shop',
 				'style'
 			]
-				.concat('trophies', 'village')
+				.concat('trophies', 'village', 'cheat')
 				.toSorted()
 		);
 		for (const id of ids) {
@@ -1076,4 +1117,43 @@ test.describe('the island', () => {
 			await expect(door(page, 'Làm đẹp')).toBeVisible();
 		});
 	});
+});
+
+test('cheat mode opens everything, bends the luck, skips time and gives the farm back', async ({ page }) => {
+	server.settle(AN, owned(C), { level: 3, dogs: C.slice(0, 2), bones: 7 });
+	server.settle(BINH, owned(U, 3), { level: 20, dogs: U });
+	await open(page);
+	const cheat = (name: string | RegExp) => press(page, button(room(page), name));
+
+	await press(page, button(page, 'Cheat mode'));
+	await cheat('Mở khóa tất cả');
+	await expect(notice(page)).toContainText('cấp 67');
+	await expect(panel(page).locator('.farm-title')).toContainText('Cấp 67');
+	expect(server.farm().level).toBe(67);
+
+	await cheat('Luôn thua');
+	await expect(button(room(page), 'Luôn thua')).toHaveAttribute('aria-pressed', 'true');
+	const boxes = server.farm().boxes.great!;
+	await enter(page, 'Kho đồ');
+	await press(page, button(room(page), /^Mở thùng/).first());
+	await expect.poll(() => server.sent.findLast(({ action }) => action === 'box')?.status).toBe(200);
+	expect(server.farm().boxes.great).toBe(boxes - 1);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+
+	await home(page);
+	await press(page, button(page, 'Cheat mode'));
+	await cheat('Như thật');
+	await cheat('1 ngày');
+	await expect(notice(page)).toContainText('Đã qua 1 ngày');
+	await cheat('Cho hàng xóm trộm 1 con');
+	await expect.poll(() => server.farm().revenge?.on).toBe(BINH);
+	server.now += HOUR;
+	await cheat('Dỡ trại, làm người mới');
+	await cheat('Chắc chắn dỡ trại');
+	await expect(panel(page)).toContainText('Tặng bạn một cái chòi rách');
+	await press(page, button(page, 'Nhận chòi và mở cheat mode'));
+	await cheat('Trả lại trại trước khi cheat');
+	await expect(panel(page).locator('.farm-title')).toContainText('Cấp 3');
+	expect(server.farm().bones).toBe(7);
 });

@@ -18,6 +18,7 @@ const { newFarm } = await import('../../src/lib/domain/farm/layout');
 const { DomainError } = await import('../../src/lib/domain/ledger');
 const { farmAction, farmRoute } = await import('../../worker/src/farm');
 const { gachaRoute } = await import('../../worker/src/gacha');
+const { farmCheat } = await import('../../worker/src/farm/cheat');
 const { customToken } = await import('../../worker/src/identity');
 export const { ITEMS } = await import('../../src/lib/domain/farm/items');
 export const { LEVELS } = await import('../../src/lib/domain/farm/levels');
@@ -168,6 +169,16 @@ export function farmServer(seed = 67) {
 		const sent: Sent = { action: action!, body: request.postDataJSON(), status: 0 };
 		server.sent.push(sent);
 		const work = async () => {
+			// As on a local Worker, cheats are asked first.
+			const cheated = await farmCheat(
+				store,
+				'local',
+				AN,
+				action,
+				new Request(request.url(), { method: 'POST', body: request.postData() }),
+				new Date(server.now)
+			);
+			if (cheated) return cheated;
 			const reply = await farmAction(store, 'local', AN, action!, sent.body, new Date(server.now), random);
 			sent.result = reply.result;
 			return reply;

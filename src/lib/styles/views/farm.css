@@ -174,26 +174,6 @@ button.bones > span {
 	outline-offset: 2px;
 }
 
-/* Closed (its size is in Gacha.svelte, which waits first), or opened for the first time */
-.farm-closed h2,
-.farm-first h2 {
-	font-size: var(--md-sys-typescale-title-large-size);
-	font-weight: 700;
-	color: var(--md-sys-color-on-surface);
-}
-
-.farm-hut {
-	padding: calc(var(--spacing) * 5);
-}
-
-.farm-first > div:last-child {
-	display: grid;
-	justify-items: start;
-	gap: calc(var(--spacing) * 3);
-	padding: calc(var(--spacing) * 5);
-	line-height: 1.6;
-}
-
 /* The wallet, wherever it stands */
 .farm-wallet {
 	position: relative;
@@ -1207,15 +1187,6 @@ button.kennel-card:active .gacha-card {
 }
 
 @container farm (min-width: 56rem) {
-	.farm-first {
-		display: grid;
-		grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr);
-	}
-
-	.farm-first {
-		align-items: center;
-	}
-
 	.kennel-grid {
 		grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
 	}

@@ -20,9 +20,12 @@ import type {
 	Time,
 	TradeOffer
 } from '$lib/domain/farm/types';
+import { LUCKY, type Cheat } from '$lib/domain/farm/cheat';
 import { HOUR_MS } from '$lib/domain/farm/config';
 import { ApiError } from './api-error';
 import { requestJson } from './api';
+import { farmCheat } from './farm-cheat.svelte';
+import { preferences } from './preferences.svelte';
 
 type Nothing = Record<string, never>;
 /** What each action sends and what comes back in `result`. */
@@ -56,6 +59,8 @@ export type FarmActions = {
 	era: [{ era: number | null; wall?: string | null }, unknown];
 	temple: [{ bones: number }, unknown];
 	trophy: [{ price: number }, unknown];
+	/** Only a local Worker knows it. */
+	cheat: [Cheat, unknown];
 };
 /** Actions with luck in them. They carry a request id, so a retry after a lost reply gets the first answer. */
 export type FarmPlays = {
@@ -200,8 +205,13 @@ export function createFarmStore(groupId: string): FarmStore {
 			news = [...news, ...reply.news.filter(({ id }) => !known.has(id))];
 		}
 	}
+	const luck = (action: string) =>
+		preferences.testView && farmCheat.luck && LUCKY.includes(action) ? `?luck=${farmCheat.luck}` : '';
 	const send = (action: string, body: object) =>
-		requestJson(`${path}/${action}`, { method: 'POST', body: JSON.stringify(body) }) as Promise<FarmReply>;
+		requestJson(`${path}/${action}${luck(action)}`, {
+			method: 'POST',
+			body: JSON.stringify(body)
+		}) as Promise<FarmReply>;
 
 	async function open() {
 		try {

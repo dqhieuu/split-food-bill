@@ -18,14 +18,8 @@
 	import { dateLabel } from '$lib/domain/ledger';
 	import GachaCard from './GachaCard.svelte';
 
-	let {
-		collection,
-		book = false
-	}: {
-		collection: GachaState;
-		/** Opened as a book on the farm: one rank at a time, and the chosen card on the page beside it. */
-		book?: boolean;
-	} = $props();
+	/** A book on the farm: one rank at a time, and the chosen card on the page beside it. */
+	let { collection }: { collection: GachaState } = $props();
 	const kinds: { id: CardKind | 'all'; label: string }[] = [
 		{ id: 'all', label: 'Tất cả' },
 		{ id: 'dog', label: 'Chó' },
@@ -69,9 +63,7 @@
 		})
 	);
 	let rankId = $state<RankId>('C');
-	const visible = $derived(
-		groups.filter((group) => (book ? group.rank.id === rankId : true) && group.cards.length)
-	);
+	const visible = $derived(groups.filter((group) => group.rank.id === rankId && group.cards.length));
 	const selectedRank = $derived(RANKS.find((rank) => rank.id === selected?.rank));
 	const percent = (value: number) =>
 		new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 2 }).format(value) + '%';
@@ -80,14 +72,14 @@
 		selected = card;
 		shown = bestFinish(ownedCard(card.id)) ?? 'plain';
 		// A wide book shows it on the page beside the cards.
-		open = !book || !beside;
+		open = !beside;
 	}
 	let width = $state(0);
 	const beside = $derived(width >= 880);
 	/** What the page beside the cards shows before anything is chosen. */
 	const first = $derived(visible[0]?.cards.find((card) => copiesOf(ownedCard(card.id))));
 	$effect(() => {
-		if (!book || !beside || (selected?.rank === rankId && !open)) return;
+		if (!beside || (selected?.rank === rankId && !open)) return;
 		selected = first ?? null;
 		if (first) shown = bestFinish(ownedCard(first.id)) ?? 'plain';
 	});
@@ -136,12 +128,7 @@
 	{/if}
 {/snippet}
 
-<section
-	class="panel collection-panel"
-	class:book
-	aria-labelledby="collection-title"
-	bind:clientWidth={width}
->
+<section class="panel collection-panel book" aria-labelledby="collection-title" bind:clientWidth={width}>
 	<div class="panel-heading">
 		<div>
 			<h2 id="collection-title">Bộ sưu tập</h2>
@@ -173,16 +160,14 @@
 			</div>
 		</div>
 	</div>
-	{#if book}
-		<div class="rank-rail" role="group" aria-label="Rank">
-			{#each groups as { rank, owned, total } (rank.id)}
-				<button type="button" aria-pressed={rankId === rank.id} onclick={() => (rankId = rank.id)}>
-					<img src={`/gacha/emblem-${rank.id.toLowerCase()}.webp`} alt="" width="136" height="136" />
-					<span>{rank.name}<small>{owned}/{total}</small></span>
-				</button>
-			{/each}
-		</div>
-	{/if}
+	<div class="rank-rail" role="group" aria-label="Rank">
+		{#each groups as { rank, owned, total } (rank.id)}
+			<button type="button" aria-pressed={rankId === rank.id} onclick={() => (rankId = rank.id)}>
+				<img src={`/gacha/emblem-${rank.id.toLowerCase()}.webp`} alt="" width="136" height="136" />
+				<span>{rank.name}<small>{owned}/{total}</small></span>
+			</button>
+		{/each}
+	</div>
 	<div class="gacha-panel-body">
 		{#each visible as { rank, cards, owned, total } (rank.id)}
 			<section class="collection-rank" aria-labelledby={`rank-${rank.id}`}>
@@ -204,7 +189,7 @@
 							{#if owned}
 								<button
 									type="button"
-									aria-pressed={book && beside ? selected?.id === card.id : undefined}
+									aria-pressed={beside ? selected?.id === card.id : undefined}
 									onclick={() => show(card)}
 								>
 									<GachaCard {card} finish={bestFinish(owned)} />
@@ -233,7 +218,7 @@
 			</p>
 		{/each}
 	</div>
-	{#if book && beside && selected}
+	{#if beside && selected}
 		<section class="book-card" aria-label="Thẻ đang xem">
 			<h3>{selected.name}</h3>
 			<p>{selected.note}</p>

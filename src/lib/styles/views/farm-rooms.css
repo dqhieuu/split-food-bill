@@ -3,7 +3,7 @@
  * the middle. Paper is always light and a scene always dark, whatever the theme; the tokens below repaint every part
  * of the rooms at once.
  */
-.farm-world :is(.farm-room:not([data-kind='scene']), .slip-paper, .focus-card),
+.farm-world :is(.farm-room:not([data-kind='scene']), .slip-paper, .focus-card, .farm-first),
 .farm-room[data-kind='scene']
 	:is(
 		.forge-fuel,
@@ -942,6 +942,12 @@
 	position: fixed;
 	top: calc(1.375rem + var(--safe-top));
 	right: 5.5rem;
+}
+
+.roll-lab > summary {
+	min-height: 2.75rem;
+	align-content: center;
+	cursor: pointer;
 }
 
 /* Rolling costs tickets, not bones. */

@@ -13,6 +13,7 @@
 		Eye,
 		EyeOff,
 		Flame,
+		FlaskConical,
 		Library,
 		Lock,
 		MailOpen,
@@ -20,7 +21,6 @@
 		PawPrint,
 		Pause,
 		Play,
-		RefreshCw,
 		ScrollText,
 		Shield,
 		Shirt,
@@ -33,6 +33,8 @@
 	} from '@lucide/svelte';
 	import type { FarmStore } from '$lib/client/farm-store.svelte';
 	import type { GachaStore } from '$lib/client/gacha-store.svelte';
+	import { farmCheat } from '$lib/client/farm-cheat.svelte';
+	import { isTestEnv, preferences } from '$lib/client/preferences.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { memberBadges } from '$lib/domain/achievements';
 	import { cardStats } from '$lib/domain/card-stats';
@@ -52,7 +54,6 @@
 	import CollectionPanel from '../gacha/CollectionPanel.svelte';
 	import RollPanel from '../gacha/RollPanel.svelte';
 	import DogFocus from './DogFocus.svelte';
-	import FarmScene from './FarmScene.svelte';
 	import Island from './Island.svelte';
 	import ItemArt from './ItemArt.svelte';
 	import LevelUp from './LevelUp.svelte';
@@ -92,7 +93,8 @@
 		| 'checkin'
 		| 'album'
 		| 'trophies'
-		| 'road';
+		| 'road'
+		| 'cheat';
 	type RoomInfo = {
 		name: string;
 		icon: typeof PawPrint;
@@ -114,7 +116,8 @@
 		checkin: { name: 'Điểm danh', icon: CalendarCheck, kind: 'book' },
 		album: { name: 'Bộ sưu tập', icon: Library, kind: 'book' },
 		trophies: { name: 'Thành tựu', icon: Trophy, kind: 'book' },
-		road: { name: 'Đường lên cấp 67', icon: MapIcon, kind: 'book' }
+		road: { name: 'Đường lên cấp 67', icon: MapIcon, kind: 'book' },
+		cheat: { name: 'Cheat mode', icon: FlaskConical, kind: 'sheet' }
 	};
 	/** Round buttons, paper strips with a sticker, and what a member does every day. */
 	const ROUND = ['dogs', 'bag', 'kitchen', 'village', 'style'] as const;
@@ -142,8 +145,12 @@
 		style: () => import('./Wardrobe.svelte'),
 		market: () => import('./Market.svelte'),
 		trophies: () => import('./Trophies.svelte'),
-		road: () => import('./Road.svelte')
+		road: () => import('./Road.svelte'),
+		cheat: () => import('./Cheat.svelte')
 	};
+
+	const loadSimulator = isTestEnv ? () => import('../gacha/PullSimulator.svelte') : null;
+	let lab = $state(false);
 
 	let tab = $state<RoomId | null>(null);
 	let picked = $state.raw<CardKey | null>(null);
@@ -414,6 +421,7 @@
 		if (urgent > answered) slip = true;
 		answered = urgent;
 	});
+	const moveIn = () => attempt(store.post('visit'), 'Chòi là của bạn. Chúc nuôi mát tay.');
 	const upgrade = () => {
 		const next = farm && LEVELS[farm.level];
 		if (next)
@@ -441,7 +449,9 @@
 		claimsLeft,
 		walletFull,
 		onclaim: () => void claim(),
-		onupgrade: upgrade
+		onupgrade: upgrade,
+		onaway: () => (away = true),
+		onreset: () => (tab = null)
 	});
 
 	const goDiary = () => {
@@ -517,53 +527,55 @@
 		</span>{/if}
 {/snippet}
 
-{#if !store.ready}
-	<section class="panel farm-panel" class:farm-whole={store.known && !store.error} aria-label="Khu trại">
-		<div class="farm-closed">
-			{#if store.error}
-				<h2>Cổng trại đang kẹt</h2>
-				<p role="alert">{store.error} Điểm danh, quay thẻ và bộ sưu tập bên dưới vẫn dùng bình thường.</p>
-				<Button onclick={() => void store.load()}><RefreshCw /> Thử lại</Button>
-			{:else}
-				<p role="status">Đang gọi đàn chó dậy…</p>
-			{/if}
-		</div>
-	</section>
-{:else if !farm}
-	<section class="panel farm-panel" aria-label="Khu trại">
+{#if !farm}
+	<section class="farm-panel farm-world" aria-label="Khu trại">
+		<Island
+			level={1}
+			era={null}
+			wall={null}
+			dogs={[]}
+			guards={[]}
+			boxes={0}
+			ready={false}
+			glitter={false}
+			{calm}
+			view={narrow ? { ...LOOK.shop, zoom: 1 } : null}
+			aim={{ x: 0.5, y: 0.3 }}
+			onpick={() => {}}
+			onboxes={() => {}}
+			oncollect={() => {}}
+		/>
+		<a class="hud-round first-leave" href="/overview" aria-label="Rời trại">
+			<X size={26} aria-hidden="true" />
+		</a>
 		<div class="farm-first">
-			<div class="farm-hut">
-				<FarmScene
-					level={1}
-					era={null}
-					wall={null}
-					dogs={[]}
-					guards={[]}
-					boxes={0}
-					glitter={false}
-					onpick={() => {}}
-					{calm}
-				/>
-			</div>
-			<div>
-				<h2>Tặng bạn một cái chòi rách</h2>
-				<p>
-					Mái hơi dột, cổng hơi lệch, nhưng là của bạn. Đàn chó sẽ ở đây kiếm xương cả khi bạn tắt trang, còn
-					bạn thì nâng nó lên thành cung điện, đủ 67 cấp.
-				</p>
-				<p>
-					{#if heldKeys(gacha.state, { cards: {} }, 'dog').length}
-						Chó bạn đã quay được sẽ tự dọn vào ở.
-					{:else}
-						Chưa có con nào cũng không sao: điểm danh, quay thẻ, chó tự tìm tới.
-					{/if}
-				</p>
-				<Button
-					disabled={store.busy}
-					onclick={() => attempt(store.post('visit'), 'Chòi là của bạn. Chúc nuôi mát tay.')}
-				>
+			<h2>Tặng bạn một cái chòi rách</h2>
+			<p>
+				Mái hơi dột, cổng hơi lệch, nhưng là của bạn. Đàn chó sẽ ở đây kiếm xương cả khi bạn tắt trang, còn
+				bạn thì nâng nó lên thành cung điện, đủ 67 cấp.
+			</p>
+			<p>
+				{#if heldKeys(gacha.state, { cards: {} }, 'dog').length}
+					Chó bạn đã quay được sẽ tự dọn vào ở.
+				{:else}
+					Chưa có con nào cũng không sao: điểm danh, quay thẻ, chó tự tìm tới.
+				{/if}
+			</p>
+			<div class="first-actions">
+				<Button disabled={store.busy} onclick={moveIn}>
 					{store.busy ? 'Đang dọn vào…' : 'Nhận chòi'}
 				</Button>
+				{#if preferences.testView}
+					<Button
+						variant="outline"
+						disabled={store.busy}
+						onclick={async () => {
+							if (await moveIn()) openRoom('cheat');
+						}}
+					>
+						<FlaskConical aria-hidden="true" /> Nhận chòi và mở cheat mode
+					</Button>
+				{/if}
 			</div>
 		</div>
 	</section>
@@ -669,6 +681,19 @@
 					>
 						{#if calm}<Play size={18} aria-hidden="true" />{:else}<Pause size={18} aria-hidden="true" />{/if}
 					</button>
+					{#if preferences.testView}
+						<button
+							type="button"
+							class="hud-round"
+							data-open="cheat"
+							aria-pressed={!!farmCheat.luck}
+							aria-label="Cheat mode"
+							title="Cheat mode"
+							onclick={() => openRoom('cheat')}
+						>
+							<FlaskConical size={20} aria-hidden="true" />
+						</button>
+					{/if}
 				{/if}
 			</div>
 		{/if}
@@ -909,8 +934,17 @@
 					{:else if tab === 'dogs'}
 						<Kennel {store} {farm} collection={gacha.state} {attempt} bind:selected={sheet} />
 					{:else if tab === 'checkin'}<CheckInPanel store={gacha} />
-					{:else if tab === 'roll'}<RollPanel store={gacha} stage />
-					{:else if tab === 'album'}<CollectionPanel collection={shownCollection(gacha.state, farm)} book />
+					{:else if tab === 'roll'}
+						<RollPanel store={gacha} />
+						{#if loadSimulator && preferences.testView}
+							<details class="roll-lab" bind:open={lab}>
+								<summary>Thử nghiệm: giả lập quay thẻ</summary>
+								{#if lab}
+									{#await loadSimulator() then { default: PullSimulator }}<PullSimulator />{/await}
+								{/if}
+							</details>
+						{/if}
+					{:else if tab === 'album'}<CollectionPanel collection={shownCollection(gacha.state, farm)} />
 					{:else}
 						{#await LAZY[tab]()}
 							<p class="farm-empty" role="status">Đang mở cửa…</p>

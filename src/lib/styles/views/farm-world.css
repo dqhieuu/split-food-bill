@@ -1,5 +1,5 @@
 /* The farm fills the window: an island in the sky with the buttons of a game around it. */
-html:has(.farm-world, .farm-whole) {
+html:has(.farm-world) {
 	overflow: hidden;
 	scrollbar-gutter: auto;
 }
@@ -338,6 +338,43 @@ body:has(.farm-world)
 
 .plate-leave {
 	display: none;
+}
+
+/* ---- the hut that is given on the first visit */
+.first-leave {
+	position: absolute;
+	top: calc(1.25rem + var(--safe-top));
+	right: var(--edge);
+	z-index: 20;
+}
+
+.farm-first {
+	position: absolute;
+	bottom: calc(2rem + var(--safe-bottom));
+	left: 50%;
+	z-index: 20;
+	display: grid;
+	justify-items: start;
+	gap: 0.75rem;
+	width: min(38rem, 100vw - 2 * var(--edge));
+	max-height: calc(100svh - 6rem);
+	padding: 1.5rem 1.75rem;
+	overflow-y: auto;
+	border-radius: 0.5rem;
+	line-height: 1.6;
+	box-shadow: 0 0.75rem 2rem #0006;
+	translate: -50% 0;
+}
+
+.first-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.625rem;
+}
+
+.farm-first h2 {
+	font-size: 1.5rem;
+	font-weight: 700;
 }
 
 /* ---- every day */

@@ -1,12 +1,20 @@
 import type { CardKey } from '$lib/domain/farm/types';
+import { parseKey } from '$lib/domain/farm/cards';
 import { MAX_LEVEL } from '$lib/domain/farm/config';
 import { ERAS } from '$lib/domain/farm/levels';
+import { isColored } from '$lib/domain/gacha';
 
 /** Drawn by scripts/farm-art/build.mjs: one file per era, so only the scene on show is fetched. */
 export const sceneFile = (era: number): string => `/farm/era-${era}.svg`;
 export const ITEMS_FILE = '/farm/items.svg';
 export const WEAR_FILE = '/farm/wear.svg';
 export const WALLS_FILE = '/farm/walls.svg';
+
+/** The cut-out of a dog, or '' for a card that is not known. */
+export function dogPicture(key: CardKey): string {
+	const printing = parseKey(key);
+	return printing ? `/gacha/${printing.card.id}${isColored(printing.finish) ? '-color' : ''}.webp` : '';
+}
 
 export const eraAt = (level: number): number => ERAS.findLast(({ from }) => level >= from)?.id ?? 1;
 /** The scene to show: the chosen one, or the newest when nothing valid was chosen. */

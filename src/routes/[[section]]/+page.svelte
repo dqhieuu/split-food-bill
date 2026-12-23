@@ -30,6 +30,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import ExciterLoader from '$lib/components/ExciterLoader.svelte';
+	import FarmGate from '$lib/components/FarmGate.svelte';
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import { sidebarSwipe } from '$lib/client/sidebar-swipe';
 	import BillDetail from '$lib/components/BillDetail.svelte';
@@ -601,7 +602,7 @@
 							{#if GachaView}
 								<GachaView store={gacha} groupId={selectedGroupId} members={appState.members} history={appState} {actor} />
 							{:else}
-								<LoadingSkeleton />
+								<FarmGate progress={0.1} />
 							{/if}
 						{:else if section === '/profile' && gacha}
 							{@const ProfileView = loadedViews['/profile']}
