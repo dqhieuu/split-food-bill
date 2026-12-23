@@ -14,17 +14,17 @@ export const CHRISTMAS_CARDS: string[] = [
 	'cheems-cuoi-cheems-loc',
 	'cheems-strong-santa',
 	'satan-gia-santa',
-	'bulk-doge',
+	'cheemsdoru',
+	'cheems-ket-ong-khoi',
 	'santa-cuoi-cheems',
 	'cho-claus',
 	'cheems-loc',
 	'christmausage',
-	'santa-cho',
 	'pug-hop-qua',
 	'chocobomb',
+	'keo-gay-xuong',
 	'cun-tuyet',
 	'banh-gung-cun',
-	'keo-gay-xuong',
 	'banh-khuc-cay-cun'
 ];
 const pack = new Set(CHRISTMAS_CARDS);

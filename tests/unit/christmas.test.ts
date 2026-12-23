@@ -29,10 +29,10 @@ describe('the Christmas event', () => {
 		expect(on('2026-12-26T00:00:00+07:00')).toBe(false);
 	});
 
-	it('has 15 cards: 1 UR, 2 SSR, 2 SR, 3 R, 3 U and 4 C, and every dish can be eaten', () => {
+	it('has 15 cards: 1 UR, 2 SSR and 3 of every other rank, and every dish can be eaten', () => {
 		expect(pack).toHaveLength(15);
 		const sizes = RANKS.map(({ id }) => pack.filter(({ rank }) => rank === id).length);
-		expect(sizes).toEqual([4, 3, 3, 2, 2, 1]);
+		expect(sizes).toEqual([3, 3, 3, 3, 2, 1]);
 		for (const { id, kind } of pack) if (kind === 'food') expect(FOODS[id], id).toBeDefined();
 	});
 

@@ -698,7 +698,7 @@
 	{
 		"id": "keo-gay-xuong",
 		"kind": "food",
-		"rank": "C",
+		"rank": "U",
 		"name": "Kẹo gậy xương",
 		"note": "Một đầu ngọt, một đầu cũng ngọt, ở giữa là mặt cún."
 	},
@@ -710,11 +710,11 @@
 		"note": "Khúc cây duy nhất biết vẫy đuôi."
 	},
 	{
-		"id": "santa-cho",
+		"id": "cheemsdoru",
 		"kind": "dog",
-		"rank": "U",
-		"name": "Santa chó",
-		"note": "Đội mũ vào là có quyền hỏi năm nay ai ngoan."
+		"rank": "SR",
+		"name": "Cheemsdoru",
+		"note": "Hashire sori yo. Hát từ tháng Mười Một chưa chịu nghỉ."
 	},
 	{
 		"id": "pug-hop-qua",
@@ -752,11 +752,11 @@
 		"note": "Lạp xưởng giao quà: thân dài nên chở được nhiều."
 	},
 	{
-		"id": "bulk-doge",
+		"id": "cheems-ket-ong-khoi",
 		"kind": "dog",
 		"rank": "SR",
-		"name": "Bulk Doge",
-		"note": "Đừng làm nó giận, cây thông không có tội."
+		"name": "Cheems kẹt ống khói",
+		"note": "Lọt được cái đầu là tưởng lọt được cả người."
 	},
 	{
 		"id": "santa-cuoi-cheems",

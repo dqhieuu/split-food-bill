@@ -85,7 +85,7 @@ describe('card catalogue', () => {
 		expect(new Set(CARDS.map((card) => card.name)).size).toBe(115);
 		expect(CARDS.filter((card) => card.kind === 'dog')).toHaveLength(81);
 		const sizes = RANKS.map((rank) => CARDS.filter((card) => card.rank === rank.id).length);
-		expect(sizes).toEqual([32, 27, 23, 16, 11, 6]);
+		expect(sizes).toEqual([31, 27, 23, 17, 11, 6]);
 	});
 
 	it('ships a small picture for every card in both printings and a background, frame and emblem for every rank', () => {
