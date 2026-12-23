@@ -17,14 +17,29 @@ const HOLIDAYS = new Set(
 	'01-01 02-14 03-08 04-30 05-01 06-01 09-02 10-20 10-31 11-20 12-24 12-25 12-31'.split(' ')
 );
 
-/** Whole words or phrases, looked up in the bill's name and the member's own line. */
+/**
+ * Whole words or phrases, looked up in the bill's name and the member's own line. One that starts with `-` does not
+ * count, even though it contains one that does.
+ */
 const DISHES: Record<string, string[]> = {
 	pho: ['phở', 'pho'],
 	bun: ['bún', 'bun'],
 	com: ['cơm'],
-	noodles: ['mì', 'mỳ', 'miến', 'ramen', 'udon', 'malatang', 'mala', 'noodle', 'noodles'],
+	noodles: [
+		'mì',
+		'mỳ',
+		'miến',
+		'ramen',
+		'udon',
+		'malatang',
+		'mala',
+		'noodle',
+		'noodles',
+		'-bánh mì',
+		'-bánh mỳ'
+	],
 	hotpot: ['lẩu', 'hotpot', 'haidilao', 'manwah', 'kichi'],
-	grill: ['nướng', 'bbq', 'gogi', 'xiên', 'quay'],
+	grill: ['nướng', 'bbq', 'gogi', 'xiên', 'heo quay', 'lợn quay', 'gà quay', 'vịt quay'],
 	'banh-mi': ['bánh mì', 'bánh mỳ', 'banh mi'],
 	sweets: [
 		'bánh ngọt',
@@ -39,19 +54,67 @@ const DISHES: Record<string, string[]> = {
 		'cake',
 		'sữa chua'
 	],
-	coffee: ['cà phê', 'cafe', 'café', 'coffee', 'cf', 'nâu', 'highlands', 'starbucks'],
+	coffee: ['cà phê', 'cafe', 'café', 'coffee', 'cf', 'nâu', 'highlands', 'starbucks', 'coffe'],
 	tea: ['trà', 'trà sữa', 'tea', 'matcha', 'trân châu'],
 	drinks: ['nhậu', 'bia', 'rượu', 'cocktail', 'beer', 'bar', 'pub'],
-	poultry: ['gà', 'vịt', 'ngan', 'chicken', 'kfc'],
-	seafood: ['cá', 'hải sản', 'ốc', 'tôm', 'cua', 'mực', 'lươn', 'ngao', 'hàu', 'ghẹ', 'sushi', 'sashimi'],
-	beef: ['bò', 'bít tết', 'beef', 'steak'],
-	pork: ['thịt', 'heo', 'lợn', 'chả', 'nem', 'giò', 'sườn'],
+	poultry: ['gà', 'vịt', 'chicken', 'kfc', 'thịt ngan', 'bún ngan', 'miến ngan', 'cháo ngan'],
+	seafood: [
+		'cá',
+		'hải sản',
+		'ốc',
+		'tôm',
+		'cua',
+		'mực',
+		'lươn',
+		'ngao',
+		'hàu',
+		'ghẹ',
+		'sushi',
+		'sashimi',
+		'-cá nhân',
+		'-cá độ',
+		'-cá cược',
+		'-cá tháng tư',
+		'-cá viên'
+	],
+	beef: ['bò', 'bít tết', 'beef', 'steak', '-bò bía', '-bò húc'],
+	pork: [
+		'thịt',
+		'heo',
+		'lợn',
+		'chả',
+		'nem',
+		'giò',
+		'sườn',
+		'-thịt chó',
+		'-thịt bò',
+		'-thịt gà',
+		'-thịt dê',
+		'-thịt trâu',
+		'-thịt vịt',
+		'-thịt cừu',
+		'-thịt ngan',
+		'-chả cá',
+		'-chả mực'
+	],
 	western: ['pizza', 'burger', 'pasta', 'spaghetti', 'mỳ ý', 'mì ý', 'khoai tây', 'mcdonald', 'sandwich'],
-	breakfast: ['xôi', 'cháo', 'bánh cuốn', 'ăn sáng', 'trứng']
+	breakfast: ['xôi', 'cháo', 'bánh cuốn', 'ăn sáng']
 };
 const OUTINGS: Record<string, string[]> = {
-	ride: ['xe', 'taxi', 'grab', 'limo', 'limousine', 'xăng', 'car', 'gửi xe', 'tàu', 'máy bay'],
-	karaoke: ['karaoke', 'hát', 'kara'],
+	ride: [
+		'xe',
+		'taxi',
+		'grab',
+		'limo',
+		'limousine',
+		'xăng',
+		'car',
+		'gửi xe',
+		'xanh sm',
+		'green car',
+		'green limo'
+	],
+	karaoke: ['karaoke', 'hát', 'kara', 'music box', 'squid box'],
 	games: [
 		'game',
 		'games',
@@ -65,8 +128,8 @@ const OUTINGS: Record<string, string[]> = {
 		'boardgame',
 		'đánh bài'
 	],
-	movie: ['phim', 'cgv', 'rạp', 'cinema', 'movie'],
-	trip: ['chuyến', 'du lịch', 'khách sạn', 'homestay', 'villa', 'resort', 'phượt', 'tour', 'dunes', 'cồn cát']
+	movie: ['phim', 'cgv', 'rạp', 'cinema', 'movie', 'dune', 'dunes'],
+	trip: ['du lịch', 'khách sạn', 'homestay', 'villa', 'resort', 'phượt', 'tour', 'chuyến đi', 'đi chơi xa']
 };
 
 /** Achievement ids by the value their rule looks for, one map per kind of rule. */
@@ -77,13 +140,18 @@ for (const { id, rule } of VIETNAM_ACHIEVEMENTS) {
 	for (const value of rule.values) kind.set(value, [...(kind.get(value) ?? []), id]);
 }
 const matching = (kind: string, value: string | number) => rules.get(kind)?.get(String(value)) ?? [];
-const WORDS: [id: string, phrases: string[]][] = [
+/** Phrases by achievement id; `except` are longer ones that mean something else and are taken out first. */
+const WORDS = [
 	...Object.entries(DISHES),
 	...Object.entries(OUTINGS),
 	...VIETNAM_ACHIEVEMENTS.filter(({ rule }) => rule.kind === 'words').map(
 		({ id, rule }): [string, string[]] => [id, rule.values]
 	)
-];
+].map(([id, phrases]) => ({
+	id,
+	phrases: phrases.filter((phrase) => !phrase.startsWith('-')),
+	except: phrases.filter((phrase) => phrase.startsWith('-')).map((phrase) => ` ${phrase.slice(1)} `)
+}));
 const KINDS_OF_FOOD = [
 	...Object.keys(DISHES),
 	...VIETNAM_ACHIEVEMENTS.filter(({ group }) => group === 'specialty').map(({ id }) => id)
@@ -125,15 +193,22 @@ class Tally<T> extends Map<T, number> {
 		return Math.max(0, ...this.values());
 	}
 }
-const wordsOf = (...texts: (string | undefined)[]) =>
-	` ${texts
-		.join(' ')
+/** Imported lines may lack a description. */
+const wordsOf = (text: string | undefined) =>
+	` ${(text ?? '')
 		.normalize('NFC')
 		.toLowerCase()
 		.split(/[^\p{L}\p{N}]+/u)
 		.join(' ')} `;
-const mentions = (words: string, phrases: string[]) =>
-	phrases.some((phrase) => words.includes(` ${phrase} `));
+/** A phrase counts unless it is turned down, as in "không bia". */
+function mentions(words: string, phrase: string): boolean {
+	for (let at = words.indexOf(` ${phrase} `); at >= 0; at = words.indexOf(` ${phrase} `, at + 1))
+		if (!/ (không|ko)$/.test(words.slice(0, at))) return true;
+	return false;
+}
+/** A fare is named after where it leads: "xe đi ăn cá" is a ride, not fish. */
+const withoutDestination = (words: string) =>
+	words.replace(/ (xe|xanh|green|taxi|grab) (đi|về|đến|tới|ve|den) .*$/, ' xe ');
 
 /** Everything a member's achievements count from the group's bills and payments. Undone ones never happened. */
 export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'>, memberId: string): Stats {
@@ -224,8 +299,13 @@ export function memberStats({ bills, ledger }: Pick<AppState, 'bills' | 'ledger'
 		if (isMirror(digits.replace(/0+$/, ''))) stats.add('soi-guong');
 
 		const own = bill.lines.filter((line) => line.memberId === memberId);
-		const words = wordsOf(bill.description, ...own.map((line) => line.description));
-		for (const [id, phrases] of WORDS) if (mentions(words, phrases)) stats.add(id);
+		const words = [bill.description, ...own.map((line) => line.description)]
+			.map((text) => withoutDestination(wordsOf(text)))
+			.join('');
+		for (const { id, phrases, except } of WORDS) {
+			const rest = except.reduce((text, phrase) => text.replaceAll(phrase, ' | '), words);
+			if (phrases.some((phrase) => mentions(rest, phrase))) stats.add(id);
+		}
 	}
 
 	function pay(bill: Bill, day: string, people: Set<string>) {

@@ -198,6 +198,48 @@ describe('what counts', () => {
 		expect(party.izakaya).toBeUndefined();
 		expect(named('Bánh cuốn')['goi-cuon']).toBeUndefined();
 	});
+	it.each([
+		['Hát ở Music Box', ['karaoke'], ['bento']],
+		['Vé Dune 3', ['movie'], ['mui-ne', 'trip']],
+		['Thịt chó', [], ['pork']],
+		['Thịt nướng', ['pork', 'grill'], []],
+		['Chả cá', ['cha-ca', 'seafood'], ['pork']],
+		['Bánh mì sốt vang', ['banh-mi', 'bo-kho'], ['noodles']],
+		['Mì vằn thắn và bánh mì', ['noodles', 'banh-mi'], []],
+		['Cơm nhà ấm cúng', ['com-nha'], ['di-chua']],
+		['Đồ cúng rằm', ['di-chua'], []],
+		['Bún bò không Huế', ['bun-bo'], ['hue']],
+		['Trà đá, không bia', ['tra-da'], ['drinks', 'bia-hoi']],
+		['Không bia lúc đầu, bia lúc sau', ['drinks'], []],
+		['Xe đi ăn cá', ['ride'], ['seafood']],
+		['Xanh đi hát', ['ride'], ['karaoke']],
+		['Chuyến xe Grab', ['ride'], ['trip']],
+		['Chuyến đi Đà Lạt', ['trip', 'da-lat'], []],
+		['Bò bía', ['goi-cuon'], ['beef', 'bo-kho']],
+		['Cơm văn phòng', ['com-nha'], ['tien-nha']],
+		['Ốc Hải Phòng', ['hai-phong', 'mon-oc'], ['tien-nha']],
+		['Tàu hũ', ['che'], ['may-bay', 'ride']],
+		['Gà quê', ['poultry'], ['ve-que']],
+		['Phần cá nhân', [], ['seafood']],
+		['Cà phê trứng', ['ca-phe-trung', 'coffee'], ['breakfast']]
+	])('understands "%s"', (description, counted, ignored) => {
+		const result = stats([bill('2026-12-01', { me: 1000 }, { description })]);
+		expect(counted.filter((id) => result[id] !== 1)).toEqual([]);
+		expect(ignored.filter((id) => result[id])).toEqual([]);
+	});
+	it('copes with imported lines that have no description', () => {
+		const imported = bill('2026-12-01', { me: 1000 }, { description: 'Phở bò' });
+		delete (imported.lines[0] as Partial<Bill['lines'][number]>).description;
+		expect(stats([imported])).toMatchObject({ pho: 1, beef: 1 });
+	});
+	it("still reads the member's own line after a fare", () => {
+		const fare = bill('2026-12-01', { me: 1000 }, { description: 'Xe đi ăn cá' });
+		fare.lines[0].description = 'Trà đá';
+		expect(stats([fare])).toMatchObject({ ride: 1, 'tra-da': 1 });
+		// Lines often repeat the name of the bill.
+		fare.lines[0].description = 'Xe đi ăn cá';
+		expect(stats([fare]).seafood).toBeUndefined();
+	});
 	it('reads the digits of a share', () => {
 		const share = (amount: number) => stats([bill('2026-12-01', { me: amount, an: 1 })]);
 		expect(share(168_000)).toMatchObject({ 'so-68': 1 });
