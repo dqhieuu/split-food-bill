@@ -63,6 +63,13 @@ for (const [device, viewport] of [
 			const { announced } = await open(page);
 			const news = page.locator('.badge-news');
 			await expect(news).toBeVisible({ timeout: 25_000 });
+			// In the middle of the room beside the sidebar, which a phone does not have.
+			const offCentre = await news.evaluate((element) => {
+				const middle = (box: DOMRect) => box.left + box.width / 2;
+				const bar = document.querySelector('.topbar')!;
+				return middle(element.getBoundingClientRect()) - middle(bar.getBoundingClientRect());
+			});
+			expect(Math.abs(offCentre)).toBeLessThan(1);
 			const names = new Set<string>();
 			await expect
 				.poll(async () => names.add(await news.locator('strong').innerText({ timeout: 3000 })).size, {

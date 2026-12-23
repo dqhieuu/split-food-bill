@@ -376,15 +376,18 @@
 
 	position: fixed;
 	z-index: 120;
-	bottom: 1.5rem;
-	left: 17.5rem;
+	/* Centred under the top bar, in the room beside the sidebar. */
+	top: 5.5rem;
+	right: 0;
+	left: 15.9375rem;
 	display: flex;
 	align-items: center;
 	gap: calc(var(--spacing) * 3);
+	width: fit-content;
 	max-width: min(24rem, calc(100vw - 1.5rem));
 	min-height: 4rem;
-	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2) calc(var(--spacing) * 1.5)
-		calc(var(--spacing) * 3);
+	margin-inline: auto;
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2) calc(var(--spacing) * 1.5) 0;
 	border: 2px solid #17120f;
 	border-radius: 0.75rem;
 	color: #fffaf0;
@@ -411,6 +414,7 @@
 	--glow: #8fb8ff;
 }
 
+/* As wide as the coloured end of the note, which puts the badge in its middle. */
 .badge-news .badge-art {
 	flex: 0 0 3.75rem;
 	margin-block: calc(var(--spacing) * -2.5);
@@ -468,15 +472,14 @@
 @media (max-width: 48rem) {
 	.badge-news {
 		top: calc(4.5rem + env(safe-area-inset-top, 0px));
-		bottom: auto;
-		left: 0.75rem;
+		left: 0;
 	}
 }
 
 @keyframes badge-news-in {
 	from {
 		opacity: 0;
-		transform: translateY(1.5rem) scale(0.92);
+		transform: translateY(-1.5rem) scale(0.92);
 	}
 }
 
