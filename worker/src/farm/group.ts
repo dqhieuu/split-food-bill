@@ -1,20 +1,13 @@
 import { z } from 'zod';
 import { addBox } from '../../../src/lib/domain/farm/boxes';
-import { HOUR_MS } from '../../../src/lib/domain/farm/config';
+import { FEAST_GOALS, HOUR_MS } from '../../../src/lib/domain/farm/config';
 import { PARTY, RECIPES, cook, recipeKeys } from '../../../src/lib/domain/farm/food';
 import { spend } from '../../../src/lib/domain/farm/income';
 import { fodderPoints } from '../../../src/lib/domain/farm/smash';
 import { ERAS, TEMPLE_GOALS, WALLS, openWalls } from '../../../src/lib/domain/farm/style';
-import type { BoxKind, RecipeId } from '../../../src/lib/domain/farm/types';
+import type { RecipeId } from '../../../src/lib/domain/farm/types';
 import { DomainError } from '../../../src/lib/domain/ledger';
 import { action, cardCounts, checkKey, needLevel, weekOf, type Action, type Turn } from './store';
-
-/** Points on the shared table that bring everyone who gave something a box. */
-const FEAST_GOALS: { points: number; box: BoxKind }[] = [
-	{ points: 15, box: 'plain' },
-	{ points: 35, box: 'good' },
-	{ points: 70, box: 'great' }
-];
 
 async function startParty(turn: Turn) {
 	const { me, now } = turn;

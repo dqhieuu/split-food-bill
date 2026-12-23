@@ -2,7 +2,7 @@ import type { RankId } from '../gacha';
 import { localDate } from '../ledger';
 import { parseKey } from './cards';
 import { combine, h, type Random } from './chance';
-import { DAY_MS, UNLOCK } from './config';
+import { CLOSED_AFTER, ROB_AGAIN_AFTER, UNLOCK } from './config';
 import { drawRaidEvent } from './events';
 import { basePrice } from './income';
 import { ITEMS } from './items';
@@ -88,12 +88,12 @@ export function canRob(thief: FarmState, owner: FarmState, now: Time, revenge: b
 	if (owner.level < UNLOCK.raid) return `Trại này chưa tới cấp ${UNLOCK.raid}, chưa trộm được.`;
 	if (thief.raids.date === localDate(new Date(now)) && thief.raids.count >= 1)
 		return 'Hôm nay bạn đã đi trộm rồi. Mai quay lại nhé.';
-	if (now - owner.seenAt > 3 * DAY_MS) return 'Chủ trại đi vắng lâu ngày, trại đang đóng cửa.';
+	if (now - owner.seenAt > CLOSED_AFTER) return 'Chủ trại đi vắng lâu ngày, trại đang đóng cửa.';
 	if (owner.dogs.length <= 2) return 'Trại này chỉ còn 2 con ngoài sân, không ai nỡ trộm nữa.';
 	if (revenge) {
 		if (thief.revenge?.on !== owner.uid || thief.revenge.until <= now)
 			return 'Không còn món nợ nào để trả thù ở nhà này.';
-	} else if ((thief.robbed[owner.uid] ?? -Infinity) > now - 7 * DAY_MS)
+	} else if ((thief.robbed[owner.uid] ?? -Infinity) > now - ROB_AGAIN_AFTER)
 		return 'Bạn vừa trộm nhà này trong 7 ngày qua.';
 	// Only the drum gives this many points. It does not wait for the shield, but a stone dog or a feast stops it.
 	const drum = revenge && thief.revengeBonus >= ITEMS.drum.points!;

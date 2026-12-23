@@ -107,6 +107,13 @@ export const startFortune = (f: FarmState): FarmState => ({
 });
 
 const GIVEN: BoxKind[] = ['great', 'good', 'plain'];
+const nextGiven = (f: FarmState) => GIVEN.find((kind) => (f.boxes[kind] ?? 0) > 0);
+
+/** The kind the next box opens as; with none waiting, the one that is still growing. */
+export function nextKind(f: FarmState, now: Time): BoxKind {
+	const kind = timedBoxes(f, now) ? 'plain' : (nextGiven(f) ?? 'plain');
+	return kind === 'plain' && f.fortune > 0 ? 'good' : kind;
+}
 
 /**
  * Opens one box, those that filled with time first because they hold up the next ones. The item goes into the bag, or
@@ -118,10 +125,10 @@ export function openBox(
 	random: Random
 ): { farm: FarmState; item: ItemId; kind: BoxKind; kept: number } {
 	const timed = timedBoxes(f, now) > 0;
-	const given = timed ? 'plain' : GIVEN.find((kind) => (f.boxes[kind] ?? 0) > 0);
+	const given = timed ? 'plain' : nextGiven(f);
 	if (!given) throw new DomainError('Chưa có thùng nào để mở.', 409);
-	const lucky = given === 'plain' && f.fortune > 0;
-	const kind = lucky ? 'good' : given;
+	const kind = nextKind(f, now);
+	const lucky = kind !== given;
 	const opened: FarmState = {
 		...f,
 		...(timed

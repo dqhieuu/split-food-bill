@@ -3,19 +3,19 @@ import type { GachaState } from '../../../src/lib/domain/check-in';
 import { emptyGachaState } from '../../../src/lib/domain/check-in';
 import { heldKeys, move, spare } from '../../../src/lib/domain/farm/cards';
 import { combine } from '../../../src/lib/domain/farm/chance';
-import { DAY_MS, FEE_DAYS, HOUR_MS } from '../../../src/lib/domain/farm/config';
+import { CLOSED_AFTER, DAY_MS, FEE_DAYS, HOUR_MS } from '../../../src/lib/domain/farm/config';
 import { raidEvent } from '../../../src/lib/domain/farm/events';
 import { smells } from '../../../src/lib/domain/farm/food';
 import { earn, spend } from '../../../src/lib/domain/farm/income';
 import { ITEMS, TOOL_LIMIT, addItem, takeItem } from '../../../src/lib/domain/farm/items';
 import { inDays } from '../../../src/lib/domain/farm/levels';
-import { canRob, gateOf, playRaid } from '../../../src/lib/domain/farm/raid';
+import { canRob, gateOf, guardPoints, playRaid, raidChance } from '../../../src/lib/domain/farm/raid';
 import type { CardKey, Neighbour, RaidReply } from '../../../src/lib/domain/farm/types';
 import { DomainError } from '../../../src/lib/domain/ledger';
 import type { Member } from '../../../src/lib/domain/types';
 import type { DataStore } from '../store';
+import { MASKED } from './play';
 import {
-	CLOSED_AFTER,
 	WEEK_MS,
 	action,
 	cardKey,
@@ -63,16 +63,19 @@ const raid = action(
 			key: cardKey,
 			tools: z.array(itemId).max(TOOL_LIMIT),
 			revenge: z.boolean(),
+			/** The chance on the page, worked out from what anyone can see. */
+			chance: z.number().min(0).max(1).optional(),
 			requestId
 		})
 		.strict(),
-	async (turn, { uid, key, tools, revenge }): Promise<RaidReply> => {
+	async (turn, { uid, key, tools, revenge, chance: promised = 0 }): Promise<RaidReply> => {
 		const { me: thief, random } = turn;
 		if (uid === thief.uid) throw new DomainError('Đây là trại của chính bạn.');
 		if (tools.some((tool) => ITEMS[tool].use !== 'tool'))
 			throw new DomainError('Món này không mang đi trộm được.');
 		// Taken now, played later: a thief without the tools must not learn anything about the gate.
 		const packed = tools.reduce<SavedFarm>((farm, tool) => takeItem(farm, tool), thief.farm);
+		if (tools.includes('mask') && thief.farm.maskUntil > turn.now) throw new DomainError(MASKED, 409);
 		const owner = await turn.visitee(uid);
 		const { now } = turn;
 		const refused = canRob(thief.farm, owner.farm, now, revenge);
@@ -82,26 +85,27 @@ const raid = action(
 		if (!owner.farm.dogs.includes(key))
 			throw new DomainError('Con này không còn ngoài sân. Bạn vẫn còn lượt trộm.', 409);
 
-		await turn.advance(owner);
 		const plus = owner.farm.plus[key] ?? 0;
 		const collar = thief.farm.gps === key ? ITEMS.gps.points! : 0;
-		const played = playRaid(
-			{
-				...gateOf(owner.farm, now),
-				tools,
-				revenge: revenge ? combine(thief.farm.revengeBonus, collar) : 0,
-				key,
-				plus,
-				thiefLevel: thief.farm.level,
-				ownerLevel: owner.farm.level
-			},
-			random
-		);
+		const trip = {
+			tools,
+			revenge: revenge ? combine(thief.farm.revengeBonus, collar) : 0,
+			key,
+			plus,
+			thiefLevel: thief.farm.level,
+			ownerLevel: owner.farm.level
+		};
+		// Only what the street shows is compared, so a refusal says nothing about traps or dishes at the gate.
+		const open = raidChance({ guard: guardPoints(owner.farm), traps: [], fence: false, ...trip });
+		if (open < promised - 1e-9)
+			throw new DomainError('Nhà này vừa khó trộm hơn lúc bạn xem. Vui lòng xem lại tỉ lệ.', 409);
+		await turn.advance(owner);
+		const played = playRaid({ ...gateOf(owner.farm, now), ...trip }, random);
 		const { won, event, before, chance, cancelled, safe } = played;
 		const seen = { key, value: plus, chance, ...(event && { event }) };
 		if (cancelled) {
 			thief.note({ tab: 'raid', type: 'raid-cancelled', other: uid, ...seen });
-			return { won, key, before, chance, event, fine: 0, cancelled };
+			return { won, key, before, chance, event, bitten: false, fine: 0, cancelled };
 		}
 
 		thief.farm = tools.includes('mask') ? { ...packed, maskUntil: now + DAY_MS } : packed;
@@ -175,14 +179,14 @@ const raid = action(
 				...used,
 				...(fine && { bones: -fine })
 			});
-			owner.note({ tab: 'raid', type: 'guarded', ...guessed, ...(paid.got && { bones: paid.got }) });
+			owner.note({ tab: 'raid', type: 'guarded', ...guessed, ...(!safe && { bones: paid.got }) });
 			if (!safe) owner.note({ tab: 'raid', type: 'bite', ...who, ...(guards.length && { key: guards[0] }) });
 		}
 		if (masked && known) owner.note({ tab: 'raid', type: 'unmasked', who: thief.uid });
 		const met = raidEvent(event);
 		if (met?.review) owner.note({ tab: 'raid', type: 'review', ...who });
 		if (met?.group) await turn.feed({ type: 'feed-event', ...who, event: met.id });
-		return { won, key, before, chance, event, fine, cancelled };
+		return { won, key, before, chance, event, bitten: !won && !safe, fine, cancelled };
 	}
 );
 

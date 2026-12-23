@@ -3,8 +3,9 @@ import { RANKS, cardsOfRank, type GachaCard } from '../gacha';
 import { DomainError } from '../ledger';
 import { keyOf } from './cards';
 import { pickOne, walk, type Random } from './chance';
+import { MAX_POT_CARDS } from './config';
 import { printingOf } from './smash';
-import type { LowReply, Pot, PotCard, PotOdds, PotReply } from './types';
+import type { CardCount, CardKey, LowReply, Pot, PotCard, PotOdds, PotReply, Time } from './types';
 
 type LowGoal = 'rank' | 'finish';
 const TOP_RANK = RANKS.length;
@@ -46,10 +47,10 @@ function nextRank(card: GachaCard, rank: number, random: Random): string {
 const nextFinish = (finish: FinishId): FinishId => FINISH_IDS[FINISH_IDS.indexOf(finish) + 1];
 
 /** Fills a pot without lighting the fire: `round` 0 means nothing has boiled yet. */
-export function startPot(cards: PotCard[]): Pot {
+export function startPot(cards: PotCard[], at?: Time): Pot {
 	if (!cards.length) throw new DomainError('Nồi đang trống. Vui lòng bỏ thẻ vào.');
 	cards.forEach(place);
-	return { size: cards.length, round: 0, cards };
+	return { ...(at !== undefined && { at }), size: cards.length, round: 0, cards };
 }
 
 /**
@@ -77,7 +78,7 @@ export function boil(
 		});
 	const cards = results.flatMap(({ after }) => (after.burnt ? [] : [after]));
 	return {
-		pot: cards.length ? { size: pot.size, round: pot.round + 1, cards } : null,
+		pot: cards.length ? { ...pot, round: pot.round + 1, cards } : null,
 		results,
 		taken: pot.cards.filter((_, index) => !stays.has(index))
 	};
@@ -89,20 +90,38 @@ export function lowNeed(card: PotCard, goal: LowGoal): number {
 	return 1.5 / (goal === 'rank' ? rankRate(rank) : finishRate(print));
 }
 
-/** Low heat: whole cards come for certain, the fraction that is left is the chance of one more. */
-export function lowHeat(card: PotCard, count: number, goal: LowGoal, random: Random): LowReply {
-	const need = lowNeed(card, goal);
+/** Checks a low heat before anything is spent: one rank, one printing, and not too many cards. */
+export function lowBatch(cards: CardCount[], goal: LowGoal): { need: number; used: number } {
+	if (!cards.length) throw new DomainError('Nồi đang trống. Vui lòng bỏ thẻ vào.');
+	const printings = cards.map(({ key }) => printingOf(key));
+	const [{ card, finish }] = printings;
+	if (printings.some((other) => other.card.rank !== card.rank || other.finish !== finish))
+		throw new DomainError('Lửa nhỏ chỉ nấu các thẻ cùng bậc và cùng kiểu in.');
+	if (cards.some(({ count }) => !Number.isInteger(count) || count < 1))
+		throw new DomainError('Số thẻ không hợp lệ.');
+	const used = cards.reduce((sum, { count }) => sum + count, 0);
+	if (used > MAX_POT_CARDS)
+		throw new DomainError(`Nồi chỉ chứa ${MAX_POT_CARDS.toLocaleString('vi-VN')} thẻ. Lấy bớt ra nhé.`);
+	const need = lowNeed({ cardId: card.id, finish }, goal);
 	if (need === Infinity) throw new DomainError('Thẻ này đã ở mức cao nhất.');
-	if (!Number.isInteger(count) || count < 1) throw new DomainError('Số thẻ không hợp lệ.');
-	const sure = Math.floor(count / need);
-	const amount = sure + (random() < count / need - sure ? 1 : 0);
-	const from = place(card);
-	const made = Array.from({ length: amount }, (): PotCard =>
-		goal === 'rank'
-			? { cardId: nextRank(from.card, from.rank, random), finish: card.finish }
-			: { cardId: card.cardId, finish: nextFinish(card.finish) }
-	);
-	return { made, used: count };
+	return { need, used };
+}
+
+/**
+ * Low heat: whole cards come for certain, the fraction that is left is the chance of one more. Each result comes from
+ * one of the cards thrown in, drawn by how many copies of it there were.
+ */
+export function lowHeat(cards: CardCount[], goal: LowGoal, random: Random): LowReply {
+	const { need, used } = lowBatch(cards, goal);
+	const sure = Math.floor(used / need);
+	const amount = sure + (random() < used / need - sure ? 1 : 0);
+	const shares = cards.map(({ key, count }): [CardKey, number] => [key, count / used]);
+	const made = Array.from({ length: amount }, (): PotCard => {
+		const { card, finish } = printingOf(walk(shares, random()));
+		if (goal === 'finish') return { cardId: card.id, finish: nextFinish(finish) };
+		return { cardId: nextRank(card, place({ cardId: card.id, finish }).rank, random), finish };
+	});
+	return { made, used };
 }
 
 /**

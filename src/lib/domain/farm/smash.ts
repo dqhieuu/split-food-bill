@@ -67,6 +67,35 @@ export function smash(from: number, opt: SmashOptions, u: number): { outcome: Sm
 /** `plusBonus` under the name the furnace page uses. */
 export const plusIncome = plusBonus;
 
+/** Income a dog wins or loses on average, as a share of its +0 income, when it aims at `level` with a full bar. */
+function smashGain(level: number): number {
+	const { up, keep, drop } = smashOdds(level);
+	const worth = (plus: number) => 1 + plusBonus(plus);
+	return up * worth(level) + keep * worth(level - 1) + drop * worth(level - 2) - worth(level - 1);
+}
+/** The last level worth aiming at for the bones alone. */
+export const PAYS_UP_TO = (() => {
+	let level = 1;
+	while (smashGain(level + 1) > 0) level++;
+	return level;
+})();
+
+/** Step of the endless medal for the best plus level ever reached: one more at every doubling, from +2 on. */
+export function medalRank(best: number): number {
+	let rank = 0;
+	while (best >= medalGoal(rank)) rank++;
+	return rank;
+}
+/** The plus level that brings the step after `rank`. */
+export const medalGoal = (rank: number): number => 2 ** (rank + 1);
+
+/** Highest first. Equal levels share a place, and the next place skips as many. */
+export function plusRanking<T extends { best: number }>(people: T[]): (T & { place: number })[] {
+	return people
+		.map((person) => ({ ...person, place: 1 + people.filter(({ best }) => best > person.best).length }))
+		.sort((a, b) => a.place - b.place);
+}
+
 /** Exact chance that a +0 dog ever reaches `+target`, smashing with a full bar and no help until it breaks. */
 export function reachChance(target: number): number {
 	let reach = 1;

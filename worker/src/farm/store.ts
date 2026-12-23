@@ -48,7 +48,6 @@ const REPLIES = 10;
 const SMASHES = 20;
 /** Days a house stays closed to the same thief, a debt can be paid back, and a lost dog writes home. */
 export const WEEK_MS = 7 * DAY_MS;
-export const CLOSED_AFTER = 3 * DAY_MS;
 
 /** Monday of the local week, as a date. */
 export function weekOf(now: Time): string {
@@ -87,6 +86,14 @@ export function checkKey(key: string) {
 }
 export function needLevel(farm: FarmState, feature: keyof typeof UNLOCK, name: string) {
 	if (farm.level < UNLOCK[feature]) throw new DomainError(`${name} mở từ cấp ${UNLOCK[feature]}.`, 409);
+}
+
+/** What the page said a thing costs. A page that says nothing takes the price as it is. */
+export const shownPrice = z.number().int().min(0).optional();
+/** A farm that grew on another device pays more, and nobody pays more than the button said. */
+export function checkPrice(price: number, shown: number | undefined) {
+	if (shown !== undefined && price > shown)
+		throw new DomainError('Giá đã đổi theo cấp trại. Vui lòng xem lại rồi bấm lại nhé.', 409);
 }
 
 /** What an action accepts and does. `run` returns the `result` of the reply. */

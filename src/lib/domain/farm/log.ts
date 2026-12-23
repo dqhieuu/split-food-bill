@@ -1,3 +1,4 @@
+import { FINISHES, RANKS } from '../gacha';
 import { localDate } from '../ledger';
 import { parseKey } from './cards';
 import { DAY_MS } from './config';
@@ -29,6 +30,8 @@ function wordsFor(entry: LogEntry, name: Names) {
 	const cardName = (key: string | undefined) => parseKey(key ?? '')?.card.name;
 	const level = value === undefined ? '' : ` lên +${number(value)}`;
 	const met = raidEvent(event);
+	const [rank, finish] = (event ?? '').split(':');
+	const bin = [RANKS.find(({ id }) => id === rank), FINISHES.find(({ id }) => id === finish)];
 	const change = !met?.points ? '' : met.points > 0 ? 'lên ' : 'còn ';
 	return {
 		/** A masked thief has no `who`. */
@@ -41,10 +44,16 @@ function wordsFor(entry: LogEntry, name: Names) {
 		/** The second card of a trade travels in `event`. */
 		given: cardName(event) ?? 'một thẻ khác',
 		dish: cardName(entry.key) ?? 'một món lạ',
+		/** Different cards cooked together have no `key`; their rank and printing travel in `event`. */
+		batch:
+			cardName(entry.key) ??
+			(bin[0] && bin[1] ? `một mẻ ${bin[0].name} ${bin[1].name.toLowerCase()}` : 'một mẻ thẻ trộn'),
 		item: (item && ITEMS[item]?.name) || 'một món lạ',
 		count: number(value ?? 0),
 		level,
 		odds: chance === undefined ? '' : `, tỉ lệ ${percent(chance)}`,
+		each: chance === undefined ? '' : `, mỗi thẻ có tỉ lệ ${percent(chance)}`,
+		more: chance === undefined ? '' : `, tỉ lệ thêm một thẻ là ${percent(chance)}`,
 		left: chance === undefined ? '' : ` Tỉ lệ ${change}${percent(chance)}.`,
 		/** The owner reads the title only: the story speaks to the thief. */
 		met: met ? ` ${metTitle(met)}.` : '',
@@ -142,12 +151,12 @@ const SENTENCES = {
 	'smash-break': (_, { dog, level, odds }) => `Đập ${dog}${level}${odds}. Vỡ.`,
 	'pot-start': ({ value }, { count }) =>
 		`Ném ${value ? `${count} thẻ` : 'một đống thẻ'} vào nồi và châm lửa.`,
-	'pot-boil': ({ value }, { count }) =>
-		`Đun một lượt: ${value ? count : 'không'} thẻ${value ? '' : ' nào'} lên đời.`,
+	'pot-boil': ({ value }, { count, each }) =>
+		`Đun một lượt${each}: ${value ? count : 'không'} thẻ${value ? '' : ' nào'} lên đời.`,
 	'pot-burn': (_, { count }) => `Có mùi khét. ${count} thẻ cháy trong nồi.`,
 	'pot-take': ({ value }, { count }) => `Vớt ${value ? `${count} thẻ` : 'thẻ'} ra khỏi nồi.`,
-	low: ({ value }, { dish, count }) =>
-		value ? `Nấu lửa nhỏ ${dish}, ra ${count} thẻ xịn hơn.` : `Nấu lửa nhỏ ${dish}, chưa ra thẻ nào.`,
+	low: ({ value }, { batch, more, count }) =>
+		`Nấu lửa nhỏ ${batch}${more}. ${value ? `Ra ${count} thẻ xịn hơn` : 'Chưa ra thẻ nào'}.`,
 	'swap-won': (_, { dog, odds }) => `Đổi đời lấy ${dog}${odds}. Trúng!`,
 	'swap-lost': (_, { dog, odds }) => `Đổi đời lấy ${dog}${odds}. Trượt, phôi bay theo khói.`,
 
@@ -190,7 +199,9 @@ export function sentence(entry: LogEntry, name: Names): string {
 	const write: Write | undefined = Object.hasOwn(SENTENCES, entry.type)
 		? SENTENCES[entry.type as LogType]
 		: undefined;
-	return write ? write(entry, wordsFor(entry, name)) : 'Có chuyện mới. Vui lòng tải lại trang để đọc.';
+	return write
+		? capital(write(entry, wordsFor(entry, name)))
+		: 'Có chuyện mới. Vui lòng tải lại trang để đọc.';
 }
 
 const localDay = (at: Time) => Date.parse(`${localDate(new Date(at))}T00:00:00Z`) / DAY_MS;

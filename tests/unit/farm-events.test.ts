@@ -266,6 +266,20 @@ describe('dishes', () => {
 		expect(() => cook(farm({ wardUntil: NOW + 3 * DAY_MS }), 'feast', NOW)).toThrow(wasted);
 	});
 
+	it('keeps a second helping while the same thing still works', () => {
+		const wasted = expect.objectContaining({ status: 409 });
+		const soon = NOW + HOUR_MS;
+		for (const dish of ['o-banh-mi-doge', 'thap-hot-dog', 'doi-cay', 'mam-tom']) {
+			const served = eat(farm(), food(dish), NOW);
+			expect(() => eat(served, food(dish), soon), dish).toThrow(wasted);
+			expect(() => eat(served, food(dish), NOW + DAY_MS), dish).not.toThrow();
+		}
+		for (const id of ['puppy', 'bread', 'feast'] as const)
+			expect(() => cook(cook(farm(), id, NOW), id, soon), id).toThrow(wasted);
+		expect(() => startFeed(startFeed(farm(), NOW), soon)).toThrow(wasted);
+		expect(() => startFeed(startFeed(farm(), NOW), NOW + DAY_MS / 2)).not.toThrow();
+	});
+
 	it('leaves the smell of shrimp paste for a day', () => {
 		const smelly = eat(farm(), food('mam-tom'), NOW);
 		expect([smells(smelly, NOW), smells(smelly, NOW + DAY_MS)]).toEqual([true, false]);
@@ -346,6 +360,11 @@ describe('the diary', () => {
 		expect(sentence(caught, name)).toBe(
 			'An trèo vào nhà, nhắm Husky lườm +3. Dẫm phải mìn (-10%). Tỉ lệ còn 21%. Trượt.'
 		);
+		const me = (uid: string) => (uid === 'an' ? 'bạn' : 'Bình');
+		expect(sentence(entry('feed-robbed', { who: 'an', other: 'binh', key: HUSKY }), me)).toMatch(/^Bạn trộm/);
+		expect(sentence(entry('feed-robbed', { who: 'binh', other: 'an', key: HUSKY }), me)).toMatch(
+			/của bạn\.$/
+		);
 		const { who: _, ...masked } = caught;
 		expect(sentence(masked, name)).toMatch(/^Kẻ lạ mặt trèo vào nhà/);
 		expect(sentence(entry('smash-break', { key: HUSKY, value: 7, chance: 0.3674 }), name)).toBe(
@@ -361,6 +380,20 @@ describe('the diary', () => {
 		expect(odds('smash-up', 1)).toContain('tỉ lệ 100%.');
 		expect(odds('raid-escaped', 0)).toContain('Tỉ lệ 0%.');
 		expect(sentence(entry('pot-boil', { value: 0 }), name)).toBe('Đun một lượt: không thẻ nào lên đời.');
+	});
+
+	it('says the chance of a pot and of low heat', () => {
+		expect(sentence(entry('pot-boil', { value: 12, chance: 0.3048 }), name)).toBe(
+			'Đun một lượt, mỗi thẻ có tỉ lệ 30,5%: 12 thẻ lên đời.'
+		);
+		const low = (more: Partial<LogEntry>) => sentence(entry('low', more), name);
+		expect(low({ key: HUSKY, value: 1, chance: 0.4 })).toBe(
+			'Nấu lửa nhỏ Husky lườm, tỉ lệ thêm một thẻ là 40%. Ra 1 thẻ xịn hơn.'
+		);
+		expect(low({ event: 'C:foil', value: 0, chance: 0.4 })).toBe(
+			'Nấu lửa nhỏ một mẻ Common lấp lánh, tỉ lệ thêm một thẻ là 40%. Chưa ra thẻ nào.'
+		);
+		expect(low({ event: 'ghost' })).toBe('Nấu lửa nhỏ một mẻ thẻ trộn. Chưa ra thẻ nào.');
 	});
 
 	it('survives cards, events and types this build does not know', () => {

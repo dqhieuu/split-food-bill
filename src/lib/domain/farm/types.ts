@@ -145,7 +145,8 @@ export type FarmState = {
 };
 
 export type PotCard = { cardId: string; finish: FinishId; burnt?: boolean };
-export type Pot = { size: number; round: number; cards: PotCard[] };
+/** `at` is when it was lit: it tells one pot from the next. Pots from before it existed have none. */
+export type Pot = { at?: Time; size: number; round: number; cards: PotCard[] };
 
 export type SmashOutcome = 'up' | 'keep' | 'drop' | 'break';
 export type SmashRecord = {
@@ -190,7 +191,8 @@ export type RaidReply = {
 	chance: number;
 	/** Id of the event, if one happened. */
 	event: string | null;
-	/** Bones paid after being bitten. */
+	/** Failed without a way out. An empty wallet is bitten too, for a fine of 0. */
+	bitten: boolean;
 	fine: number;
 	cancelled: boolean;
 };

@@ -11,13 +11,21 @@ import {
 	startMagnet
 } from '../../../src/lib/domain/farm/boxes';
 import { held, keyOf, move, spare } from '../../../src/lib/domain/farm/cards';
-import { DAY_MS, FEE_DAYS, UNLOCK } from '../../../src/lib/domain/farm/config';
+import {
+	DAY_MS,
+	FEE_DAYS,
+	MAX_POT_CARDS,
+	MAX_WISHES,
+	NAME_LENGTH,
+	UNLOCK,
+	trapPlaces
+} from '../../../src/lib/domain/farm/config';
 import { eat, needsCopy, startFeed } from '../../../src/lib/domain/farm/food';
 import { collect, earn, sellPrice, spend } from '../../../src/lib/domain/farm/income';
 import { ITEMS, addItem, merge, takeItem } from '../../../src/lib/domain/farm/items';
 import { setLayout } from '../../../src/lib/domain/farm/layout';
 import { inDays, trophyPrice, upgradePrice } from '../../../src/lib/domain/farm/levels';
-import { boil, lowHeat, lowNeed, potOdds, startPot } from '../../../src/lib/domain/farm/pot';
+import { boil, lowBatch, lowHeat, potOdds, startPot } from '../../../src/lib/domain/farm/pot';
 import { claimBadges } from '../../../src/lib/domain/farm/rewards';
 import { itemPrice } from '../../../src/lib/domain/farm/shop';
 import { barFill, fodderPoints, smash, smashOdds } from '../../../src/lib/domain/farm/smash';
@@ -47,11 +55,13 @@ import {
 	cardCounts,
 	cardKey,
 	checkKey,
+	checkPrice,
 	itemId,
 	joinCounts,
 	needLevel,
 	nothing,
 	requestId,
+	shownPrice,
 	today,
 	type Action,
 	type Player,
@@ -61,7 +71,6 @@ import {
 
 const cardIds = new Set(CARDS.map(({ id }) => id));
 const FEED_FROM_PLUS = 8;
-const WISHES = 20;
 /** Most lines one big sale may take in the diary. */
 const SALE_LINES = 10;
 
@@ -138,6 +147,7 @@ const claim = action(nothing, ({ me, history, now }) => {
 
 /* The bag */
 
+export const MASKED = 'Bạn vẫn đang đeo khẩu trang. Để dành cái này nhé.';
 /** Puts the name back where a mask had left it out. Older letters may come from another thief. */
 export const revealThief = (farm: SavedFarm, thief: string): SavedFarm => ({
 	...farm,
@@ -149,10 +159,14 @@ export const revealThief = (farm: SavedFarm, thief: string): SavedFarm => ({
 });
 
 const setTrap = (farm: SavedFarm, item: ItemId): SavedFarm => {
-	if (farm.traps.length >= (farm.level >= UNLOCK.trap2 ? 2 : 1))
-		throw new DomainError('Cổng hết chỗ đặt bẫy.', 409);
+	if (farm.traps.length >= trapPlaces(farm.level)) throw new DomainError('Cổng hết chỗ đặt bẫy.', 409);
 	return { ...farm, traps: [...farm.traps, item] };
 };
+
+/** A second one would run beside the first, so it stays in the bag. */
+function needEnded(until: number, now: number, message: string) {
+	if (until > now) throw new DomainError(message, 409);
+}
 
 function apply({ me, now }: Turn, item: ItemId, key?: CardKey): SavedFarm {
 	const { farm } = me;
@@ -164,10 +178,13 @@ function apply({ me, now }: Turn, item: ItemId, key?: CardKey): SavedFarm {
 		case 'lock':
 			return setTrap(farm, item);
 		case 'fence':
+			needEnded(farm.fenceUntil, now, 'Hàng rào vẫn còn nguyên. Để dành cái này nhé.');
 			return { ...farm, fenceUntil: tomorrow };
 		case 'stone-dog':
-			return { ...farm, wardUntil: Math.max(farm.wardUntil, tomorrow) };
+			needEnded(farm.wardUntil, now, 'Trại đang được bảo vệ rồi. Để dành Chó đá nhé.');
+			return { ...farm, wardUntil: tomorrow };
 		case 'mask':
+			needEnded(farm.maskUntil, now, MASKED);
 			return { ...farm, maskUntil: tomorrow };
 		case 'whistle':
 		case 'drum':
@@ -182,6 +199,7 @@ function apply({ me, now }: Turn, item: ItemId, key?: CardKey): SavedFarm {
 		case 'gps':
 			if (!key) throw new DomainError('Vui lòng chọn một con chó để đeo vòng.');
 			needDog(me, key);
+			if (farm.gps === key) throw new DomainError('Con này đang đeo vòng rồi.', 409);
 			if (farm.revenge?.key === key)
 				throw new DomainError('Con này vừa bị trộm, giờ đeo vòng thì muộn rồi.', 409);
 			return { ...farm, gps: key };
@@ -244,8 +262,8 @@ const mergeItems = action(
 );
 
 const buy = action(
-	z.object({ slot: z.number().int().min(0).max(9), date: z.string().max(10) }).strict(),
-	({ me, now }, { slot, date }) => {
+	z.object({ slot: z.number().int().min(0).max(9), date: z.string().max(10), price: shownPrice }).strict(),
+	({ me, now }, { slot, date, price: shown }) => {
 		needLevel(me.farm, 'shop', 'Tiệm tạp hóa');
 		const { shop, level } = me.farm;
 		const item = shop.items[slot];
@@ -253,6 +271,7 @@ const buy = action(
 			throw new DomainError('Tiệm đã đổi hàng. Vui lòng tải lại.', 409);
 		if (shop.bought[slot]) throw new DomainError('Bạn đã mua món này rồi.', 409);
 		const price = itemPrice(level, item);
+		checkPrice(price, shown);
 		const { farm, kept } = addItem(spend(me.farm, 'shop', price), item);
 		if (!kept) throw new DomainError('Túi đã đầy món này.', 409);
 		me.farm = {
@@ -281,6 +300,10 @@ const smashDog = action(
 	z
 		.object({
 			key: cardKey,
+			/** What the odds on the page were worked out with. */
+			from: z.number().int().min(0),
+			power: z.number(),
+			price: shownPrice,
 			fodder: cardCounts,
 			dust: z.number().int().min(0).max(1_000_000),
 			keepCharm: z.boolean(),
@@ -288,10 +311,15 @@ const smashDog = action(
 			requestId
 		})
 		.strict(),
-	async (turn, { key, fodder, dust, keepCharm, lifeCharm }): Promise<SmashReply> => {
+	async (turn, { key, fodder, dust, keepCharm, lifeCharm, ...seen }): Promise<SmashReply> => {
 		const { me, random } = turn;
 		needForge(me);
 		needDog(me, key);
+		const { spice } = me.farm;
+		const from = me.farm.plus[key] ?? 0;
+		const power = spice?.power ?? 1;
+		if (seen.from !== from || seen.power !== power)
+			throw new DomainError('Cấp cộng đã đổi. Vui lòng xem lại tỉ lệ.', 409);
 		if (me.farm.guards.includes(key) || me.farm.sniffer === key)
 			throw new DomainError('Con này đang làm việc. Cho nó về chuồng rồi hãy đập.', 409);
 		if (fodder.some((card) => checkKey(card.key).card.kind !== 'dog'))
@@ -301,19 +329,18 @@ const smashDog = action(
 		if (!points) throw new DomainError('Vui lòng bỏ phôi vào.');
 		me.give(fodder, 'smashed');
 
-		const { spice } = me.farm;
 		const fee = inDays(me.farm.level, FEE_DAYS.smash);
+		checkPrice(fee, seen.price);
 		me.farm = { ...spend(me.farm, 'smash', fee), dust: me.farm.dust - dust };
 		// The best dish already blocks both, so a charm would be wasted.
 		if (keepCharm && !spice?.safe) me.farm = takeItem(me.farm, 'keep-charm');
 		if (lifeCharm && !spice?.safe) me.farm = takeItem(me.farm, 'life-charm');
 		const options = {
 			fill: barFill(key, points),
-			power: spice?.power,
+			power,
 			keepCharm: keepCharm || !!spice?.safe,
 			lifeCharm: lifeCharm || !!spice?.safe
 		};
-		const from = me.farm.plus[key] ?? 0;
 		const odds = smashOdds(from + 1, options);
 		const { outcome, to } = smash(from, options, random());
 
@@ -385,7 +412,7 @@ const pot = action(
 						})
 				)
 				.min(1)
-				.max(2000),
+				.max(MAX_POT_CARDS),
 			requestId
 		})
 		.strict(),
@@ -400,18 +427,32 @@ const pot = action(
 		me.note({ tab: 'forge', type: 'pot-start', value: cards.length });
 		return boilPot(
 			turn,
-			startPot(cards),
+			startPot(cards, turn.now),
 			cards.map((_, index) => index)
 		);
 	}
 );
 const boilAgain = action(
-	z.object({ keep: z.array(z.number().int().min(0)).max(2000), requestId }).strict(),
-	(turn, { keep }) => boilPot(turn, needPot(turn.me), keep)
+	z
+		.object({
+			keep: z.array(z.number().int().min(0)).max(MAX_POT_CARDS),
+			/** Which pot the places in `keep` belong to, and after how many rounds. */
+			at: z.number().int().optional(),
+			round: z.number().int(),
+			requestId
+		})
+		.strict(),
+	(turn, { keep, at, round }) => {
+		const pot = needPot(turn.me);
+		if (pot.at !== at || pot.round !== round)
+			throw new DomainError('Nồi đã đổi. Vui lòng xem lại rồi chọn lại.', 409);
+		return boilPot(turn, pot, keep);
+	}
 );
 const takeOut = action(z.object({ requestId }).strict(), (turn) => boilPot(turn, needPot(turn.me), []));
 
 type PackedPot = {
+	at?: number;
 	size: number;
 	round: number;
 	/** The different printings, so a card is one number: -1 for burnt. */
@@ -420,7 +461,7 @@ type PackedPot = {
 	to: number[];
 	taken: number[];
 };
-/** A pot may hold 2000 cards and the last ten replies stay in the farm, so they are kept short. */
+/** A pot may hold thousands of cards and the last ten replies stay in the farm, so they are kept short. */
 export function packPot({ pot, results, taken }: PotReply): PackedPot {
 	const places = new Map<string, number>();
 	const cards: PotCard[] = [];
@@ -430,6 +471,7 @@ export function packPot({ pot, results, taken }: PotReply): PackedPot {
 		return places.get(key)!;
 	};
 	return {
+		...(pot?.at !== undefined && { at: pot.at }),
 		size: pot?.size ?? 0,
 		round: pot?.round ?? 0,
 		from: results.map(({ before }) => place(before)),
@@ -438,43 +480,46 @@ export function packPot({ pot, results, taken }: PotReply): PackedPot {
 		cards
 	};
 }
-export function unpackPot({ size, round, cards, from, to, taken }: PackedPot): PotReply {
+export function unpackPot({ at, size, round, cards, from, to, taken }: PackedPot): PotReply {
 	const results = from.map((before, index) => ({
 		before: cards[before],
 		after: to[index] < 0 ? { ...cards[before], burnt: true } : cards[to[index]]
 	}));
 	const left = results.flatMap(({ after }) => (after.burnt ? [] : [after]));
 	return {
-		pot: size ? { size, round, cards: left } : null,
+		pot: size ? { ...(at !== undefined && { at }), size, round, cards: left } : null,
 		results,
 		taken: taken.map((index) => cards[index])
 	};
 }
 
 const low = action(
-	z
-		.object({
-			key: cardKey,
-			count: z.number().int().min(1).max(2000),
-			goal: z.enum(['rank', 'finish']),
-			requestId
-		})
-		.strict(),
-	async (turn, { key, count, goal }): Promise<LowReply> => {
+	z.object({ cards: cardCounts.min(1), goal: z.enum(['rank', 'finish']), requestId }).strict(),
+	async (turn, input): Promise<LowReply> => {
 		const { me, random } = turn;
+		const { goal } = input;
 		needForge(me);
-		me.give([{ key, count }], 'smashed');
-		const { card, finish } = checkKey(key);
-		const from = { cardId: card.id, finish };
-		const reply = lowHeat(from, count, goal, random);
+		const cards = joinCounts(input.cards);
+		const { need, used } = lowBatch(cards, goal);
+		me.give(cards, 'smashed');
+		const reply = lowHeat(cards, goal, random);
 		for (const made of reply.made) {
 			me.farm = move(me.farm, keyOfCard(made), 'got');
 			if (goal === 'rank' && isUltra(made))
 				await turn.feed({ type: 'feed-ur', who: me.uid, key: keyOfCard(made) });
 		}
-		const chance = (count / lowNeed(from, goal)) % 1;
-		me.record({ kind: 'low', key, chance, result: String(reply.made.length) });
-		me.note({ tab: 'forge', type: 'low', key, value: reply.made.length, chance });
+		const chance = (used / need) % 1;
+		const [{ key }] = cards;
+		const { card, finish } = checkKey(key);
+		const single = cards.length === 1;
+		me.record({ kind: 'low', ...(single && { key }), chance, result: String(reply.made.length) });
+		me.note({
+			tab: 'forge',
+			type: 'low',
+			...(single ? { key } : { event: `${card.rank}:${finish}` }),
+			value: reply.made.length,
+			chance
+		});
 		return reply;
 	}
 );
@@ -502,7 +547,7 @@ const swap = action(
 /* Showing off */
 
 const wishes = action(
-	z.object({ cards: z.array(z.string().max(100)).max(WISHES) }).strict(),
+	z.object({ cards: z.array(z.string().max(100)).max(MAX_WISHES) }).strict(),
 	({ me }, { cards }) => {
 		if (cards.some((id) => !cardIds.has(id)))
 			throw new DomainError('Không nhận ra thẻ này. Vui lòng tải lại trang.');
@@ -518,11 +563,13 @@ const name = action(
 			name: z
 				.string()
 				.trim()
-				.max(24)
-				.regex(/^\P{C}*$/u)
+				.max(NAME_LENGTH)
+				// No control characters, except the one that joins emoji.
+				.regex(/^[\P{C}\u200D]*$/u),
+			price: shownPrice
 		})
 		.strict(),
-	({ me }, { key, name }) => {
+	({ me }, { key, name, price: shown }) => {
 		needLevel(me.farm, 'dress', 'Đặt tên cho chó');
 		needDog(me, key);
 		const { [key]: old, ...names } = me.farm.names;
@@ -532,6 +579,7 @@ const name = action(
 			return;
 		}
 		const price = namePrice(me.farm.level);
+		checkPrice(price, shown);
 		me.farm = { ...spend(me.farm, 'dress', price), names: { ...names, [key]: name } };
 		me.note({ tab: 'farm', type: 'name', key, bones: -price });
 	}
@@ -540,8 +588,8 @@ const name = action(
 const styleId = z.string().max(40).nullable().optional();
 /** `null` takes a thing off for free, a missing one leaves it alone. */
 const wear = action(
-	z.object({ key: cardKey, hat: styleId, collar: styleId, dye: styleId }).strict(),
-	({ me }, { key, ...change }) => {
+	z.object({ key: cardKey, hat: styleId, collar: styleId, dye: styleId, price: shownPrice }).strict(),
+	({ me }, { key, price: shown, ...change }) => {
 		needLevel(me.farm, 'dress', 'Mặc đồ cho chó');
 		needDog(me, key);
 		if (change.dye) needLevel(me.farm, 'dye', 'Tiệm nhuộm lông');
@@ -558,6 +606,7 @@ const wear = action(
 			worn[part] = id;
 			paid[part === 'dye' ? 'dye' : 'dress'] += stylePrice(me.farm.level, thing);
 		}
+		checkPrice(paid.dress + paid.dye, shown);
 		const { [key]: _, ...others } = me.farm.wear;
 		me.farm = { ...me.farm, wear: Object.keys(worn).length ? { ...others, [key]: worn } : others };
 		for (const sink of ['dress', 'dye'] as const) {
@@ -568,9 +617,10 @@ const wear = action(
 	}
 );
 
-const trophy = action(nothing, ({ me }) => {
+const trophy = action(z.object({ price: shownPrice }).strict(), ({ me }, { price: shown }) => {
 	needLevel(me.farm, 'trophy', 'Sao');
 	const price = trophyPrice(me.farm.trophies);
+	checkPrice(price, shown);
 	const trophies = me.farm.trophies + 1;
 	me.farm = { ...spend(me.farm, 'trophy', price), trophies };
 	me.note({ tab: 'farm', type: 'trophy', value: trophies, bones: -price });

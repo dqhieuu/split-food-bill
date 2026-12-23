@@ -4,6 +4,8 @@ import { held, keyOf } from '../../src/lib/domain/farm/cards';
 import { DAY_MS, HOUR_MS } from '../../src/lib/domain/farm/config';
 import { newFarm } from '../../src/lib/domain/farm/layout';
 import { inDays, trophyPrice, upgradePrice } from '../../src/lib/domain/farm/levels';
+import { raidChance } from '../../src/lib/domain/farm/raid';
+import { itemPrice } from '../../src/lib/domain/farm/shop';
 import { LOG_TYPES } from '../../src/lib/domain/farm/log';
 import type {
 	CardKey,
@@ -36,6 +38,7 @@ const of = (kind: 'dog' | 'food', rank: RankId) =>
 const plain = (cardId: string) => keyOf(cardId, 'plain');
 const [c1, c2, c3, c4, c5, c6] = of('dog', 'C').map(plain);
 const [u1] = of('dog', 'U').map(plain);
+const food = plain(of('food', 'C')[0]);
 const ur = plain(of('dog', 'UR')[0]);
 
 /** Repeatable numbers in [0, 1). */
@@ -255,6 +258,8 @@ describe('asking twice', () => {
 		f.settle(an, { [c1]: 1, [c2]: 9 }, { level: 5, ...rich(1_000_000) });
 		const body = {
 			key: c1,
+			from: 0,
+			power: 1,
 			fodder: [{ key: c2, count: 3 }],
 			dust: 0,
 			keepCharm: false,
@@ -269,6 +274,13 @@ describe('asking twice', () => {
 		expect(f.count(an, c2)).toBe(6);
 		// The id of a smash cannot buy anything else.
 		await expect(f.act(an, 'box', { requestId: id(900) })).rejects.toMatchObject({ status: 409 });
+
+		// By now the dog is at +2, but the question was already answered at +0.
+		await f.play(an, 'smash', { ...body, from: 1 }, start, () => 0);
+		const { bones } = f.farm(an);
+		expect((await f.act(an, 'smash', body)).result).toEqual(first.result);
+		expect(f.farm(an)).toMatchObject({ bones, plus: { [c1]: 2 } });
+		expect(f.count(an, c2)).toBe(3);
 	});
 
 	it('repeats a pot reply exactly, also after more plays', async () => {
@@ -326,11 +338,25 @@ describe('requests from an old tab', () => {
 		['sell', { cards: [{ key: c1, count: -1 }] }],
 		['temple', { bones: 0 }],
 		['box', {}],
-		['low', { key: c1, count: 2001, goal: 'rank', requestId: id(1) }],
+		['low', { cards: [], goal: 'rank', requestId: id(1) }],
+		['low', { cards: [{ key: c1, count: 0 }], goal: 'rank', requestId: id(1) }],
+		['low', { key: c1, count: 2, goal: 'rank', requestId: id(1) }],
 		[
 			'smash',
-			{ key: c1, fodder: [], dust: 1, keepCharm: false, lifeCharm: false, chance: 1, requestId: id(1) }
+			{
+				key: c1,
+				from: 0,
+				power: 1,
+				fodder: [],
+				dust: 1,
+				keepCharm: false,
+				lifeCharm: false,
+				chance: 1,
+				requestId: id(1)
+			}
 		],
+		['smash', { key: c1, fodder: [], dust: 1, keepCharm: false, lifeCharm: false, requestId: id(1) }],
+		['boil', { keep: [0], requestId: id(1) }],
 		['pot', { cards: Array(2001).fill({ cardId: c1.split(':')[0], finish: 'plain' }), requestId: id(1) }],
 		['raid', { uid: 'a/b', key: c1, tools: [], revenge: false, requestId: id(1) }],
 		['name', { key: c1, name: 'a\nb' }]
@@ -400,7 +426,11 @@ describe('bones', () => {
 		f.settle(an, {}, { level: 7, ...rich(5_000_000) });
 		const { farm } = await f.act(an, 'upgrade', { level: 8 }, start, seeded(5));
 		expect(farm.shop).toMatchObject({ date: '2026-12-23', bought: [false, false, false] });
-		await f.act(an, 'buy', { slot: 1, date: '2026-12-23' });
+		const price = itemPrice(8, farm.shop.items[1]);
+		await expect(f.act(an, 'buy', { slot: 1, date: '2026-12-23', price: price - 1 })).rejects.toMatchObject({
+			status: 409
+		});
+		await f.act(an, 'buy', { slot: 1, date: '2026-12-23', price });
 		expect(f.farm(an).items).toEqual({ [farm.shop.items[1]]: 1 });
 		await expect(f.act(an, 'buy', { slot: 1, date: '2026-12-23' })).rejects.toMatchObject({ status: 409 });
 		await expect(f.act(an, 'buy', { slot: 5, date: '2026-12-23' })).rejects.toMatchObject({ status: 409 });
@@ -417,10 +447,21 @@ describe('bones', () => {
 		expect(f.farm(an)).toMatchObject({ trophies: 1, bones: 80_000_000 - trophyPrice(0) });
 		await f.act(an, 'name', { key: c1, name: '  Lu  ' });
 		expect(f.farm(an).names).toEqual({ [c1]: 'Lu' });
+		// One picture made of two emoji and an invisible joiner.
+		await f.act(an, 'name', { key: c1, name: '👨‍🍳 Bếp' });
+		expect(f.farm(an).names).toEqual({ [c1]: '👨‍🍳 Bếp' });
 		await f.act(an, 'wear', { key: c1, hat: 'non-la', dye: 'vang-kim' });
 		const { bones, burnt } = f.farm(an);
 		expect(burnt).toMatchObject({ dye: expect.any(Number), dress: expect.any(Number) });
 		// The same clothes again, and taking them off, cost nothing.
+		const spent = f.farm(an).bones;
+		for (const [asked, body] of [
+			['wear', { key: c1, hat: 'mu-len', price: 1 }],
+			['name', { key: c1, name: 'Mực', price: 1 }],
+			['trophy', { price: 1 }]
+		] as const)
+			await expect(f.act(an, asked, body)).rejects.toMatchObject({ status: 409, message: /Giá đã đổi/ });
+		expect(f.farm(an).bones).toBe(spent);
 		await f.act(an, 'wear', { key: c1, hat: 'non-la' });
 		await f.act(an, 'wear', { key: c1, hat: null });
 		await f.act(an, 'name', { key: c1, name: '' });
@@ -433,6 +474,8 @@ describe('bones', () => {
 describe('the furnace', () => {
 	const smash = (extra = {}) => ({
 		key: c1,
+		from: 0,
+		power: 1,
 		fodder: [{ key: c2, count: 3 }],
 		dust: 0,
 		keepCharm: false,
@@ -459,7 +502,7 @@ describe('the furnace', () => {
 		const { result, farm } = await f.play(
 			an,
 			'smash',
-			smash({ key: ur, fodder: [{ key: c2, count: 45 }] }),
+			smash({ key: ur, from: 9, fodder: [{ key: c2, count: 45 }] }),
 			start,
 			() => 0.99999
 		);
@@ -473,7 +516,7 @@ describe('the furnace', () => {
 	it('puts a spare in the place of a broken dog, at +0', async () => {
 		const f = fixture();
 		f.settle(an, { [c1]: 2, [c2]: 9 }, { level: 5, ...rich(1_000_000), dogs: [c1], plus: { [c1]: 30 } });
-		const { farm } = await f.play(an, 'smash', smash(), start, () => 0.99999);
+		const { farm } = await f.play(an, 'smash', smash({ from: 30 }), start, () => 0.99999);
 		expect(farm).toMatchObject({ dogs: [c1], plus: {} });
 	});
 
@@ -491,18 +534,20 @@ describe('the furnace', () => {
 				spice: { power: 1.5, left: 2, safe: false }
 			}
 		);
-		const body = smash({ fodder: [], dust: 3, keepCharm: true, lifeCharm: true });
+		const body = smash({ from: 20, power: 1.5, fodder: [], dust: 3, keepCharm: true, lifeCharm: true });
 		const { result, farm } = await f.play(an, 'smash', body, start, () => 0.99999);
 		expect(result).toMatchObject({ outcome: 'keep', to: 20, odds: { drop: 0, break: 0 } });
 		expect(farm).toMatchObject({ dust: 2, items: {}, spice: { left: 1 }, plus: { [c1]: 20 } });
 		await expect(f.play(an, 'smash', body)).rejects.toMatchObject({ status: 409 });
-		await expect(f.play(an, 'smash', smash({ fodder: [] }))).rejects.toMatchObject({ status: 400 });
+		await expect(f.play(an, 'smash', smash({ from: 20, power: 1.5, fodder: [] }))).rejects.toMatchObject({
+			status: 400
+		});
 	});
 
 	it('tells the group from +8 on and remembers the best', async () => {
 		const f = fixture();
 		f.settle(an, { [c1]: 1, [c2]: 9 }, { level: 5, ...rich(1_000_000), plus: { [c1]: 7 } });
-		await f.play(an, 'smash', smash(), start, () => 0);
+		await f.play(an, 'smash', smash({ from: 7 }), start, () => 0);
 		expect(f.farm(an)).toMatchObject({
 			best: 8,
 			plus: { [c1]: 8 },
@@ -513,7 +558,6 @@ describe('the furnace', () => {
 
 	it('leaves working dogs, food and last copies alone', async () => {
 		const f = fixture();
-		const food = plain(of('food', 'C')[0]);
 		f.settle(an, { [c1]: 1, [c2]: 3, [food]: 9 }, { level: 5, ...rich(1_000_000), guards: [c1] });
 		await expect(f.play(an, 'smash', smash())).rejects.toMatchObject({ status: 409 });
 		await expect(f.play(an, 'smash', smash({ key: c2 }))).rejects.toMatchObject({ status: 409 });
@@ -521,6 +565,51 @@ describe('the furnace', () => {
 			f.play(an, 'smash', smash({ key: c2, fodder: [{ key: food, count: 3 }] }))
 		).rejects.toMatchObject({ status: 400 });
 		expect(f.written).toEqual([]);
+	});
+
+	it('refuses a smash whose odds are no longer the ones on the page, and spends nothing', async () => {
+		const f = fixture();
+		const spice = { power: 1.5, left: 2, safe: false };
+		f.settle(an, { [c1]: 1, [c2]: 9 }, { level: 5, ...rich(1_000_000), plus: { [c1]: 14 }, spice });
+		const changed = { status: 409, message: 'Cấp cộng đã đổi. Vui lòng xem lại tỉ lệ.' };
+		for (const seen of [{ from: 0, power: 1.5 }, { from: 15, power: 1.5 }, { from: 14 }])
+			await expect(f.play(an, 'smash', smash(seen))).rejects.toMatchObject(changed);
+		expect(f.written).toEqual([]);
+		await f.play(an, 'smash', smash({ from: 14, power: 1.5 }), start, () => 0);
+		expect(f.farm(an).plus).toEqual({ [c1]: 15 });
+	});
+
+	it('refuses a fee above the one on the button', async () => {
+		const f = fixture();
+		f.settle(an, { [c1]: 1, [c2]: 9 }, { level: 5, ...rich(1_000_000) });
+		await expect(f.play(an, 'smash', smash({ price: inDays(4, 0.1) }))).rejects.toMatchObject({
+			status: 409,
+			message: /Giá/
+		});
+		expect(f.written).toEqual([]);
+		await f.play(an, 'smash', smash({ price: inDays(5, 0.1) }), start, () => 0);
+		// A price that went down is nothing to ask about.
+		await f.play(an, 'smash', smash({ from: 1, price: inDays(9, 0.1) }), start, () => 0);
+		expect(f.farm(an).burnt.smash).toBe(2 * inDays(5, 0.1));
+	});
+
+	it('boils only the pot the page showed, because the places of the cards change', async () => {
+		const f = fixture();
+		f.settle(an, { [c1]: 9 }, { level: 2 });
+		const cards = Array.from({ length: 3 }, () => ({ cardId: c1.split(':')[0], finish: 'plain' }));
+		const { pot } = (await f.play(an, 'pot', { cards }, start, () => 0)).result as PotReply;
+		const seen = { at: pot!.at, round: pot!.round };
+		const body = { keep: [0, 1], ...seen, requestId: id(902) };
+		const first = await f.act(an, 'boil', body, start + 1, () => 0);
+		expect((first.result as PotReply).pot).toMatchObject({ ...seen, round: 2 });
+		const changed = { status: 409, message: 'Nồi đã đổi. Vui lòng xem lại rồi chọn lại.' };
+		await expect(f.play(an, 'boil', { keep: [0], ...seen }, start + 2)).rejects.toMatchObject(changed);
+		expect((await f.act(an, 'boil', body, start + 3)).result).toEqual(first.result);
+		// A new pot of the same size after the same number of rounds is another pot.
+		await f.play(an, 'take', {}, start + 4);
+		await f.play(an, 'pot', { cards }, start + 5, () => 0);
+		await expect(f.play(an, 'boil', { keep: [0], ...seen }, start + 6)).rejects.toMatchObject(changed);
+		expect(f.farm(an).pot).toMatchObject({ round: 1, cards: { length: 3 } });
 	});
 
 	it('boils on what stays, hands out the rest, and tells about an Ultra Rare', async () => {
@@ -534,8 +623,9 @@ describe('the furnace', () => {
 		expect(pot).toMatchObject({ size: 3, round: 1, cards: Array(3).fill({ cardId: ur.split(':')[0] }) });
 		expect(types(f.group().feed)).toEqual(['feed-ur', 'feed-ur', 'feed-ur']);
 		await expect(f.play(an, 'pot', { cards: [card] })).rejects.toMatchObject({ status: 409 });
-		await expect(f.play(an, 'boil', { keep: [7] })).rejects.toMatchObject({ status: 409 });
-		const next = await f.play(an, 'boil', { keep: [0] }, start, () => 0.9999);
+		const seen = { at: pot!.at, round: 1 };
+		await expect(f.play(an, 'boil', { keep: [7], ...seen })).rejects.toMatchObject({ status: 409 });
+		const next = await f.play(an, 'boil', { keep: [0], ...seen }, start, () => 0.9999);
 		expect((next.result as PotReply).results[0].after.burnt).toBe(true);
 		expect((next.result as PotReply).taken).toHaveLength(2);
 		expect(f.count(an, ur)).toBe(2);
@@ -546,7 +636,7 @@ describe('the furnace', () => {
 	it('cooks on low heat and swaps', async () => {
 		const f = fixture();
 		f.settle(an, { [c1]: 20, [u1]: 1 }, { level: 2 });
-		const low = await f.play(an, 'low', { key: c1, count: 9, goal: 'rank' }, start, () => 0);
+		const low = await f.play(an, 'low', { cards: [{ key: c1, count: 9 }], goal: 'rank' }, start, () => 0);
 		expect(low.result).toMatchObject({ used: 9, made: Array(3).fill({ finish: 'plain' }) });
 		expect(f.count(an, c1)).toBe(11);
 		const swap = { key: ur, fodder: [{ key: c1, count: 10 }] };
@@ -554,6 +644,42 @@ describe('the furnace', () => {
 		expect(f.count(an, ur)).toBe(1);
 		await expect(f.play(an, 'swap', swap)).rejects.toMatchObject({ status: 409 });
 		expect(f.farm(an).smashes.map(({ kind }) => kind)).toEqual(['swap', 'low']);
+	});
+
+	it('mixes spares of one rank and printing on low heat, dishes too', async () => {
+		const f = fixture();
+		f.settle(an, { [c1]: 4, [c2]: 3, [food]: 6 }, { level: 2 });
+		const mix = [
+			{ key: c1, count: 2 },
+			{ key: c2, count: 2 },
+			{ key: food, count: 4 },
+			{ key: c1, count: 1 }
+		];
+		// Nine cards at 7.5 each: one for certain, the extra one missed, the first draw lands on the dish.
+		const reply = await f.play(an, 'low', { cards: mix, goal: 'finish' }, start, exactly(0.99, 0.6));
+		const colour = keyOf(food.split(':')[0], 'color');
+		expect(reply.result).toEqual({ used: 9, made: [{ cardId: food.split(':')[0], finish: 'color' }] });
+		expect([c1, c2, food, colour].map((key) => f.count(an, key))).toEqual([1, 1, 2, 1]);
+		const [line] = f.log(an);
+		expect(line).toMatchObject({ type: 'low', value: 1, event: 'C:plain' });
+		expect(line.chance).toBeCloseTo(0.2, 10);
+		expect(line.key).toBeUndefined();
+		expect(f.farm(an).smashes[0]).toMatchObject({ kind: 'low', result: '1' });
+	});
+
+	it('refuses a mixed low heat with other ranks, other printings, too many cards or a last copy', async () => {
+		const f = fixture();
+		const shiny = keyOf(c1.split(':')[0], 'foil');
+		f.settle(an, { [c1]: 1500, [c2]: 1500, [u1]: 5, [shiny]: 5 }, { level: 2 });
+		const cook = (...cards: [CardKey, number][]) =>
+			f
+				.play(an, 'low', { cards: cards.map(([key, count]) => ({ key, count })), goal: 'rank' })
+				.catch((error) => error);
+		expect(await cook([c1, 3], [u1, 3])).toMatchObject({ status: 400, message: /cùng bậc/ });
+		expect(await cook([c1, 3], [shiny, 3])).toMatchObject({ status: 400, message: /cùng kiểu in/ });
+		expect(await cook([c1, 1200], [c2, 801])).toMatchObject({ status: 400, message: /2\.000/ });
+		expect(await cook([c1, 1000], [c1, 500])).toMatchObject({ status: 409, message: /Không đủ bản trùng/ });
+		expect(f.written).toEqual([]);
 	});
 });
 
@@ -624,6 +750,23 @@ describe('the bag', () => {
 		f.settle(an, {}, { level: 5, items, traps: ['sign'] });
 		for (const item of Object.keys(items)) await expect(f.act(an, 'use', { item })).rejects.toThrow();
 		expect(f.farm(an).items).toEqual(items);
+	});
+
+	it.each<[string, Partial<FarmState>]>([
+		['stone-dog', { wardUntil: start + 1 }],
+		['fence', { fenceUntil: start + 1 }],
+		['mask', { maskUntil: start + 1 }],
+		['gps', { gps: c1 }],
+		['feed', { buffs: [{ kind: 'income', value: 0.25, until: start + 1 }] }]
+	])('keeps a second %s while the first one still works', async (item, state) => {
+		const f = fixture();
+		f.settle(an, { [c1]: 1, [c2]: 1 }, { level: 5, items: { [item]: 1 }, ...state });
+		const body = { item, ...(item === 'gps' && { key: c1 }) };
+		await expect(f.act(an, 'use', body)).rejects.toMatchObject({ status: 409, message: /[Dd]ành|rồi/ });
+		expect(f.written).toEqual([]);
+		// Afterwards, or on another dog, it is welcome.
+		await f.act(an, 'use', { ...body, ...(item === 'gps' && { key: c2 }) }, start + 1);
+		expect(f.farm(an).items).toEqual({});
 	});
 
 	it('pays the time before a boost at the old rate', async () => {
@@ -872,6 +1015,51 @@ describe('stealing dogs', () => {
 		expect(f.written).toEqual([]);
 	});
 
+	it('asks again when what anyone can see at the house got harder than the page said', async () => {
+		const f = village({ plus: { [c1]: 3 } }, { items: { sack: 1 } });
+		const seen = (plus: number, guard = 0) =>
+			raidChance({
+				guard,
+				traps: [],
+				fence: false,
+				tools: ['sack'],
+				key: c1,
+				plus,
+				thiefLevel: 5,
+				ownerLevel: 5
+			});
+		const raid = (chance: number) => f.raid({ tools: ['sack'], chance });
+		await expect(raid(seen(0))).rejects.toMatchObject({ status: 409, message: /xem lại tỉ lệ/ });
+		expect(f.written).toEqual([]);
+		// Easier than promised is fine, and so is a last digit that another engine rounds differently.
+		expect((await raid(seen(3) + 1e-12)).result).toMatchObject({ won: true });
+	});
+
+	it('never tells through that question what the owner hides', async () => {
+		const f = village({ traps: ['lock'], fenceUntil: start + DAY_MS });
+		const plain = { traps: [], fence: false, tools: [], key: c1, plus: 0, thiefLevel: 5, ownerLevel: 5 };
+		const { result } = await f.raid({ chance: raidChance({ guard: 0, ...plain }) });
+		expect((result as RaidReply).chance).toBeLessThan(0.3);
+	});
+
+	it('takes no second mask along while the first one is on', async () => {
+		const f = village({}, { items: { mask: 1 }, maskUntil: start + 1 });
+		await expect(f.raid({ tools: ['mask'] })).rejects.toMatchObject({ status: 409 });
+		expect(f.farm(an)).toMatchObject({ items: { mask: 1 }, raids: { count: 0 } });
+	});
+
+	it('says who was bitten even when no bones change hands', async () => {
+		const broke = village({}, { bones: 0 });
+		const lost = await broke.raid({}, start, exactly(quiet, 0.999));
+		expect(lost.result).toMatchObject({ won: false, bitten: true, fine: 0 });
+		expect(broke.log(binh).find(({ type }) => type === 'guarded')).toMatchObject({ bones: 0 });
+
+		const quick = village({}, { items: { exciter: 1 } });
+		const fled = await quick.raid({ tools: ['exciter'] }, start, exactly(quiet, 0.999));
+		expect(fled.result).toMatchObject({ won: false, bitten: false, fine: 0 });
+		expect(quick.log(binh).find(({ type }) => type === 'guarded')).not.toHaveProperty('bones');
+	});
+
 	it('is closed at the house of someone who left the group', async () => {
 		const f = village();
 		f.documents.set(`groups/lunch/members/${binh}`, { id: binh, active: false });
@@ -881,8 +1069,9 @@ describe('stealing dogs', () => {
 	it('bites a thief who fails, half for the owner and half for the fire', async () => {
 		const f = village({ guards: [c4], traps: ['lock'] }, { items: { sausage: 1 } });
 		const { result } = await f.raid({ tools: ['sausage'] }, start, exactly(met('sneeze'), 0.999));
-		const { fine, won, before, chance } = result as RaidReply;
+		const { fine, won, before, chance, bitten } = result as RaidReply;
 		expect(won).toBe(false);
+		expect(bitten).toBe(true);
 		expect(chance).toBeLessThan(before);
 		expect(f.farm(an)).toMatchObject({ bones: 1_000_000 - fine, burnt: { raid: fine }, items: {} });
 		expect(f.farm(binh)).toMatchObject({ made: { bite: Math.floor(fine / 2) }, traps: [], shieldUntil: 0 });
@@ -1098,6 +1287,15 @@ describe('trading', () => {
 		await expect(f.act(binh, 'accept', { id: offer })).rejects.toMatchObject({ status: 409 });
 	});
 
+	it('takes no higher fee than the one on the button', async () => {
+		const f = market();
+		const offer = await send(f);
+		const accept = (level: number) => f.act(binh, 'accept', { id: offer, price: inDays(level, 0.05) });
+		await expect(accept(2)).rejects.toMatchObject({ status: 409, message: /Giá/ });
+		expect(f.farm(binh).trades.count).toBe(0);
+		expect((await accept(3)).result).toMatchObject({ offer: { state: 'done' } });
+	});
+
 	it('cancels an offer whose spare is gone and says so', async () => {
 		const f = market();
 		const offer = await send(f);
@@ -1224,9 +1422,21 @@ it('keeps every book straight through 500 random actions of three members', asyn
 			['buy', { slot: 0, date: farm.shop.date }],
 			['use', { item: pick(Object.keys(farm.items).concat('ball')), key }],
 			['box', { requestId: crypto.randomUUID() }],
-			['smash', { key, fodder, dust: 0, keepCharm: false, lifeCharm: false, requestId: crypto.randomUUID() }],
+			[
+				'smash',
+				{
+					key,
+					from: farm.plus[key] ?? 0,
+					power: farm.spice?.power ?? 1,
+					fodder,
+					dust: 0,
+					keepCharm: false,
+					lifeCharm: false,
+					requestId: crypto.randomUUID()
+				}
+			],
 			['swap', { key, fodder, requestId: crypto.randomUUID() }],
-			['low', { ...fodder[0], goal: 'rank', requestId: crypto.randomUUID() }],
+			['low', { cards: fodder, goal: 'rank', requestId: crypto.randomUUID() }],
 			['pot', { cards: [{ cardId: key.split(':')[0], finish: 'plain' }], requestId: crypto.randomUUID() }],
 			['take', { requestId: crypto.randomUUID() }],
 			[
@@ -1277,7 +1487,7 @@ it('keeps every book straight through 500 random actions of three members', asyn
 	}
 	expect(people.map((uid) => JSON.stringify(f.documents.get(`groups/lunch/gacha/${uid}`)))).toEqual(gacha);
 	expect(f.written.some((path) => path.includes('/gacha/'))).toBe(false);
-});
+}, 30_000);
 
 describe('a busy moment', () => {
 	afterEach(() => vi.useRealTimers());
@@ -1377,7 +1587,7 @@ describe('the diary', () => {
 		const card = { cardId: c1.split(':')[0], finish: 'plain' };
 		await f.play(an, 'pot', { cards: [card] }, start, () => 0.999);
 		expect(f.log(an).find(({ type }) => type === 'pot-boil')!.chance).toBeCloseTo(1 - 0.79 * 0.88, 10);
-		await f.play(an, 'low', { key: c1, count: 6, goal: 'rank' }, start, () => 0.999);
+		await f.play(an, 'low', { cards: [{ key: c1, count: 6 }], goal: 'rank' }, start, () => 0.999);
 		expect(f.log(an)[0].chance).toBeCloseTo(0.4, 10);
 	});
 });

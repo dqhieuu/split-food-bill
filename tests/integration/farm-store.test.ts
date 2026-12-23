@@ -134,6 +134,8 @@ describe('the farm on a real database', () => {
 		await village({ [c1]: 1, [c2]: 9 });
 		const body = {
 			key: c1,
+			from: 0,
+			power: 1,
 			fodder: [{ key: c2, count: 3 }],
 			dust: 0,
 			keepCharm: false,

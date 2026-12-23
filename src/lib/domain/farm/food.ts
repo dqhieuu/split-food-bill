@@ -63,9 +63,16 @@ function boost(f: FarmState, buff: Buff): FarmState {
 		);
 	return withBuff(f, buff);
 }
+/** The same again while the first still works would mostly run beside it, so it stays in the pantry. */
+function another(f: FarmState, buff: Buff, now: Time): FarmState {
+	const { kind, value } = buff;
+	if (f.buffs.some((other) => other.kind === kind && other.value === value && other.until > now))
+		throw wasted('Món cùng cỡ vẫn còn tác dụng. Hết rồi hãy dọn tiếp, để dành nhé.');
+	return boost(f, buff);
+}
 /** Feed from a box: a quarter more for half a day. */
 export const startFeed = (f: FarmState, now: Time): FarmState =>
-	boost(settle(f, now), { kind: 'income', value: 0.25, until: now + 12 * HOUR_MS });
+	another(settle(f, now), { kind: 'income', value: 0.25, until: now + 12 * HOUR_MS }, now);
 /** The next local midnight, when the farm may have another meal. */
 const dayEnd = (now: Time): Time => Date.parse(`${localDate(new Date(now))}T00:00:00+07:00`) + DAY_MS;
 const checkSpice = (f: FarmState) => {
@@ -84,8 +91,11 @@ function serve(f: FarmState, cardId: string, now: Time): FarmState {
 		return { ...f, spice: { power: value, left: 1, safe: cardId === 'thien-cau-an-trang' } };
 	}
 	// Behind a stronger dish, shrimp paste still gives a masked thief away.
-	if (cardId === 'mam-tom') return withBuff(f, { kind: 'guard', value, until });
-	if (value < 50) return boost(f, { kind: 'guard', value, until });
+	if (cardId === 'mam-tom') {
+		if (smells(f, now)) throw wasted('Ngoài cổng vẫn còn nồng mùi mắm tôm. Để dành nhé.');
+		return withBuff(f, { kind: 'guard', value, until });
+	}
+	if (value < 50) return another(f, { kind: 'guard', value, until }, now);
 	if (f.drunkGate) throw new DomainError('Mâm cầy tơ vẫn còn nguyên ngoài cổng.', 409);
 	return { ...f, drunkGate: true };
 }
@@ -165,15 +175,14 @@ export function cook(f: FarmState, id: RecipeId, now: Time): FarmState {
 	};
 	switch (id) {
 		case 'puppy':
-			return boost(known, { kind: 'income', value: 0.25, until: now + 2 * DAY_MS });
+			return another(known, { kind: 'income', value: 0.25, until: now + 2 * DAY_MS }, now);
 		case 'breakfast':
 			checkSpice(f);
 			return { ...known, spice: { power: 1.5, left: 3, safe: false } };
 		case 'bread':
-			return boost(known, { kind: 'guard', value: 25, until: now + 3 * DAY_MS });
+			return another(known, { kind: 'guard', value: 25, until: now + 3 * DAY_MS }, now);
 		case 'feast':
-			if (f.wardUntil >= now + 2 * DAY_MS)
-				throw wasted('Trại đang được bảo vệ lâu hơn thế rồi. Để dành nhé.');
+			if (f.wardUntil > now) throw wasted('Trại đang được bảo vệ rồi. Hết hãy nhậu tiếp, để dành nhé.');
 			return { ...known, wardUntil: now + 2 * DAY_MS };
 		case 'hotdog':
 			return addBox(known, 'great');

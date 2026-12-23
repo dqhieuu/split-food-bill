@@ -7,6 +7,7 @@ import {
 	boxesReady,
 	itemOdds,
 	luckOf,
+	nextKind,
 	startClock,
 	startClover,
 	startFortune,
@@ -14,7 +15,14 @@ import {
 } from '../../src/lib/domain/farm/boxes';
 import { keyOf, parseKey } from '../../src/lib/domain/farm/cards';
 import { combine, h, percents, secure, walk } from '../../src/lib/domain/farm/chance';
-import { FINISH_FACTOR, HOUR_MS, RANK_INCOME, SELL_DAYS } from '../../src/lib/domain/farm/config';
+import {
+	FINISH_FACTOR,
+	HOUR_MS,
+	MAX_POT_CARDS,
+	RANK_INCOME,
+	SELL_DAYS,
+	plusBonus
+} from '../../src/lib/domain/farm/config';
 import { ITEMS, ITEM_LIMIT, addItem, merge, takeItem } from '../../src/lib/domain/farm/items';
 import { newFarm } from '../../src/lib/domain/farm/layout';
 import { boil, lowHeat, lowNeed, potBonus, potOdds, reachIn, startPot } from '../../src/lib/domain/farm/pot';
@@ -30,9 +38,13 @@ import {
 import {
 	BAR,
 	FODDER,
+	PAYS_UP_TO,
 	barFill,
 	fodderPoints,
+	medalGoal,
+	medalRank,
 	plusIncome,
+	plusRanking,
 	reachChance,
 	smash,
 	smashOdds
@@ -203,6 +215,31 @@ describe('smashing', () => {
 		expect(Math.abs(reached / tries - exact)).toBeLessThan(4 * Math.sqrt((exact * (1 - exact)) / tries));
 	});
 
+	it('gives the endless medal a new step at every doubling', () => {
+		expect([0, 1, 2, 3, 4, 7, 8, 16, 31, 32].map(medalRank)).toEqual([0, 0, 1, 1, 2, 2, 3, 4, 4, 5]);
+		expect([0, 1, 2, 3, 4].map(medalGoal)).toEqual([2, 4, 8, 16, 32]);
+		for (let rank = 1; rank <= 40; rank++) {
+			expect([medalRank(2 ** rank - 1), medalRank(2 ** rank)]).toEqual([rank - 1, rank]);
+			expect(medalGoal(medalRank(2 ** rank))).toBe(2 ** (rank + 1));
+		}
+	});
+
+	it('ranks everyone by best plus level, and equals share a place', () => {
+		const people = [
+			{ uid: 'an', best: 4 },
+			{ uid: 'binh', best: 9 },
+			{ uid: 'chi', best: 4 },
+			{ uid: 'dung', best: 0 }
+		];
+		expect(plusRanking(people).map(({ uid, place }) => [uid, place])).toEqual([
+			['binh', 1],
+			['an', 2],
+			['chi', 2],
+			['dung', 4]
+		]);
+		expect(plusRanking([])).toEqual([]);
+	});
+
 	it('counts fodder by rank and printing', () => {
 		expect(FODDER).toEqual({ C: 1, U: 2, R: 5, SR: 10, SSR: 28, UR: 90 });
 		expect(BAR).toEqual({ C: 3, U: 5, R: 8, SR: 14, SSR: 25, UR: 45 });
@@ -216,6 +253,16 @@ describe('smashing', () => {
 		expect(barFill(key('C'), 1.5)).toBe(0.5);
 		expect(barFill(key('C'), 99)).toBe(1);
 		expect(plusIncome(5)).toBeCloseTo(0.2585, 4);
+	});
+
+	it('knows where smashing stops paying off, as the design says', () => {
+		const gain = (level: number) => {
+			const { up, keep, drop } = smashOdds(level);
+			const worth = (plus: number) => 1 + plusBonus(plus);
+			return up * worth(level) + keep * worth(level - 1) + drop * worth(level - 2) - worth(level - 1);
+		};
+		expect(PAYS_UP_TO).toBe(5);
+		for (let level = 2; level < 200; level++) expect(gain(level) > 0, `+${level}`).toBe(level <= PAYS_UP_TO);
 	});
 });
 
@@ -352,18 +399,82 @@ describe('the pot', () => {
 			'9.37',
 			'10.68'
 		]);
-		const plain: PotCard = { cardId: card('C'), finish: 'plain' };
-		expect(lowHeat(plain, 6, 'rank', from(0.3999, 0)).made).toHaveLength(2);
-		const { made, used } = lowHeat(plain, 6, 'rank', from(0.4001, 0));
+		const plain = key('C');
+		expect(lowHeat([{ key: plain, count: 6 }], 'rank', from(0.3999, 0)).made).toHaveLength(2);
+		const { made, used } = lowHeat([{ key: plain, count: 6 }], 'rank', from(0.4001, 0));
 		expect(used).toBe(6);
 		expect(made).toHaveLength(1);
 		expect(parseKey(keyOf(made[0].cardId, 'plain'))!.card).toMatchObject({ rank: 'U', kind: 'dog' });
-		expect(lowHeat(plain, 15, 'finish', from(0.5)).made).toEqual(
-			Array(2).fill({ ...plain, finish: 'color' })
+		expect(lowHeat([{ key: plain, count: 15 }], 'finish', from(0.5)).made).toEqual(
+			Array(2).fill({ cardId: card('C'), finish: 'color' })
 		);
-		expect(() => lowHeat({ cardId: card('UR'), finish: 'plain' }, 9, 'rank', from(0))).toThrow();
-		expect(() => lowHeat({ ...plain, finish: 'prism' }, 9, 'finish', from(0))).toThrow();
-		expect(() => lowHeat(plain, 0, 'rank', from(0))).toThrow();
+	});
+
+	it('mixes cards on low heat and draws each result by how many copies went in', () => {
+		const [one, two] = cardsOfRank('C').filter(({ kind }) => kind === 'dog');
+		const dish = card('C', 'food');
+		const mix = [
+			{ key: keyOf(one.id, 'plain'), count: 2 },
+			{ key: keyOf(two.id, 'plain'), count: 1 },
+			{ key: keyOf(dish, 'plain'), count: 3 },
+			// The same card named twice counts twice.
+			{ key: keyOf(one.id, 'plain'), count: 2 }
+		];
+		// Eight cards at 7.5 each: one for certain and 6.67% of another.
+		const drawn = (u: number) => lowHeat(mix, 'finish', from(0.9, u)).made;
+		expect(drawn(0.24)).toEqual([{ cardId: one.id, finish: 'color' }]);
+		expect(drawn(0.3)).toEqual([{ cardId: two.id, finish: 'color' }]);
+		expect(drawn(0.74)).toEqual([{ cardId: dish, finish: 'color' }]);
+		expect(drawn(ALMOST_ONE)).toEqual([{ cardId: one.id, finish: 'color' }]);
+
+		const many = mix.map(({ key, count }) => ({ key, count: count * 200 }));
+		const random = seeded(5);
+		const seen = { dog: 0, food: 0 };
+		const before = 1600 / lowNeed({ cardId: one.id, finish: 'plain' }, 'rank');
+		for (let i = 0; i < 40; i++) {
+			const { made, used } = lowHeat(many, 'rank', random);
+			expect(used).toBe(1600);
+			expect([Math.floor(before), Math.ceil(before)]).toContain(made.length);
+			for (const { cardId, finish } of made) {
+				const { card } = parseKey(keyOf(cardId, finish))!;
+				expect([card.rank, finish]).toEqual(['U', 'plain']);
+				seen[card.kind]++;
+			}
+		}
+		const total = seen.dog + seen.food;
+		expect(Math.abs(seen.food / total - 3 / 8)).toBeLessThan(4 * Math.sqrt(((3 / 8) * (5 / 8)) / total));
+	});
+
+	it('refuses a low heat it cannot cook', () => {
+		const cook = (cards: [CardKey, number][], goal: 'rank' | 'finish' = 'rank') =>
+			lowHeat(
+				cards.map(([key, count]) => ({ key, count })),
+				goal,
+				from(0)
+			);
+		expect(() =>
+			cook([
+				[key('C'), 3],
+				[key('U'), 3]
+			])
+		).toThrow(/cùng bậc/);
+		expect(() =>
+			cook([
+				[key('C'), 3],
+				[key('C', 'foil'), 3]
+			])
+		).toThrow(/cùng kiểu in/);
+		expect(() => cook([[key('UR'), 9]])).toThrow(/cao nhất/);
+		expect(() => cook([[key('C', 'prism'), 9]], 'finish')).toThrow(/cao nhất/);
+		expect(() => cook([])).toThrow(/trống/);
+		for (const count of [0, -1, 1.5]) expect(() => cook([[key('C'), count]])).toThrow();
+		expect(cook([[key('C'), MAX_POT_CARDS]]).used).toBe(MAX_POT_CARDS);
+		expect(() =>
+			cook([
+				[key('C'), MAX_POT_CARDS],
+				[key('C'), 1]
+			])
+		).toThrow(/2\.000/);
 	});
 });
 
@@ -552,6 +663,23 @@ describe('items and boxes', () => {
 		});
 		expect(kinds).toEqual(['good', 'good', 'good', 'plain']);
 		expect(startFortune(blessed)).toEqual({ ...blessed, fortune: 3 });
+	});
+
+	it('tells the kind of the next box before it is opened', () => {
+		// Two that filled with time, then the given ones from the best down; fortune only touches plain ones.
+		let state = farm({ boxesAt: NOW - 16 * HOUR_MS, boxes: { plain: 2, good: 1, great: 1 }, fortune: 3 });
+		const kinds: string[] = [];
+		for (let seed = 1; boxesReady(state, NOW); seed++) {
+			const told = nextKind(state, NOW);
+			const opened = openBox(state, NOW, seeded(seed));
+			expect(opened.kind).toBe(told);
+			kinds.push(told);
+			state = opened.farm;
+		}
+		expect(kinds).toEqual(['good', 'good', 'great', 'good', 'good', 'plain']);
+		// With none waiting it is the one that is still growing.
+		expect(nextKind(state, NOW)).toBe('plain');
+		expect(nextKind({ ...state, fortune: 1 }, NOW)).toBe('good');
 	});
 });
 

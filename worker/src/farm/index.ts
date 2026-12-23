@@ -9,11 +9,13 @@ import type {
 	Time,
 	TradeOffer
 } from '../../../src/lib/domain/farm/types';
+import type { Marks } from '../../../src/lib/domain/farm/marks';
 import { DomainError } from '../../../src/lib/domain/ledger';
 import type { Bill, LedgerEntry } from '../../../src/lib/domain/types';
 import { requireGroup } from '../groups';
 import type { DataStore, Write } from '../store';
 import { groupActions } from './group';
+import { readMarks } from './marks';
 import { packPot, playActions, unpackPot } from './play';
 import { raidActions, readNeighbours } from './raid';
 import {
@@ -160,7 +162,8 @@ type FarmRead =
 	| { neighbours: Neighbour[]; now: Time }
 	| Diary
 	| { group: FarmGroup; now: Time }
-	| { offers: TradeOffer[] };
+	| { offers: TradeOffer[] }
+	| { marks: Marks };
 
 export async function farmRoute(
 	store: DataStore,
@@ -185,6 +188,8 @@ export async function farmRoute(
 			return { group: currentGroup(await store.get<FarmGroup>(groupPath(groupId)), now), now };
 		case 'trades':
 			return { offers: await readTrades(store, groupId, uid, now) };
+		case 'marks':
+			return { marks: await readMarks(store, groupId) };
 	}
 	throw new DomainError('Không tìm thấy API.', 404);
 }

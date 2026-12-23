@@ -1,5 +1,6 @@
 import type { FinishId } from '../check-in';
 import type { RankId } from '../gacha';
+import type { BoxKind } from './types';
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -47,5 +48,26 @@ export const TROPHY_GROWTH = 1.02;
 
 export const BADGE_BONES = 10_000;
 export const BADGES_PER_DAY = 5;
+/** Letters in the name a member gives a dog. */
+export const NAME_LENGTH = 24;
+/** Points of the weekly table and the box everybody who helped gets for them. */
+export const FEAST_GOALS: { points: number; box: BoxKind }[] = [
+	{ points: 15, box: 'plain' },
+	{ points: 35, box: 'good' },
+	{ points: 70, box: 'great' }
+];
+export const trapPlaces = (level: number): number =>
+	level >= UNLOCK.trap2 ? 2 : level >= UNLOCK.trap1 ? 1 : 0;
+/** An owner away for longer than this has a closed farm. */
+export const CLOSED_AFTER = 3 * DAY_MS;
+/** The same house may be robbed again after this. */
+export const ROB_AGAIN_AFTER = 7 * DAY_MS;
+/** Cards a pot holds, on high and on low heat. */
+export const MAX_POT_CARDS = 2000;
+export const MAX_WISHES = 20;
+/** Offers a member may send a day. Each one writes in someone else's diary. */
+export const OFFERS_A_DAY = 10;
+export const tradesPerDay = (level: number): number => (level >= 45 ? 5 : 3);
+
 /** From this plus level a dog is valuable whatever its rank. */
 export const VALUABLE_PLUS = 5;

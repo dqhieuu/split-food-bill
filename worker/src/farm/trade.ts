@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { move, spare } from '../../../src/lib/domain/farm/cards';
-import { FEE_DAYS, HOUR_MS, UNLOCK } from '../../../src/lib/domain/farm/config';
+import { FEE_DAYS, HOUR_MS, OFFERS_A_DAY, UNLOCK, tradesPerDay } from '../../../src/lib/domain/farm/config';
 import { spend } from '../../../src/lib/domain/farm/income';
 import { inDays } from '../../../src/lib/domain/farm/levels';
 import type { CardKey, FarmState, Time, TradeOffer } from '../../../src/lib/domain/farm/types';
@@ -13,7 +13,9 @@ import {
 	action,
 	cardKey,
 	checkKey,
+	checkPrice,
 	needLevel,
+	shownPrice,
 	today,
 	type Action,
 	type Player,
@@ -21,8 +23,6 @@ import {
 } from './store';
 
 const OFFER_MS = 48 * HOUR_MS;
-/** Offers a member may send a day. Each one writes in someone else's diary. */
-const OFFERS_A_DAY = 10;
 const tradesPath = (groupId: string) => `groups/${groupId}/farmTrades`;
 const tradePath = (groupId: string, id: string) => `${tradesPath(groupId)}/${id}`;
 const isOpen = (offer: TradeOffer, now: Time) => offer.state === 'open' && offer.expiresAt > now;
@@ -34,8 +34,7 @@ const countUp = (counter: { date: string; count: number }, date: string) => ({
 	date: counter.date > date ? counter.date : date,
 	count: countOn(counter, date) + 1
 });
-/** Trades a day: five from level 45. */
-const mayTrade = (farm: FarmState, date: string) => countOn(farm.trades, date) < (farm.level >= 45 ? 5 : 3);
+const mayTrade = (farm: FarmState, date: string) => countOn(farm.trades, date) < tradesPerDay(farm.level);
 
 export async function readTrades(
 	store: DataStore,
@@ -122,7 +121,7 @@ function close({ store, writes, groupId }: Turn, found: TradeOffer, state: Trade
 
 const byId = z.object({ id: z.uuid() }).strict();
 
-const accept = action(byId, async (turn, { id }) => {
+const accept = action(byId.extend({ price: shownPrice }).strict(), async (turn, { id, price: shown }) => {
 	const { me } = turn;
 	const found = await findOffer(turn, id, 'to');
 	const { from, give, want } = found;
@@ -142,6 +141,7 @@ const accept = action(byId, async (turn, { id }) => {
 	if (!mayTrade(me.farm, date)) throw new DomainError('Hôm nay bạn đã hết lượt trao đổi.', 409);
 	if (!mayTrade(friend.farm, date)) throw new DomainError('Hôm nay bên kia đã hết lượt trao đổi.', 409);
 	const fee = (player: Player) => inDays(player.farm.level, FEE_DAYS.trade);
+	checkPrice(fee(me), shown);
 	await turn.advance(friend);
 	// Whatever the reason, their wallet is private.
 	if (friend.farm.bones < fee(friend)) throw new DomainError('Bên kia chưa đổi được lúc này.', 409);
