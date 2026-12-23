@@ -1,0 +1,402 @@
+/* The farm: one drawing with paper dogs on top. Everything that moves is a transform or an opacity. */
+.farm-scene {
+	position: relative;
+	container-type: inline-size;
+	width: 100%;
+	/* Never taller than the window, whatever the width. */
+	max-width: max(18rem, min(72rem, 80svh * 16 / 11));
+	aspect-ratio: 16 / 11;
+	margin-inline: auto;
+	overflow: hidden;
+	contain: layout paint style;
+	border-radius: 0.75rem;
+	background: light-dark(#cfe6d8, #26323f);
+	user-select: none;
+	-webkit-user-select: none;
+}
+.farm-view {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.farm-dark {
+	fill: light-dark(transparent, #0a144080);
+}
+
+.farm-lights {
+	display: none;
+}
+
+:root[data-theme='dark'] .farm-lights {
+	display: inline;
+}
+
+.farm-scene[data-wall='dem-hoa-dang'] {
+	& .farm-dark {
+		fill: light-dark(#0a144060, #0a144080);
+	}
+	& .farm-lights {
+		display: inline;
+	}
+}
+
+/* The last scene is always night. */
+.farm-scene[data-era='8'] .farm-dark {
+	fill: none;
+}
+
+.farm-dog {
+	position: absolute;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	/* The dog itself takes the taps, not the place it left. */
+	pointer-events: none;
+	translate: -50% 0;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.farm-dog:focus-visible {
+	outline: none;
+}
+
+.farm-dog-walk,
+.farm-dog-figure,
+.farm-dog-hop {
+	display: block;
+	position: relative;
+}
+
+.farm-dog-walk {
+	pointer-events: auto;
+	cursor: pointer;
+	translate: 0 var(--sink);
+}
+
+.farm-dog-figure,
+.farm-dog-hop {
+	transform-origin: 50% calc(100% - var(--sink));
+}
+
+.farm-dog img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 4;
+	pointer-events: none;
+}
+
+.farm-dog-shadow {
+	position: absolute;
+	left: 16%;
+	right: 16%;
+	bottom: calc(var(--sink) - 3%);
+	height: 8%;
+	border-radius: 50%;
+	background: #2a180c40;
+}
+
+.farm-dog:focus-visible .farm-dog-walk {
+	outline: 3px solid var(--md-sys-color-primary);
+	outline-offset: -2px;
+	border-radius: 0.5rem;
+	background: #ffffff66;
+}
+
+.farm-hat,
+.farm-collar {
+	position: absolute;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.farm-hat {
+	width: 52%;
+	translate: -50% -62%;
+}
+
+.farm-collar {
+	width: 44%;
+	translate: -50% -50%;
+}
+
+.farm-plus,
+.farm-gain,
+.farm-tag {
+	position: absolute;
+	font-size: clamp(0.5rem, var(--size) * 0.235cqi, 1.125rem);
+	font-weight: 800;
+	line-height: 1.15;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+/*
+ * The badge and the earnings above it hang at a fixed height over the feet, whatever the picture, so that together
+ * they fit between two rows of dogs and never meet.
+ */
+.farm-plus {
+	left: 66%;
+	top: calc(25% - var(--sink));
+	padding: 0 0.3em;
+	border: 1px solid #17120f;
+	border-radius: 0.6em;
+	color: #17120f;
+	background: #ffc83d;
+}
+
+.farm-gain {
+	left: 50%;
+	bottom: calc(77% + var(--sink));
+	letter-spacing: -0.03em;
+	color: #fff3c4;
+	opacity: 0;
+	translate: -50% 0;
+	-webkit-text-stroke: 0.25em #17120f;
+	paint-order: stroke fill;
+}
+
+.farm-gain i {
+	font-style: normal;
+}
+
+/* The unit needs more room than a phone has; the label of the dog still says it. */
+@container (max-width: 40rem) {
+	.farm-gain i {
+		display: none;
+	}
+}
+
+.farm-tag {
+	position: absolute;
+	font-weight: 800;
+	line-height: 1.25;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.farm-plus {
+	left: 72%;
+	padding: 0 0.3em;
+	border: 1.5px solid #17120f;
+	border-radius: 0.6em;
+	font-size: clamp(0.5625rem, 1.5cqi, 0.9375rem);
+	color: #17120f;
+	background: #ffc83d;
+}
+
+.farm-gain {
+	left: 50%;
+	top: 6%;
+	font-size: clamp(0.5625rem, 1.45cqi, 0.9375rem);
+	color: #fff3c4;
+	opacity: 0;
+	translate: -50% 0;
+	-webkit-text-stroke: 3px #17120f;
+	paint-order: stroke fill;
+}
+
+.farm-tag {
+	left: 50%;
+	bottom: calc(var(--sink) - 0.6em);
+	padding: 0.1em 0.5em;
+	border-radius: 0.4em;
+	font-size: clamp(0.625rem, 1.5cqi, 0.9375rem);
+	font-weight: 600;
+	color: #fffaf0;
+	background: #17120fd9;
+	opacity: 0;
+	translate: -50% 0;
+}
+
+.farm-dog:focus-visible .farm-tag {
+	opacity: 1;
+}
+
+.farm-dog:focus-visible {
+	z-index: 20 !important;
+}
+
+@media (hover: hover) {
+	.farm-dog:hover .farm-tag {
+		opacity: 1;
+	}
+	.farm-dog:hover {
+		z-index: 20 !important;
+	}
+}
+
+.farm-glitter {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	pointer-events: none;
+}
+
+.farm-glitter i {
+	position: absolute;
+	left: calc(mod(var(--i) * 37, 97) * 1%);
+	top: calc(mod(var(--i) * 23, 71) * 1% + 4%);
+	width: 3.4%;
+	aspect-ratio: 1;
+	background: #ffe27a;
+	clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+	opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.farm-scene:not(.calm) {
+		& .farm-dog:not(.guard) .farm-dog-walk {
+			animation: farm-walk var(--time) var(--late) linear infinite;
+		}
+		& .farm-dog:not(.guard) .farm-dog-hop {
+			animation:
+				farm-hop var(--time) var(--late) infinite,
+				farm-turn var(--time) var(--late) infinite;
+		}
+		& .farm-gain {
+			animation: farm-gain calc(var(--time) * 2) calc(var(--late) * 1.9) ease-out infinite;
+		}
+		& .farm-glitter i {
+			animation: farm-twinkle 1.8s calc(var(--i) * -0.37s) ease-in-out infinite;
+		}
+		& .farm-dog:focus-visible * {
+			animation-play-state: paused;
+		}
+	}
+	/* Off screen, in a hidden tab or not started yet. */
+	.farm-scene:not(.moving) * {
+		animation-play-state: paused !important;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+	.farm-scene .farm-dog:hover * {
+		animation-play-state: paused;
+	}
+}
+
+@keyframes farm-walk {
+	0%,
+	8% {
+		transform: none;
+	}
+	40%,
+	56% {
+		transform: translateX(var(--go));
+	}
+	88%,
+	100% {
+		transform: none;
+	}
+}
+
+/* Eight hops each way: down, up, down, with a breath at both ends. */
+@keyframes farm-hop {
+	0%,
+	8%,
+	12%,
+	16%,
+	20%,
+	24%,
+	28%,
+	32%,
+	36%,
+	40%,
+	56%,
+	60%,
+	64%,
+	68%,
+	72%,
+	76%,
+	80%,
+	84%,
+	88%,
+	100% {
+		transform: scale(1.06, 0.93);
+		animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+	}
+	10%,
+	14%,
+	18%,
+	22%,
+	26%,
+	30%,
+	34%,
+	38%,
+	58%,
+	62%,
+	66%,
+	70%,
+	74%,
+	78%,
+	82%,
+	86% {
+		transform: translateY(-11%) scale(0.97, 1.05) rotate(2.5deg);
+		animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+	}
+	44%,
+	92% {
+		transform: none;
+		animation-timing-function: ease-in-out;
+	}
+	48% {
+		transform: scale(1.03, 0.97);
+		animation-timing-function: ease-in-out;
+	}
+	52%,
+	96% {
+		transform: scale(0.98, 1.03);
+		animation-timing-function: ease-in-out;
+	}
+}
+
+@keyframes farm-turn {
+	0%,
+	45% {
+		rotate: y 0deg;
+	}
+	49%,
+	93% {
+		rotate: y 180deg;
+	}
+	97%,
+	100% {
+		rotate: y 0deg;
+	}
+}
+
+@keyframes farm-gain {
+	0%,
+	80% {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+	82%,
+	90% {
+		opacity: 1;
+		transform: none;
+	}
+	94%,
+	100% {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+}
+
+@keyframes farm-twinkle {
+	0%,
+	100% {
+		opacity: 0;
+		transform: scale(0.3) rotate(-20deg);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.1) rotate(20deg);
+	}
+}
