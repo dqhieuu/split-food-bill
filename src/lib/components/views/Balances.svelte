@@ -20,14 +20,15 @@
 		SettlementFlowUpdate
 	} from '$lib/domain/types';
 	import type { RunCommand } from '$lib/client/types';
-	import { currency, shortCurrency, dateLabel, cancelledEntryIds, pairBalance } from '$lib/domain/ledger';
+	import { currency, dateLabel, cancelledEntryIds, pairBalance } from '$lib/domain/ledger';
 	import {
 		vietQrPayload,
 		bankNames,
 		qrPaymentMessage,
-		INSTALLMENT_PRESETS,
-		installmentShare,
-		validateInstallmentAmount
+		paymentSliderMin,
+		paymentSliderStep,
+		snapSliderAmount,
+		validatePaymentAmount
 	} from '$lib/domain/qr';
 	import {
 		bankAppsForMember,
@@ -70,18 +71,16 @@
 		recipient: Member;
 		payer: Pick<Member, 'id' | 'name'>;
 	} | null>(null);
-	let paymentMode = $state<'full' | 'installment'>('full');
-	let installmentParts = $state<number | null>(null);
-	let installmentInput = $state('');
+	let amountInput = $state('');
 	let confirmed = $state(false);
 	let qrImage = $state('');
 	let qrError = $state('');
+	let qrStale = $state(false);
 	let qrGeneration = 0;
+	let qrDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 	let mobilePlatform = $state<BankPlatform | null>(null);
 	let selectedBankApp = $state('');
 	const formatVndInput = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
-	const presetAmountLabel = (value: number) =>
-		value >= 1000 && value % 1000 === 0 ? shortCurrency(value) : currency(value);
 	onMount(() => {
 		mobilePlatform = mobileBankPlatform(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
 	});
@@ -113,12 +112,11 @@
 			historyExpanded = [];
 			qrOpen = false;
 			qrPayment = null;
-			paymentMode = 'full';
-			installmentParts = null;
-			installmentInput = '';
+			amountInput = '';
 			confirmed = false;
 			qrImage = '';
 			qrError = '';
+			qrStale = false;
 			billOpen = false;
 			selectedBillId = '';
 		}
@@ -168,34 +166,30 @@
 		return entries.length;
 	}
 	const recipient = $derived(qrPayment?.recipient);
-	const installmentCheck = $derived(
-		qrPayment && paymentMode === 'installment'
-			? validateInstallmentAmount(installmentInput, qrPayment.totalAmount)
-			: null
-	);
-	const installmentError = $derived(
-		installmentCheck && 'error' in installmentCheck ? installmentCheck.error : ''
-	);
-	const activeAmount = $derived(
-		!qrPayment
-			? null
-			: paymentMode === 'full'
-				? qrPayment.totalAmount
-				: installmentCheck && 'amount' in installmentCheck
-					? installmentCheck.amount
-					: null
-	);
+	const amountCheck = $derived(qrPayment ? validatePaymentAmount(amountInput, qrPayment.totalAmount) : null);
+	const amountError = $derived(amountCheck && 'error' in amountCheck ? amountCheck.error : '');
+	const activeAmount = $derived(amountCheck && 'amount' in amountCheck ? amountCheck.amount : null);
 	const remainingAfterPayment = $derived(
 		qrPayment && activeAmount !== null ? qrPayment.totalAmount - activeAmount : null
 	);
-	const isInstallmentPayment = $derived(
-		!!qrPayment &&
-			paymentMode === 'installment' &&
-			activeAmount !== null &&
-			activeAmount < qrPayment.totalAmount
+	const isPartialPayment = $derived(
+		!!qrPayment && activeAmount !== null && activeAmount < qrPayment.totalAmount
 	);
 	const activeDescription = $derived(
-		qrPayment ? qrPaymentMessage(qrPayment.payer.name, { installment: isInstallmentPayment }) : ''
+		qrPayment ? qrPaymentMessage(qrPayment.payer.name, { partial: isPartialPayment }) : ''
+	);
+	const sliderMin = $derived(qrPayment ? paymentSliderMin(qrPayment.totalAmount) : 1);
+	const sliderStep = $derived(qrPayment ? paymentSliderStep(qrPayment.totalAmount) : 1);
+	const sliderValue = $derived(
+		qrPayment ? Math.min(qrPayment.totalAmount, Math.max(sliderMin, activeAmount ?? sliderMin)) : 0
+	);
+	const sliderPercent = $derived(
+		qrPayment && qrPayment.totalAmount > sliderMin
+			? Math.round(((sliderValue - sliderMin) / (qrPayment.totalAmount - sliderMin)) * 100)
+			: 100
+	);
+	const paidPercent = $derived(
+		qrPayment && activeAmount !== null ? Math.round((activeAmount / qrPayment.totalAmount) * 100) : 0
 	);
 	const availableBankApps = $derived(
 		mobilePlatform && currentMember ? bankAppsForMember(currentMember, mobilePlatform) : []
@@ -222,24 +216,39 @@
 		const payment = qrPayment;
 		const amount = activeAmount;
 		const description = activeDescription;
+		const hasExistingImage = untrack(() => !!qrImage);
 		const generation = ++qrGeneration;
+		clearTimeout(qrDebounceTimer);
 		if (!open || !payment || amount === null) {
 			qrImage = '';
 			qrError = '';
+			qrStale = false;
 			return;
 		}
 		qrError = '';
-		QRCode.toDataURL(
-			vietQrPayload(payment.recipient.bankCode, payment.recipient.bankAccount, amount, description),
-			{ width: 320, margin: 2, errorCorrectionLevel: 'M' }
-		)
-			.then((image) => {
-				if (qrGeneration === generation && qrOpen) qrImage = image;
-			})
-			.catch(() => {
-				if (qrGeneration === generation && qrOpen)
-					qrError = 'Không tạo được mã QR. Vui lòng mở lại.';
-			});
+		qrStale = true;
+		const generate = () => {
+			QRCode.toDataURL(
+				vietQrPayload(payment.recipient.bankCode, payment.recipient.bankAccount, amount, description),
+				{ width: 320, margin: 2, errorCorrectionLevel: 'M' }
+			)
+				.then((image) => {
+					if (qrGeneration === generation && qrOpen) {
+						qrImage = image;
+						qrStale = false;
+					}
+				})
+				.catch(() => {
+					if (qrGeneration === generation && qrOpen) {
+						qrImage = '';
+						qrStale = false;
+						qrError = 'Không tạo được mã QR. Vui lòng mở lại.';
+					}
+				});
+		};
+		if (!hasExistingImage) generate();
+		else qrDebounceTimer = setTimeout(generate, 60);
+		return () => clearTimeout(qrDebounceTimer);
 	});
 	async function changeAccount(id: string) {
 		if (busy) return;
@@ -269,13 +278,12 @@
 		const person = appState.members.find((member) => member.id === to);
 		const amount = pairBalance(appState.ledger, accountId, to);
 		if (!person?.active || !person.bankCode || !person.bankAccount || amount <= 0) return;
-		paymentMode = 'full';
-		installmentParts = null;
-		installmentInput = '';
+		amountInput = formatVndInput(amount);
 		selectedBankApp = '';
 		confirmed = false;
 		qrError = '';
 		qrImage = '';
+		qrStale = false;
 		qrPayment = {
 			id: crypto.randomUUID(),
 			totalAmount: amount,
@@ -284,59 +292,52 @@
 		};
 		qrOpen = true;
 	}
-	function selectPaymentMode(mode: 'full' | 'installment') {
-		if (
-			!qrPayment ||
-			paymentMode === mode ||
-			busy ||
-			!canManage ||
-			(mode === 'installment' && qrPayment.totalAmount <= 1)
-		)
-			return;
-		if (mode === 'installment') {
-			const defaultParts = INSTALLMENT_PRESETS[0];
-			installmentParts = defaultParts;
-			installmentInput = formatVndInput(installmentShare(qrPayment.totalAmount, defaultParts));
-		} else {
-			installmentParts = null;
+	function updatePaymentAmount(nextAmount: number) {
+		if (!qrPayment || busy || !canManage) return;
+		const previousAmount = activeAmount;
+		amountInput = formatVndInput(nextAmount);
+		if (nextAmount !== previousAmount) {
+			confirmed = false;
+			qrPayment = { ...qrPayment, id: crypto.randomUUID() };
 		}
-		paymentMode = mode;
-		confirmed = false;
-		qrImage = '';
-		qrPayment = { ...qrPayment, id: crypto.randomUUID() };
 	}
-	function selectInstallmentPreset(parts: number) {
-		if (
-			!qrPayment ||
-			busy ||
-			!canManage ||
-			(paymentMode === 'installment' && installmentParts === parts)
-		)
-			return;
-		paymentMode = 'installment';
-		installmentParts = parts;
-		installmentInput = formatVndInput(installmentShare(qrPayment.totalAmount, parts));
-		confirmed = false;
-		qrImage = '';
-		qrPayment = { ...qrPayment, id: crypto.randomUUID() };
+	function handleSliderInput(event: Event) {
+		if (!qrPayment || busy || !canManage) return;
+		const raw = Number((event.currentTarget as HTMLInputElement).value);
+		updatePaymentAmount(snapSliderAmount(raw, qrPayment.totalAmount));
 	}
-	function handleInstallmentInput(event: Event) {
+	function handleSliderKeydown(event: KeyboardEvent) {
+		if (!qrPayment || busy || !canManage) return;
+		let next: number | null = null;
+		if (event.key === 'ArrowLeft' || event.key === 'ArrowDown')
+			next = Math.max(sliderMin, sliderValue - sliderStep);
+		else if (event.key === 'ArrowRight' || event.key === 'ArrowUp')
+			next = Math.min(qrPayment.totalAmount, sliderValue + sliderStep);
+		else if (event.key === 'Home') next = sliderMin;
+		else if (event.key === 'End') next = qrPayment.totalAmount;
+		if (next === null) return;
+		event.preventDefault();
+		updatePaymentAmount(next);
+	}
+	function handleAmountInput(event: Event) {
 		const previousAmount = activeAmount;
 		const next = (event.currentTarget as HTMLInputElement).value;
-		installmentInput = next;
-		installmentParts = null;
-		const nextCheck = qrPayment ? validateInstallmentAmount(next, qrPayment.totalAmount) : null;
+		amountInput = next;
+		const nextCheck = qrPayment ? validatePaymentAmount(next, qrPayment.totalAmount) : null;
 		const nextAmount = nextCheck && 'amount' in nextCheck ? nextCheck.amount : null;
 		if (nextAmount !== previousAmount) {
 			confirmed = false;
-			qrImage = '';
 			if (qrPayment) qrPayment = { ...qrPayment, id: crypto.randomUUID() };
 		}
+	}
+	function resetFullAmount() {
+		if (qrPayment) updatePaymentAmount(qrPayment.totalAmount);
 	}
 	async function confirmQrPayment() {
 		if (
 			!qrPayment ||
 			activeAmount === null ||
+			qrStale ||
 			!confirmed ||
 			!canManage ||
 			busy ||
@@ -344,7 +345,7 @@
 		)
 			return;
 		const amount = activeAmount;
-		const installment = isInstallmentPayment;
+		const partial = isPartialPayment;
 		try {
 			await run(
 				'confirmQrPayment',
@@ -353,9 +354,9 @@
 					to: qrPayment.recipient.id,
 					amount,
 					...(qrPayment.payer.id !== actor ? { from: qrPayment.payer.id } : {}),
-					...(installment ? { installment: true } : {})
+					...(partial ? { installment: true } : {})
 				},
-				installment ? `Đã ghi thanh toán trả góp ${currency(amount)}.` : 'Đã ghi thanh toán.'
+				partial ? `Đã ghi thanh toán ${currency(amount)} vào khoản nợ.` : 'Đã ghi thanh toán.'
 			);
 			qrOpen = false;
 		} catch {
@@ -557,80 +558,16 @@
 	description={preferences.testView ? 'Tài khoản ngân hàng mẫu · Không chuyển tiền khi thử nghiệm.' : ''}
 >
 	{#if qrPayment && recipient}
-		{#if qrPayment.totalAmount > 1}
-			<div class="qr-payment-mode">
-				<div class="segmented-control" role="group" aria-label="Hình thức thanh toán">
-					<button
-						type="button"
-						class:active={paymentMode === 'full'}
-						aria-pressed={paymentMode === 'full'}
-						disabled={busy || !canManage}
-						onclick={() => selectPaymentMode('full')}>Trả toàn bộ</button
-					>
-					<button
-						type="button"
-						class:active={paymentMode === 'installment'}
-						aria-pressed={paymentMode === 'installment'}
-						disabled={busy || !canManage}
-						onclick={() => selectPaymentMode('installment')}>Trả góp</button
-					>
-				</div>
-			</div>
-		{/if}
-		{#if paymentMode === 'installment'}
-			<div class="qr-installment-panel">
-				<div class="qr-installment-presets" role="group" aria-label="Chia số kỳ trả góp">
-					{#each INSTALLMENT_PRESETS as parts}{@const presetAmount = installmentShare(
-							qrPayment.totalAmount,
-							parts
-						)}
-						<button
-							type="button"
-							class="qr-preset-chip"
-							class:active={installmentParts === parts}
-							aria-pressed={installmentParts === parts}
-							disabled={busy || !canManage}
-							onclick={() => selectInstallmentPreset(parts)}
-						>
-							<strong>{parts} kỳ</strong>
-							<span>{presetAmountLabel(presetAmount)}</span>
-						</button>{/each}
-				</div>
-				<label class="field qr-installment-input">
-					<span>Số tiền trả đợt này</span>
-					<div class="qr-amount-field">
-						<Input
-							type="text"
-							inputmode="numeric"
-							autocomplete="off"
-							aria-label="Số tiền trả đợt này"
-							aria-invalid={!!installmentError}
-							placeholder="Nhập số tiền…"
-							value={installmentInput}
-							disabled={busy || !canManage}
-							oninput={handleInstallmentInput}
-						/>
-						<span class="qr-amount-unit" aria-hidden="true">₫</span>
-					</div>
-				</label>
-				{#if installmentError}
-					<small class="validation-error" role="alert">{installmentError}</small>
-				{:else if remainingAfterPayment !== null}
-					<p class="qr-installment-summary" role="status">
-						{#if remainingAfterPayment === 0}
-							Thanh toán đủ toàn bộ khoản nợ ({currency(qrPayment.totalAmount)}).
-						{:else}
-							Tổng nợ {currency(qrPayment.totalAmount)} · Còn lại sau đợt này:
-							<strong>{currency(remainingAfterPayment)}</strong>
-						{/if}
-					</p>
-				{/if}
-			</div>
-		{/if}
 		<div class="qr-content">
 			{#if qrImage && activeAmount !== null}
 				{#snippet qrCodeImage()}
-					<img src={qrImage} alt={`Mã VietQR chuyển khoản cho ${recipient.name}`} width="240" height="240" />
+					<img
+						src={qrImage}
+						class:qr-updating={qrStale}
+						alt={`Mã VietQR chuyển khoản cho ${recipient.name}`}
+						width="240"
+						height="240"
+					/>
 				{/snippet}
 				{#if bankLink && bankApp}
 					<a
@@ -676,6 +613,73 @@
 			</p>
 			{#if qrError}<p class="validation-error" role="alert">{qrError}</p>{/if}
 		</div>
+		{#if qrPayment.totalAmount > 1}
+			<div class="qr-pay-panel">
+				<div class="qr-pay-header">
+					<label for="qr-pay-amount">Số tiền trả nợ</label>
+					<div class="qr-pay-meta">
+						{#if activeAmount !== qrPayment.totalAmount}
+							<button
+								type="button"
+								class="qr-pay-reset"
+								disabled={busy || !canManage}
+								onclick={resetFullAmount}>Trả hết</button
+							>
+						{/if}
+						{#if activeAmount !== null}
+							<span class="qr-pay-percent">{paidPercent}%</span>
+						{/if}
+					</div>
+				</div>
+				<div class="qr-slider-wrap">
+					<input
+						type="range"
+						class="qr-amount-slider"
+						min={sliderMin}
+						max={qrPayment.totalAmount}
+						step="any"
+						value={sliderValue}
+						style={`--slider-progress: ${sliderPercent}%`}
+						aria-label="Điều chỉnh số tiền trả nợ"
+						aria-valuetext={activeAmount !== null ? currency(activeAmount) : ''}
+						disabled={busy || !canManage}
+						oninput={handleSliderInput}
+						onkeydown={handleSliderKeydown}
+					/>
+					<div class="qr-slider-bounds" aria-hidden="true">
+						<span>{currency(sliderMin)}</span>
+						<span>{currency(qrPayment.totalAmount)}</span>
+					</div>
+				</div>
+				<div class="qr-amount-field">
+					<Input
+						id="qr-pay-amount"
+						type="text"
+						inputmode="numeric"
+						autocomplete="off"
+						aria-label="Số tiền trả nợ"
+						aria-invalid={!!amountError}
+						placeholder="Nhập số tiền…"
+						value={amountInput}
+						disabled={busy || !canManage}
+						oninput={handleAmountInput}
+					/>
+					<span class="qr-amount-unit" aria-hidden="true">₫</span>
+				</div>
+				{#if amountError}
+					<small class="validation-error" role="alert">{amountError}</small>
+				{:else if remainingAfterPayment !== null}
+					<p class="qr-pay-summary" role="status">
+						{#if remainingAfterPayment === 0}
+							Thanh toán hết khoản nợ ({currency(qrPayment.totalAmount)}).
+						{:else}
+							Tổng nợ {currency(qrPayment.totalAmount)} · Còn lại:
+							<strong>{currency(remainingAfterPayment)}</strong>
+						{/if}
+					</p>
+				{/if}
+			</div>
+		{/if}
 		<label class="checkbox-label"
 			><Checkbox
 				bind:checked={confirmed}
@@ -689,7 +693,7 @@
 		>
 		<div class="modal-actions">
 			<Button variant="outline" disabled={busy} onclick={() => (qrOpen = false)}>Đóng</Button><Button
-				disabled={busy || !confirmed || !qrImage || !canManage || activeAmount === null}
+				disabled={busy || !confirmed || !qrImage || qrStale || !canManage || activeAmount === null}
 				onclick={confirmQrPayment}>Đã thanh toán</Button
 			>
 		</div>{/if}

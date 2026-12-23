@@ -468,8 +468,8 @@ export function applyCommand(
 		if (payer !== actor) requireAdmin(state, actor);
 		const description = data.installment
 			? payer === actor
-				? 'Trả góp bằng QR'
-				: 'Quản trị viên xác nhận trả góp bằng QR'
+				? 'Trả một phần nợ bằng QR'
+				: 'Quản trị viên xác nhận trả một phần nợ bằng QR'
 			: payer === actor
 				? 'Auto trả tiền bằng QR'
 				: 'Quản trị viên xác nhận thanh toán bằng QR';

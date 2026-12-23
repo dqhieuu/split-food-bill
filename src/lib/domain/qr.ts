@@ -2,18 +2,34 @@ import { banks } from './banks';
 
 const paymentMessageLimit = 50;
 
-export const INSTALLMENT_PRESETS = [2, 3, 4, 6] as const;
+/** Returns a human-friendly slider step size based on the total owed VND amount. */
+export function paymentSliderStep(total: number): number {
+	if (!Number.isSafeInteger(total) || total <= 0) return 1;
+	if (total >= 10_000_000) return 100_000;
+	if (total >= 2_000_000) return 50_000;
+	if (total >= 500_000) return 10_000;
+	if (total >= 200_000) return 5_000;
+	if (total >= 2_000) return 1_000;
+	if (total >= 200) return 100;
+	return 1;
+}
 
-/** Computes a suggested installment amount, rounded up to 1.000 ₫ when the balance is large enough. */
-export function installmentShare(total: number, parts: number): number {
+/** Returns the minimum positive slider value for a debt total. */
+export function paymentSliderMin(total: number): number {
 	if (!Number.isSafeInteger(total) || total <= 0) return 0;
-	if (!Number.isSafeInteger(parts) || parts <= 1) return total;
-	const exact = Math.ceil(total / parts);
-	if (total >= parts * 2000) {
-		const rounded = Math.ceil(total / parts / 1000) * 1000;
-		if (rounded < total) return rounded;
-	}
-	return Math.min(total, Math.max(1, exact));
+	return Math.min(total, paymentSliderStep(total));
+}
+
+/** Snaps a continuous slider position to clean VND increments while preserving the exact total endpoint. */
+export function snapSliderAmount(raw: number, total: number): number {
+	if (!Number.isSafeInteger(total) || total <= 0) return 0;
+	if (!Number.isFinite(raw) || raw >= total) return total;
+	const step = paymentSliderStep(total);
+	const min = paymentSliderMin(total);
+	if (raw <= min) return min;
+	const snapped = Math.round(raw / step) * step;
+	if (snapped >= total) return total;
+	return Math.max(min, snapped);
 }
 
 /** Parses a whole-VND amount string, allowing spaces and `.` thousand separators. */
@@ -24,7 +40,7 @@ export function parseVndAmount(raw: string): number | null {
 	return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
-export function validateInstallmentAmount(
+export function validatePaymentAmount(
 	raw: string,
 	totalOwed: number
 ): { amount: number; remaining: number } | { error: string } {
@@ -39,7 +55,7 @@ export function validateInstallmentAmount(
 }
 
 /** Keep transfer notes unaccented and preserve the purpose within our message limit. */
-export function qrPaymentMessage(payerName: string, options?: { installment?: boolean }): string {
+export function qrPaymentMessage(payerName: string, options?: { partial?: boolean }): string {
 	const name = payerName
 		.normalize('NFD')
 		.replace(/\p{Diacritic}/gu, '')
@@ -48,7 +64,7 @@ export function qrPaymentMessage(payerName: string, options?: { installment?: bo
 		.replace(/[^a-z0-9 ]/gi, '')
 		.trim()
 		.replace(/\s+/g, ' ');
-	const purpose = options?.installment ? ' tra gop QR' : ' tra tien an QR';
+	const purpose = options?.partial ? ' tra bot no QR' : ' tra tien an QR';
 	const budget = paymentMessageLimit - purpose.length;
 	const shortName = name.length <= budget ? name : name.split(' ').at(-1)!.slice(0, budget);
 	return `${shortName || 'Ban'}${purpose}`;

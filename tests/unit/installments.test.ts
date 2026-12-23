@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand, pairBalance } from '../../src/lib/domain/ledger';
 import {
-	INSTALLMENT_PRESETS,
-	installmentShare,
 	parseVndAmount,
+	paymentSliderMin,
+	paymentSliderStep,
 	qrPaymentMessage,
-	validateInstallmentAmount
+	snapSliderAmount,
+	validatePaymentAmount
 } from '../../src/lib/domain/qr';
 import { createDemoState } from '../../src/lib/domain/seed';
 
@@ -31,28 +32,45 @@ function fixture(amount = 100_000) {
 	return state;
 }
 
-describe('QR installment helpers', () => {
-	it('computes rounded preset installment shares for typical balances', () => {
-		expect(INSTALLMENT_PRESETS).toEqual([2, 3, 4, 6]);
-		expect(installmentShare(100_000, 2)).toBe(50_000);
-		expect(installmentShare(100_000, 3)).toBe(34_000);
-		expect(installmentShare(100_000, 4)).toBe(25_000);
-		expect(installmentShare(100_000, 6)).toBe(17_000);
-		expect(installmentShare(20_000, 2)).toBe(10_000);
-		expect(installmentShare(20_000, 3)).toBe(7_000);
+describe('QR payment slider helpers', () => {
+	it('picks scaled step sizes and minimum values across VND ranges', () => {
+		expect(paymentSliderStep(12_000_000)).toBe(100_000);
+		expect(paymentSliderStep(3_000_000)).toBe(50_000);
+		expect(paymentSliderStep(750_000)).toBe(10_000);
+		expect(paymentSliderStep(250_000)).toBe(5_000);
+		expect(paymentSliderStep(100_000)).toBe(1_000);
+		expect(paymentSliderStep(20_000)).toBe(1_000);
+		expect(paymentSliderStep(1_500)).toBe(100);
+		expect(paymentSliderStep(50)).toBe(1);
+		expect(paymentSliderStep(2)).toBe(1);
+		expect(paymentSliderStep(0)).toBe(1);
+		expect(paymentSliderStep(-100)).toBe(1);
+
+		expect(paymentSliderMin(100_000)).toBe(1_000);
+		expect(paymentSliderMin(20_000)).toBe(1_000);
+		expect(paymentSliderMin(1_500)).toBe(100);
+		expect(paymentSliderMin(50)).toBe(1);
+		expect(paymentSliderMin(2)).toBe(1);
+		expect(paymentSliderMin(0)).toBe(0);
+		expect(paymentSliderMin(-1)).toBe(0);
 	});
 
-	it('falls back cleanly for small or invalid totals and part counts', () => {
-		expect(installmentShare(3_000, 2)).toBe(1_500);
-		expect(installmentShare(2_000, 2)).toBe(1_000);
-		expect(installmentShare(1_000, 3)).toBe(334);
-		expect(installmentShare(2, 2)).toBe(1);
-		expect(installmentShare(2, 3)).toBe(1);
-		expect(installmentShare(1, 2)).toBe(1);
-		expect(installmentShare(0, 2)).toBe(0);
-		expect(installmentShare(-1, 2)).toBe(0);
-		expect(installmentShare(10_000, 1)).toBe(10_000);
-		expect(installmentShare(10_000, 0)).toBe(10_000);
+	it('snaps slider values to clean increments while preserving the exact total endpoint', () => {
+		expect(snapSliderAmount(10_400, 20_000)).toBe(10_000);
+		expect(snapSliderAmount(10_600, 20_000)).toBe(11_000);
+		expect(snapSliderAmount(200, 20_000)).toBe(1_000);
+		expect(snapSliderAmount(23_200, 23_500)).toBe(23_000);
+		expect(snapSliderAmount(23_300, 23_500)).toBe(23_000);
+		expect(snapSliderAmount(23_500, 23_500)).toBe(23_500);
+		expect(snapSliderAmount(999_999, 23_500)).toBe(23_500);
+		expect(snapSliderAmount(Number.NaN, 23_500)).toBe(23_500);
+		expect(snapSliderAmount(123_000, 250_000)).toBe(125_000);
+		expect(snapSliderAmount(746_000, 750_000)).toBe(750_000);
+		expect(snapSliderAmount(1_420_000, 3_000_000)).toBe(1_400_000);
+		expect(snapSliderAmount(5_460_000, 12_000_000)).toBe(5_500_000);
+		expect(snapSliderAmount(1, 2)).toBe(1);
+		expect(snapSliderAmount(2, 2)).toBe(2);
+		expect(snapSliderAmount(500, 0)).toBe(0);
 	});
 
 	it('parses formatted VND amounts and rejects non-digit inputs', () => {
@@ -67,46 +85,52 @@ describe('QR installment helpers', () => {
 		expect(parseVndAmount('abc')).toBeNull();
 	});
 
-	it('validates custom installment amounts against the owed balance', () => {
-		expect(validateInstallmentAmount('40.000', 100_000)).toEqual({ amount: 40_000, remaining: 60_000 });
-		expect(validateInstallmentAmount('100000', 100_000)).toEqual({ amount: 100_000, remaining: 0 });
-		expect(validateInstallmentAmount('0', 100_000)).toHaveProperty('error');
-		expect(validateInstallmentAmount('-1000', 100_000)).toHaveProperty('error');
-		expect(validateInstallmentAmount('abc', 100_000)).toHaveProperty('error');
-		expect(validateInstallmentAmount('100001', 100_000)).toEqual({
+	it('validates custom payment amounts against the owed balance', () => {
+		expect(validatePaymentAmount('40.000', 100_000)).toEqual({ amount: 40_000, remaining: 60_000 });
+		expect(validatePaymentAmount('100000', 100_000)).toEqual({ amount: 100_000, remaining: 0 });
+		expect(validatePaymentAmount('0', 100_000)).toHaveProperty('error');
+		expect(validatePaymentAmount('-1000', 100_000)).toHaveProperty('error');
+		expect(validatePaymentAmount('abc', 100_000)).toHaveProperty('error');
+		expect(validatePaymentAmount('100001', 100_000)).toEqual({
 			error: 'Số tiền không được vượt quá khoản nợ hiện tại (100.000 ₫).'
 		});
-		expect(validateInstallmentAmount('1000000001', 2_000_000_000)).toEqual({
+		expect(validatePaymentAmount('1000000001', 2_000_000_000)).toEqual({
 			error: 'Số tiền thanh toán tối đa là 1 tỷ đồng.'
 		});
 	});
 
-	it('formats default and installment transfer notes within 50 characters', () => {
+	it('formats default and partial transfer notes within 50 characters', () => {
 		expect(qrPaymentMessage('Minh An')).toBe('Minh An tra tien an QR');
-		expect(qrPaymentMessage('Minh An', { installment: false })).toBe('Minh An tra tien an QR');
-		expect(qrPaymentMessage('Minh An', { installment: true })).toBe('Minh An tra gop QR');
-		expect(qrPaymentMessage('Nguyễn Đặng Hoàng Minh', { installment: true })).toBe(
-			'Nguyen Dang Hoang Minh tra gop QR'
+		expect(qrPaymentMessage('Minh An', { partial: false })).toBe('Minh An tra tien an QR');
+		expect(qrPaymentMessage('Minh An', { partial: true })).toBe('Minh An tra bot no QR');
+		expect(qrPaymentMessage('Nguyễn Đặng Hoàng Minh', { partial: true })).toBe(
+			'Nguyen Dang Hoang Minh tra bot no QR'
 		);
-		expect(qrPaymentMessage('', { installment: true })).toBe('Ban tra gop QR');
+		expect(qrPaymentMessage('', { partial: true })).toBe('Ban tra bot no QR');
 		const longNote = qrPaymentMessage(
 			'Nguyễn Trần Hoàng Phúc Bảo Long Khang Thịnh Vượng An Khang',
-			{ installment: true }
+			{ partial: true }
 		);
 		expect(longNote.length).toBeLessThanOrEqual(50);
-		expect(longNote.endsWith(' tra gop QR')).toBe(true);
+		expect(longNote.endsWith(' tra bot no QR')).toBe(true);
 	});
 });
 
-describe('confirmQrPayment with installments', () => {
-	it('records self installment payments and allows paying debt down to zero across multiple steps', () => {
+describe('confirmQrPayment with partial debt payments', () => {
+	it('records partial self payments and allows paying debt down to zero across multiple steps', () => {
 		const state = fixture(100_000);
-		applyCommand(state, 'linh', 'confirmQrPayment', {
-			id: 'inst-1',
-			to: 'an',
-			amount: 40_000,
-			installment: true
-		}, now);
+		applyCommand(
+			state,
+			'linh',
+			'confirmQrPayment',
+			{
+				id: 'part-1',
+				to: 'an',
+				amount: 40_000,
+				installment: true
+			},
+			now
+		);
 		expect(pairBalance(state.ledger, 'linh', 'an')).toBe(60_000);
 		expect(state.ledger.at(-1)).toMatchObject({
 			from: 'linh',
@@ -115,24 +139,30 @@ describe('confirmQrPayment with installments', () => {
 			type: 'payment',
 			creator: 'linh',
 			source: 'qr',
-			description: 'Trả góp bằng QR'
+			description: 'Trả một phần nợ bằng QR'
 		});
-		applyCommand(state, 'linh', 'confirmQrPayment', {
-			id: 'inst-2',
-			to: 'an',
-			amount: 60_000,
-			installment: true
-		}, now);
+		applyCommand(
+			state,
+			'linh',
+			'confirmQrPayment',
+			{
+				id: 'part-2',
+				to: 'an',
+				amount: 60_000,
+				installment: true
+			},
+			now
+		);
 		expect(pairBalance(state.ledger, 'linh', 'an')).toBe(0);
 	});
 
-	it('records admin-confirmed installment payments with the admin as creator', () => {
+	it('records admin-confirmed partial payments with the admin as creator', () => {
 		const state = fixture(100_000);
 		applyCommand(
 			state,
 			'an',
 			'confirmQrPayment',
-			{ id: 'admin-inst', from: 'linh', to: 'an', amount: 30_000, installment: true },
+			{ id: 'admin-part', from: 'linh', to: 'an', amount: 30_000, installment: true },
 			now
 		);
 		expect(pairBalance(state.ledger, 'linh', 'an')).toBe(70_000);
@@ -142,11 +172,11 @@ describe('confirmQrPayment with installments', () => {
 			amount: 30_000,
 			creator: 'an',
 			source: 'qr',
-			description: 'Quản trị viên xác nhận trả góp bằng QR'
+			description: 'Quản trị viên xác nhận trả một phần nợ bằng QR'
 		});
 	});
 
-	it('rejects a forged payer from a regular member on installment payments', () => {
+	it('rejects a forged payer from a regular member on partial payments', () => {
 		const state = fixture(100_000);
 		const before = structuredClone(state);
 		expect(() =>
@@ -154,16 +184,16 @@ describe('confirmQrPayment with installments', () => {
 				state,
 				'huy',
 				'confirmQrPayment',
-				{ id: 'forged-inst', from: 'linh', to: 'an', amount: 20_000, installment: true },
+				{ id: 'forged-part', from: 'linh', to: 'an', amount: 20_000, installment: true },
 				now
 			)
 		).toThrow(expect.objectContaining({ status: 403 }));
 		expect(state).toEqual(before);
 	});
 
-	it('treats matching installment retries as idempotent and rejects changing the installment flag', () => {
+	it('treats matching partial payment retries as idempotent and rejects changing the installment flag', () => {
 		const state = fixture(100_000);
-		const input = { id: 'retry-inst', to: 'an', amount: 50_000, installment: true };
+		const input = { id: 'retry-part', to: 'an', amount: 50_000, installment: true };
 		applyCommand(state, 'linh', 'confirmQrPayment', input, now);
 		const after = structuredClone(state);
 		applyCommand(state, 'linh', 'confirmQrPayment', input, now);
