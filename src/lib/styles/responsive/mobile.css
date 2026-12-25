@@ -481,6 +481,9 @@
 		padding: calc(var(--spacing) * 3);
 		gap: calc(var(--spacing) * 2.5);
 	}
+	.qr-slider-wrap {
+		--qr-slider-thumb-size: 1.625rem;
+	}
 	.qr-amount-slider {
 		height: 2.75rem;
 	}

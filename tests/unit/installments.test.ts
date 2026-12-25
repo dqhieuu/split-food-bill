@@ -76,10 +76,14 @@ describe('QR payment slider helpers', () => {
 
 	it('snaps slider values to guide percentages and clean increments', () => {
 		expect(snapSliderAmount(5_900, 23_500)).toBe(5_875);
-		expect(snapSliderAmount(11_900, 23_500)).toBe(11_750);
+		expect(snapSliderAmount(11_800, 23_500)).toBe(11_750);
+		expect(snapSliderAmount(11_900, 23_500)).toBe(12_000);
 		expect(snapSliderAmount(17_500, 23_500)).toBe(17_625);
 		expect(snapSliderAmount(10_400, 20_000)).toBe(10_000);
-		expect(snapSliderAmount(10_600, 20_000)).toBe(10_000);
+		expect(snapSliderAmount(10_600, 20_000)).toBe(11_000);
+		expect(snapSliderAmount(11_800, 47_000)).toBe(11_750);
+		expect(snapSliderAmount(13_000, 47_000)).toBe(13_000);
+		expect(snapSliderAmount(23_600, 47_000)).toBe(23_500);
 		expect(snapSliderAmount(200, 20_000)).toBe(1_000);
 		expect(snapSliderAmount(15_100, 23_500)).toBe(15_000);
 		expect(snapSliderAmount(15_600, 23_500)).toBe(16_000);
@@ -90,7 +94,7 @@ describe('QR payment slider helpers', () => {
 		expect(snapSliderAmount(123_000, 250_000)).toBe(125_000);
 		expect(snapSliderAmount(746_000, 750_000)).toBe(750_000);
 		expect(snapSliderAmount(1_120_000, 3_000_000)).toBe(1_100_000);
-		expect(snapSliderAmount(1_420_000, 3_000_000)).toBe(1_500_000);
+		expect(snapSliderAmount(1_420_000, 3_000_000)).toBe(1_400_000);
 		expect(snapSliderAmount(5_460_000, 12_000_000)).toBe(5_500_000);
 		expect(snapSliderAmount(1, 2)).toBe(1);
 		expect(snapSliderAmount(2, 2)).toBe(2);
@@ -152,17 +156,17 @@ describe('QR payment slider helpers', () => {
 	it('formats default and partial transfer notes within 50 characters', () => {
 		expect(qrPaymentMessage('Minh An')).toBe('Minh An tra tien an QR');
 		expect(qrPaymentMessage('Minh An', { partial: false })).toBe('Minh An tra tien an QR');
-		expect(qrPaymentMessage('Minh An', { partial: true })).toBe('Minh An tra bot no QR');
+		expect(qrPaymentMessage('Minh An', { partial: true })).toBe('Minh An tra mot phan tien an QR');
 		expect(qrPaymentMessage('Nguyễn Đặng Hoàng Minh', { partial: true })).toBe(
-			'Nguyen Dang Hoang Minh tra bot no QR'
+			'Nguyen Dang Hoang Minh tra mot phan tien an QR'
 		);
-		expect(qrPaymentMessage('', { partial: true })).toBe('Ban tra bot no QR');
+		expect(qrPaymentMessage('', { partial: true })).toBe('Ban tra mot phan tien an QR');
 		const longNote = qrPaymentMessage(
 			'Nguyễn Trần Hoàng Phúc Bảo Long Khang Thịnh Vượng An Khang',
 			{ partial: true }
 		);
 		expect(longNote.length).toBeLessThanOrEqual(50);
-		expect(longNote.endsWith(' tra bot no QR')).toBe(true);
+		expect(longNote.endsWith(' tra mot phan tien an QR')).toBe(true);
 	});
 });
 

@@ -2305,7 +2305,7 @@ for (const width of [1280, 390]) {
 				expect(sliderBox?.height ?? 0).toBeGreaterThanOrEqual(40);
 			}
 
-			await slider.fill('10600');
+			await slider.fill('10400');
 			await expect(dialog.locator('.qr-content h2')).toHaveText('10.000 ₫');
 			await expect(amountInput).toHaveValue('10.000');
 
@@ -3567,7 +3567,7 @@ for (const [platform, userAgent] of [
 			await expect(dialog.getByRole('button', { name: 'Đã thanh toán', exact: true })).toBeDisabled();
 			const url = new URL((await link.getAttribute('href'))!);
 			expect(url.searchParams.get('am')).toBe('10000');
-			expect(url.searchParams.get('tn')).toBe('Minh An tra bot no QR');
+			expect(url.searchParams.get('tn')).toBe('Minh An tra mot phan tien');
 		});
 	});
 }

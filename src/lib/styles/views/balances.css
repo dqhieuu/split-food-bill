@@ -396,6 +396,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: calc(var(--spacing) * 2);
+	min-height: 2rem;
 }
 
 .qr-pay-header label {
@@ -450,6 +451,7 @@
 }
 
 .qr-slider-wrap {
+	--qr-slider-thumb-size: 1.375rem;
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--spacing) * 1);
@@ -538,6 +540,7 @@
 	position: relative;
 	height: 0.875rem;
 	margin-top: calc(var(--spacing) * -0.5);
+	margin-inline: calc(var(--qr-slider-thumb-size) / 2);
 	pointer-events: none;
 }
 

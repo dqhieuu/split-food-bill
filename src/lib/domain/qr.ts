@@ -69,14 +69,12 @@ export function snapSliderAmount(raw: number, total: number): number {
 	const step = paymentSliderStep(total);
 	const min = paymentSliderMin(total);
 	if (raw <= min) return min;
-	const snapDistance = Math.max(step, total * 0.03);
+	const snapped = Math.round(raw / step) * step;
+	const stepAmount = snapped >= total ? total : Math.max(min, snapped);
 	const guide = paymentGuides(total).reduce((closest, item) =>
 		Math.abs(item.amount - raw) < Math.abs(closest.amount - raw) ? item : closest
 	);
-	if (Math.abs(guide.amount - raw) <= snapDistance) return guide.amount;
-	const snapped = Math.round(raw / step) * step;
-	if (snapped >= total) return total;
-	return Math.max(min, snapped);
+	return Math.abs(guide.amount - raw) < Math.abs(stepAmount - raw) ? guide.amount : stepAmount;
 }
 
 function normalizeVndDigits(raw: string): string | null {
@@ -116,7 +114,7 @@ export function qrPaymentMessage(payerName: string, options?: { partial?: boolea
 		.replace(/[^a-z0-9 ]/gi, '')
 		.trim()
 		.replace(/\s+/g, ' ');
-	const purpose = options?.partial ? ' tra bot no QR' : ' tra tien an QR';
+	const purpose = options?.partial ? ' tra mot phan tien an QR' : ' tra tien an QR';
 	const budget = paymentMessageLimit - purpose.length;
 	const shortName = name.length <= budget ? name : name.split(' ').at(-1)!.slice(0, budget);
 	return `${shortName || 'Ban'}${purpose}`;

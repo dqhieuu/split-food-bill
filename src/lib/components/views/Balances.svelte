@@ -319,7 +319,12 @@
 	}
 	function handleSliderInput(event: Event) {
 		if (!qrPayment || busy || !canManage) return;
-		const raw = Number((event.currentTarget as HTMLInputElement).value);
+		const raw = Math.round(Number((event.currentTarget as HTMLInputElement).value));
+		updatePaymentAmount(raw);
+	}
+	function handleSliderChange(event: Event) {
+		if (!qrPayment || busy || !canManage) return;
+		const raw = Math.round(Number((event.currentTarget as HTMLInputElement).value));
 		updatePaymentAmount(snapSliderAmount(raw, qrPayment.totalAmount));
 	}
 	function handleSliderKeydown(event: KeyboardEvent) {
@@ -672,6 +677,7 @@
 							aria-valuetext={activeAmount !== null ? currency(activeAmount) : ''}
 							disabled={busy || !canManage}
 							oninput={handleSliderInput}
+							onchange={handleSliderChange}
 							onkeydown={handleSliderKeydown}
 						/>
 						<div class="qr-slider-guides" aria-hidden="true">
