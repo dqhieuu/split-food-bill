@@ -2264,6 +2264,170 @@ for (const width of [1280, 390]) {
 			await expect(page).toHaveURL(/\/balances$/);
 		});
 
+		test('supports adjusting the amount paid toward the debt with a slider and input', async ({ page }) => {
+			const { state } = await openFixture(page);
+			let payload: Record<string, unknown> | undefined;
+			await page.route('**/api/groups/local/commands/confirmQrPayment', async (route) => {
+				payload = route.request().postDataJSON();
+				const result = applyCommand(state, ACTOR, 'confirmQrPayment', payload, now);
+				await route.fulfill({ json: { state, result } });
+			});
+			const recipient = page.locator('.counterpart').filter({ hasText: 'Hoàng Nam' });
+			await recipient.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			const dialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			const partialButton = dialog.getByRole('button', { name: 'Trả một phần', exact: true });
+			const slider = dialog.getByRole('slider', { name: 'Điều chỉnh số tiền trả nợ', exact: true });
+			const amountInput = dialog.getByLabel('Số tiền trả nợ', { exact: true });
+
+			await expect(partialButton).toBeVisible();
+			await expect(slider).toHaveCount(0);
+			await expect(amountInput).toHaveCount(0);
+			await expect(dialog.locator('.qr-content h2')).toHaveText('20.000 ₫');
+			const fullQr = await dialog.locator('.qr-content img').getAttribute('src');
+
+			await partialButton.click();
+			await expect(partialButton).toHaveCount(0);
+			await expect(slider).toBeVisible();
+			await expect(amountInput).toHaveValue('20.000');
+			await expect(dialog.locator('.qr-slider-guide-tick')).toHaveCount(3);
+			await expect(dialog).toContainText('Thanh toán hết khoản nợ (20.000 ₫).');
+			await expect(dialog.getByRole('button', { name: '500k', exact: true })).toBeDisabled();
+			await expect(dialog.getByRole('button', { name: '1tr', exact: true })).toBeDisabled();
+			await expect(dialog.getByRole('button', { name: '2tr', exact: true })).toBeDisabled();
+
+			if (width === 390) {
+				const dialogMetrics = await dialog.evaluate((el) => ({
+					scrollWidth: el.scrollWidth,
+					clientWidth: el.clientWidth
+				}));
+				expect(dialogMetrics.scrollWidth).toBeLessThanOrEqual(dialogMetrics.clientWidth + 1);
+				const sliderBox = await slider.boundingBox();
+				expect(sliderBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+			}
+
+			await slider.fill('10400');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('10.000 ₫');
+			await expect(amountInput).toHaveValue('10.000');
+
+			await slider.fill('10000');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('10.000 ₫');
+			await expect(amountInput).toHaveValue('10.000');
+			await expect(dialog).toContainText('Còn lại: 10.000 ₫');
+			await expect(dialog.locator('.qr-content img')).not.toHaveAttribute('src', fullQr!);
+
+			await dialog.getByRole('button', { name: 'Trả hết', exact: true }).click();
+			await expect(dialog.locator('.qr-content h2')).toHaveText('20.000 ₫');
+			await expect(amountInput).toHaveValue('20.000');
+
+			await amountInput.fill('0');
+			await expect(dialog.getByRole('alert')).toContainText('Nhập số tiền lớn hơn 0 ₫.');
+			await expect(dialog.locator('.qr-content img')).toHaveCount(0);
+			await expect(dialog.getByRole('checkbox')).toBeDisabled();
+			await expect(dialog.getByRole('button', { name: 'Đã thanh toán', exact: true })).toBeDisabled();
+
+			await amountInput.fill('25000');
+			await expect(amountInput).toHaveValue('20.000');
+			await expect(dialog.getByRole('alert')).toHaveCount(0);
+			await expect(dialog.locator('.qr-content h2')).toHaveText('20.000 ₫');
+			await expect(dialog).toContainText('Thanh toán hết khoản nợ (20.000 ₫).');
+			await expect(dialog.locator('.qr-content img')).toBeVisible();
+
+			await amountInput.fill('8abc000');
+			await expect(amountInput).toHaveValue('8000');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('8.000 ₫');
+			await expect(dialog).toContainText('Còn lại: 12.000 ₫');
+			await expect(dialog.locator('.qr-content img')).toBeVisible();
+			await dialog.getByRole('checkbox', { name: 'Đã chuyển khoản xong', exact: true }).click();
+			await expect(dialog.getByRole('button', { name: 'Đã thanh toán', exact: true })).toBeEnabled();
+			await dialog.getByRole('button', { name: 'Đã thanh toán', exact: true }).click();
+			await expect(dialog).toHaveCount(0);
+			expect(payload).toMatchObject({ to: 'nam', amount: 8000, installment: true });
+			await expect(recipient).toContainText('12.000 ₫');
+			await recipient.getByRole('button', { name: 'Xem lịch sử với Hoàng Nam', exact: true }).click();
+			await expect(recipient.locator('.counterpart-history')).toContainText('Trả một phần nợ bằng QR');
+			await expect(recipient.locator('.counterpart-history')).toContainText('8.000 ₫');
+		});
+
+		test('enables 500k, 1tr, and 2tr quick-pay buttons only when debt exceeds the button amount', async ({
+			page
+		}) => {
+			await openFixture(page, '/balances', (state) => {
+				const extra = (id: string, to: string, amount: number): LedgerEntry => ({
+					id,
+					from: ACTOR,
+					to,
+					amount,
+					type: 'debt',
+					date: now,
+					description: id,
+					note: '',
+					creator: ACTOR,
+					source: 'bill',
+					reference: id
+				});
+				state.ledger.push(
+					extra('nam-extra', 'nam', 1_200_000),
+					extra('mai-exact', 'mai', 2_000_000),
+					extra('vy-large', 'vy', 2_600_000)
+				);
+			});
+
+			const namRow = page.locator('.counterpart').filter({ hasText: 'Hoàng Nam' });
+			await namRow.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			const dialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			await dialog.getByRole('button', { name: 'Trả một phần', exact: true }).click();
+			const btn500k = dialog.getByRole('button', { name: '500k', exact: true });
+			const btn1tr = dialog.getByRole('button', { name: '1tr', exact: true });
+			const btn2tr = dialog.getByRole('button', { name: '2tr', exact: true });
+			const amountInput = dialog.getByLabel('Số tiền trả nợ', { exact: true });
+
+			await expect(btn500k).toBeEnabled();
+			await expect(btn1tr).toBeEnabled();
+			await expect(btn2tr).toBeDisabled();
+
+			await btn500k.click();
+			await expect(btn500k).toHaveAttribute('aria-pressed', 'true');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('500.000 ₫');
+			await expect(amountInput).toHaveValue('500.000');
+			await expect(dialog).toContainText('Còn lại: 720.000 ₫');
+
+			await btn1tr.click();
+			await expect(btn1tr).toHaveAttribute('aria-pressed', 'true');
+			await expect(btn500k).toHaveAttribute('aria-pressed', 'false');
+			await expect(dialog.locator('.qr-content h2')).toHaveText('1.000.000 ₫');
+			await expect(dialog).toContainText('Còn lại: 220.000 ₫');
+
+			await dialog.locator('.modal-actions').getByRole('button', { name: 'Đóng', exact: true }).click();
+
+			const maiRow = page.locator('.counterpart').filter({ hasText: 'Ngọc Mai' });
+			await maiRow.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			await dialog.getByRole('button', { name: 'Trả một phần', exact: true }).click();
+			await expect(btn500k).toBeEnabled();
+			await expect(btn1tr).toBeEnabled();
+			await expect(btn2tr).toBeDisabled();
+			await dialog.locator('.modal-actions').getByRole('button', { name: 'Đóng', exact: true }).click();
+
+			const vyRow = page.locator('.counterpart').filter({ hasText: 'Tường Vy' });
+			await vyRow.getByRole('button', { name: 'Mã QR', exact: true }).click();
+			await dialog.getByRole('button', { name: 'Trả một phần', exact: true }).click();
+			await expect(btn500k).toBeEnabled();
+			await expect(btn1tr).toBeEnabled();
+			await expect(btn2tr).toBeEnabled();
+			await btn2tr.click();
+			await expect(dialog.locator('.qr-content h2')).toHaveText('2.000.000 ₫');
+			await expect(dialog).toContainText('Còn lại: 600.000 ₫');
+
+			if (width === 390) {
+				const dialogMetrics = await dialog.evaluate((el) => ({
+					scrollWidth: el.scrollWidth,
+					clientWidth: el.clientWidth
+				}));
+				expect(dialogMetrics.scrollWidth).toBeLessThanOrEqual(dialogMetrics.clientWidth + 1);
+				const box = await btn2tr.boundingBox();
+				expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+			}
+		});
+
 		test('regular members can browse another account and history while payment actions remain disabled', async ({
 			page
 		}) => {
@@ -3035,7 +3199,7 @@ for (const width of [1280, 390]) {
 			await expect(menu).toBeVisible();
 			await expect(menu.locator('.notification-item')).toHaveCount(10);
 			await menu.locator('div.notification-item').first().click();
-			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(page.getByRole('dialog', { name: 'Hóa đơn mẫu', exact: true })).toHaveCount(0);
 			await menu.screenshot({ path: `artifacts/compact-payments-${width}.png` });
 			await page.setViewportSize({ width, height: 600 });
 			await menu.locator('button.notification-item').click();
@@ -3056,11 +3220,13 @@ for (const width of [1280, 390]) {
 			);
 			expect(scrollAreas).toBe(1);
 			await page.screenshot({ path: `artifacts/bill-detail-scroll-${width}.png` });
-			await dialog.evaluate((element) => {
+			const modalBody = dialog.locator('.modal-body');
+			await modalBody.evaluate((element) => {
 				element.scrollTop = element.scrollHeight;
 			});
 			await expect(dialog.locator('.summary-total')).toBeInViewport();
 			await expect(dialog.getByRole('button', { name: 'Hoàn tác hóa đơn', exact: true })).toBeInViewport();
+			await expect(dialog.getByRole('button', { name: 'Đóng', exact: true })).toBeInViewport();
 		});
 
 		test('calendar keeps crowded dates compact and shows every bill for the selected mobile date', async ({
@@ -3345,7 +3511,7 @@ for (const [platform, userAgent] of [
 			expect(commands).toBe(0);
 		});
 
-		test('supports additional bank apps and explains when autofill is unavailable', async ({ page }) => {
+		test('supports switching between available bank apps', async ({ page }) => {
 			await openFixture(page, '/balances?to=nam', (state) => {
 				state.members.find((member) => member.id === ACTOR)!.bankCode = '970416';
 			});
@@ -3353,7 +3519,7 @@ for (const [platform, userAgent] of [
 			await expect(dialog.locator('.qr-bank-link')).toHaveAttribute('href', /app=acb&/);
 			await dialog.getByRole('combobox', { name: 'Ứng dụng ngân hàng', exact: true }).selectOption('acb-biz');
 			await expect(dialog.locator('.qr-bank-link')).toHaveAttribute('href', /app=acb-biz&/);
-			await expect(dialog).toContainText('Ứng dụng này chưa hỗ trợ điền sẵn');
+			await expect(dialog.locator('#qr-bank-hint')).toHaveText('Chạm mã QR để mở ACB ONE Biz.');
 			await dialog.screenshot({ path: `artifacts/bank-app-${platform}.png` });
 		});
 
@@ -3387,6 +3553,21 @@ for (const [platform, userAgent] of [
 			await expect(dialog).toContainText('Ngân hàng của bạn chưa hỗ trợ mở ứng dụng');
 			await expect(dialog.locator('img')).toBeVisible();
 			await expect(dialog.locator('.qr-bank-link')).toHaveCount(0);
+		});
+
+		test('updates the bank app transfer link when adjusting the payment slider', async ({ page }) => {
+			await openFixture(page, '/balances?group=local&to=nam', (state) => {
+				state.members.find((member) => member.id === ACTOR)!.bankCode = '970418';
+			});
+			const dialog = page.getByRole('dialog', { name: 'Chuyển tiền bằng QR', exact: true });
+			await dialog.getByRole('button', { name: 'Trả một phần', exact: true }).click();
+			await dialog.getByRole('slider', { name: 'Điều chỉnh số tiền trả nợ', exact: true }).fill('10000');
+			const link = dialog.locator('.qr-bank-link');
+			await expect(link).toBeVisible();
+			await expect(dialog.getByRole('button', { name: 'Đã thanh toán', exact: true })).toBeDisabled();
+			const url = new URL((await link.getAttribute('href'))!);
+			expect(url.searchParams.get('am')).toBe('10000');
+			expect(url.searchParams.get('tn')).toBe('Minh An tra mot phan tien');
 		});
 	});
 }

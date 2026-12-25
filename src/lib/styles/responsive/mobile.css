@@ -472,6 +472,41 @@
 		font-size: var(--md-sys-typescale-label-large-size);
 		height: 2.375rem;
 	}
+	.qr-content img {
+		width: min(12.25rem, 52vw);
+		height: auto;
+		aspect-ratio: 1;
+	}
+	.qr-pay-panel {
+		padding: calc(var(--spacing) * 3);
+		gap: calc(var(--spacing) * 2.5);
+	}
+	.qr-slider-wrap {
+		--qr-slider-thumb-size: 1.625rem;
+	}
+	.qr-amount-slider {
+		height: 2.75rem;
+	}
+	.qr-amount-slider::-webkit-slider-thumb {
+		width: 1.625rem;
+		height: 1.625rem;
+		margin-top: -0.625rem;
+	}
+	.qr-amount-slider::-moz-range-thumb {
+		width: 1.625rem;
+		height: 1.625rem;
+	}
+	.qr-quick-amount {
+		min-height: 2.625rem;
+	}
+	.qr-amount-field input {
+		font-size: 1rem !important;
+		height: 2.625rem;
+	}
+	.qr-pay-reset {
+		min-height: 2rem;
+		padding: 0 calc(var(--spacing) * 2.5);
+	}
 	.modal-actions [data-slot='button'] {
 		font-size: var(--md-sys-typescale-label-large-size);
 	}

@@ -9,14 +9,26 @@
 }
 
 .app-modal {
+	display: flex !important;
+	flex-direction: column;
 	max-width: 30rem !important;
 	max-height: 88dvh;
-	overflow-y: auto;
-	scrollbar-gutter: stable;
+	overflow: hidden;
 	padding: calc(var(--spacing) * 6) !important;
 	gap: calc(var(--spacing) * 5) !important;
 	border: 1px solid var(--md-sys-color-outline-variant) !important;
 	box-shadow: 0 20px 80px var(--app-shadow);
+}
+
+.modal-body {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 5);
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+	overscroll-behavior: contain;
 }
 
 .wide-modal {
@@ -38,6 +50,10 @@
 .app-modal.compact-modal {
 	padding: calc(var(--spacing) * 5) !important;
 	gap: calc(var(--spacing) * 3) !important;
+}
+
+.compact-modal .modal-body {
+	gap: calc(var(--spacing) * 3);
 }
 
 .compact-modal .notice {
