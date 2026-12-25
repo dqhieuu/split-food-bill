@@ -2,7 +2,26 @@ import { banks } from './banks';
 
 const paymentMessageLimit = 50;
 
-export const QUICK_PAYMENT_AMOUNTS = [50_000, 100_000, 500_000] as const;
+export const MAX_PAYMENT_AMOUNT = 1_000_000_000;
+export const QUICK_PAYMENT_AMOUNTS = [500_000, 1_000_000, 2_000_000] as const;
+export const PAYMENT_GUIDE_PERCENTS = [25, 50, 75] as const;
+
+export type PaymentGuide = { percent: number; amount: number };
+
+export function quickPaymentLabel(amount: number): string {
+	return amount >= 1_000_000 && amount % 1_000_000 === 0 ? `${amount / 1_000_000}tr` : `${amount / 1000}k`;
+}
+
+/** Caps a payment at the owed balance and the per-entry ledger maximum. */
+export function maxPaymentAmount(totalOwed: number): number {
+	if (!Number.isFinite(totalOwed) || totalOwed <= 0) return 0;
+	return Math.min(Math.floor(totalOwed), MAX_PAYMENT_AMOUNT);
+}
+
+/** Keeps only digits so the QR payment field accepts numbers only. */
+export function sanitizePaymentInput(raw: string): string {
+	return raw.replace(/\D/g, '');
+}
 
 /** True only when the owed balance strictly exceeds the quick-pay button amount. */
 export function canUseQuickPaymentAmount(totalOwed: number, amount: number): boolean {
@@ -32,6 +51,17 @@ export function paymentSliderMin(total: number): number {
 	return Math.min(total, paymentSliderStep(total));
 }
 
+/** Returns the 25%, 50%, and 75% payment guide values for a debt total. */
+export function paymentGuides(total: number): PaymentGuide[] {
+	if (!Number.isSafeInteger(total) || total <= 0) return [];
+	const min = paymentSliderMin(total);
+	const guides = PAYMENT_GUIDE_PERCENTS.map((percent) => ({
+		percent,
+		amount: Math.round((total * percent) / 100)
+	})).filter((guide) => guide.amount >= min && guide.amount > 0);
+	return guides.filter((guide, index) => guides.findIndex((item) => item.amount === guide.amount) === index);
+}
+
 /** Snaps a continuous slider position to clean VND increments while preserving the exact total endpoint. */
 export function snapSliderAmount(raw: number, total: number): number {
 	if (!Number.isSafeInteger(total) || total <= 0) return 0;
@@ -39,15 +69,25 @@ export function snapSliderAmount(raw: number, total: number): number {
 	const step = paymentSliderStep(total);
 	const min = paymentSliderMin(total);
 	if (raw <= min) return min;
+	const snapDistance = Math.max(step, total * 0.03);
+	const guide = paymentGuides(total).reduce((closest, item) =>
+		Math.abs(item.amount - raw) < Math.abs(closest.amount - raw) ? item : closest
+	);
+	if (Math.abs(guide.amount - raw) <= snapDistance) return guide.amount;
 	const snapped = Math.round(raw / step) * step;
 	if (snapped >= total) return total;
 	return Math.max(min, snapped);
 }
 
+function normalizeVndDigits(raw: string): string | null {
+	const cleaned = raw.trim().replace(/[\s.]/g, '');
+	return /^\d+$/.test(cleaned) ? cleaned : null;
+}
+
 /** Parses a whole-VND amount string, allowing spaces and `.` thousand separators. */
 export function parseVndAmount(raw: string): number | null {
-	const cleaned = raw.trim().replace(/[\s.]/g, '');
-	if (!/^\d+$/.test(cleaned)) return null;
+	const cleaned = normalizeVndDigits(raw);
+	if (cleaned === null) return null;
 	const parsed = Number(cleaned);
 	return Number.isSafeInteger(parsed) ? parsed : null;
 }
@@ -56,14 +96,14 @@ export function validatePaymentAmount(
 	raw: string,
 	totalOwed: number
 ): { amount: number; remaining: number } | { error: string } {
-	const parsed = parseVndAmount(raw);
-	if (parsed === null || parsed <= 0) return { error: 'Nhập số tiền lớn hơn 0 ₫.' };
-	if (parsed > 1_000_000_000) return { error: 'Số tiền thanh toán tối đa là 1 tỷ đồng.' };
-	if (parsed > totalOwed)
-		return {
-			error: `Số tiền không được vượt quá khoản nợ hiện tại (${new Intl.NumberFormat('vi-VN').format(totalOwed)} ₫).`
-		};
-	return { amount: parsed, remaining: totalOwed - parsed };
+	const cleaned = normalizeVndDigits(raw);
+	if (cleaned === null) return { error: 'Nhập số tiền lớn hơn 0 ₫.' };
+	const parsed = Number(cleaned);
+	if (parsed <= 0) return { error: 'Nhập số tiền lớn hơn 0 ₫.' };
+	const max = maxPaymentAmount(totalOwed);
+	const amount = Math.min(parsed, max);
+	if (amount <= 0) return { error: 'Nhập số tiền lớn hơn 0 ₫.' };
+	return { amount, remaining: totalOwed - amount };
 }
 
 /** Keep transfer notes unaccented and preserve the purpose within our message limit. */

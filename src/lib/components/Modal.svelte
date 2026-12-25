@@ -39,6 +39,8 @@
 					>{description}</Dialog.Description
 				>{/if}</Dialog.Header
 		>
-		{@render children()}
+		<div class="modal-body">
+			{@render children()}
+		</div>
 	</Dialog.Content>
 </Dialog.Root>

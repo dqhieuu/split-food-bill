@@ -4,9 +4,12 @@ import {
 	QUICK_PAYMENT_AMOUNTS,
 	canUseQuickPaymentAmount,
 	parseVndAmount,
+	paymentGuides,
 	paymentSliderMin,
 	paymentSliderStep,
 	qrPaymentMessage,
+	quickPaymentLabel,
+	sanitizePaymentInput,
 	snapSliderAmount,
 	validatePaymentAmount
 } from '../../src/lib/domain/qr';
@@ -57,18 +60,37 @@ describe('QR payment slider helpers', () => {
 		expect(paymentSliderMin(-1)).toBe(0);
 	});
 
-	it('snaps slider values to clean increments while preserving the exact total endpoint', () => {
+	it('provides 25%, 50%, and 75% payment guides', () => {
+		expect(paymentGuides(100_000)).toEqual([
+			{ percent: 25, amount: 25_000 },
+			{ percent: 50, amount: 50_000 },
+			{ percent: 75, amount: 75_000 }
+		]);
+		expect(paymentGuides(23_500)).toEqual([
+			{ percent: 25, amount: 5_875 },
+			{ percent: 50, amount: 11_750 },
+			{ percent: 75, amount: 17_625 }
+		]);
+		expect(paymentGuides(0)).toEqual([]);
+	});
+
+	it('snaps slider values to guide percentages and clean increments', () => {
+		expect(snapSliderAmount(5_900, 23_500)).toBe(5_875);
+		expect(snapSliderAmount(11_900, 23_500)).toBe(11_750);
+		expect(snapSliderAmount(17_500, 23_500)).toBe(17_625);
 		expect(snapSliderAmount(10_400, 20_000)).toBe(10_000);
-		expect(snapSliderAmount(10_600, 20_000)).toBe(11_000);
+		expect(snapSliderAmount(10_600, 20_000)).toBe(10_000);
 		expect(snapSliderAmount(200, 20_000)).toBe(1_000);
+		expect(snapSliderAmount(15_100, 23_500)).toBe(15_000);
+		expect(snapSliderAmount(15_600, 23_500)).toBe(16_000);
 		expect(snapSliderAmount(23_200, 23_500)).toBe(23_000);
-		expect(snapSliderAmount(23_300, 23_500)).toBe(23_000);
 		expect(snapSliderAmount(23_500, 23_500)).toBe(23_500);
 		expect(snapSliderAmount(999_999, 23_500)).toBe(23_500);
 		expect(snapSliderAmount(Number.NaN, 23_500)).toBe(23_500);
 		expect(snapSliderAmount(123_000, 250_000)).toBe(125_000);
 		expect(snapSliderAmount(746_000, 750_000)).toBe(750_000);
-		expect(snapSliderAmount(1_420_000, 3_000_000)).toBe(1_400_000);
+		expect(snapSliderAmount(1_120_000, 3_000_000)).toBe(1_100_000);
+		expect(snapSliderAmount(1_420_000, 3_000_000)).toBe(1_500_000);
 		expect(snapSliderAmount(5_460_000, 12_000_000)).toBe(5_500_000);
 		expect(snapSliderAmount(1, 2)).toBe(1);
 		expect(snapSliderAmount(2, 2)).toBe(2);
@@ -76,17 +98,18 @@ describe('QR payment slider helpers', () => {
 	});
 
 	it('enables quick payment buttons only when the owed debt is strictly greater', () => {
-		expect(QUICK_PAYMENT_AMOUNTS).toEqual([50_000, 100_000, 500_000]);
-		expect(canUseQuickPaymentAmount(50_000, 50_000)).toBe(false);
-		expect(canUseQuickPaymentAmount(50_001, 50_000)).toBe(true);
-		expect(canUseQuickPaymentAmount(100_000, 100_000)).toBe(false);
-		expect(canUseQuickPaymentAmount(100_001, 100_000)).toBe(true);
+		expect(QUICK_PAYMENT_AMOUNTS).toEqual([500_000, 1_000_000, 2_000_000]);
+		expect(QUICK_PAYMENT_AMOUNTS.map(quickPaymentLabel)).toEqual(['500k', '1tr', '2tr']);
 		expect(canUseQuickPaymentAmount(500_000, 500_000)).toBe(false);
 		expect(canUseQuickPaymentAmount(500_001, 500_000)).toBe(true);
-		expect(canUseQuickPaymentAmount(20_000, 50_000)).toBe(false);
-		expect(canUseQuickPaymentAmount(0, 50_000)).toBe(false);
-		expect(canUseQuickPaymentAmount(100_000, 0)).toBe(false);
-		expect(canUseQuickPaymentAmount(100_000, -50_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(1_000_000, 1_000_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(1_000_001, 1_000_000)).toBe(true);
+		expect(canUseQuickPaymentAmount(2_000_000, 2_000_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(2_000_001, 2_000_000)).toBe(true);
+		expect(canUseQuickPaymentAmount(100_000, 500_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(0, 500_000)).toBe(false);
+		expect(canUseQuickPaymentAmount(1_000_000, 0)).toBe(false);
+		expect(canUseQuickPaymentAmount(1_000_000, -50_000)).toBe(false);
 	});
 
 	it('parses formatted VND amounts and rejects non-digit inputs', () => {
@@ -101,17 +124,28 @@ describe('QR payment slider helpers', () => {
 		expect(parseVndAmount('abc')).toBeNull();
 	});
 
-	it('validates custom payment amounts against the owed balance', () => {
+	it('keeps only digits in the custom payment field', () => {
+		expect(sanitizePaymentInput('50000')).toBe('50000');
+		expect(sanitizePaymentInput('50.000')).toBe('50000');
+		expect(sanitizePaymentInput('12abc3')).toBe('123');
+		expect(sanitizePaymentInput('-5,000 ₫')).toBe('5000');
+		expect(sanitizePaymentInput('abc')).toBe('');
+	});
+
+	it('caps custom payment amounts at the max payment instead of failing', () => {
 		expect(validatePaymentAmount('40.000', 100_000)).toEqual({ amount: 40_000, remaining: 60_000 });
 		expect(validatePaymentAmount('100000', 100_000)).toEqual({ amount: 100_000, remaining: 0 });
 		expect(validatePaymentAmount('0', 100_000)).toHaveProperty('error');
 		expect(validatePaymentAmount('-1000', 100_000)).toHaveProperty('error');
 		expect(validatePaymentAmount('abc', 100_000)).toHaveProperty('error');
-		expect(validatePaymentAmount('100001', 100_000)).toEqual({
-			error: 'Số tiền không được vượt quá khoản nợ hiện tại (100.000 ₫).'
-		});
+		expect(validatePaymentAmount('100001', 100_000)).toEqual({ amount: 100_000, remaining: 0 });
 		expect(validatePaymentAmount('1000000001', 2_000_000_000)).toEqual({
-			error: 'Số tiền thanh toán tối đa là 1 tỷ đồng.'
+			amount: 1_000_000_000,
+			remaining: 1_000_000_000
+		});
+		expect(validatePaymentAmount('9'.repeat(400), 2_000_000_000)).toEqual({
+			amount: 1_000_000_000,
+			remaining: 1_000_000_000
 		});
 	});
 

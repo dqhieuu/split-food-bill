@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import QRCode from 'qrcode';
-	import { ArrowUpRight, ArrowDownLeft, QrCode, ChevronDown, CircleAlert } from '@lucide/svelte';
+	import { ArrowUpRight, ArrowDownLeft, QrCode, ChevronDown, CircleAlert, HandCoins } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
@@ -26,9 +26,12 @@
 		bankNames,
 		qrPaymentMessage,
 		QUICK_PAYMENT_AMOUNTS,
+		quickPaymentLabel,
 		canUseQuickPaymentAmount,
+		paymentGuides,
 		paymentSliderMin,
 		paymentSliderStep,
+		sanitizePaymentInput,
 		snapSliderAmount,
 		validatePaymentAmount
 	} from '$lib/domain/qr';
@@ -67,6 +70,7 @@
 	let selectedBillId = $state('');
 	const selectedBill = $derived(appState.bills.find((bill) => bill.id === selectedBillId));
 	let qrOpen = $state(false);
+	let showPartialPayment = $state(false);
 	let qrPayment = $state<{
 		id: string;
 		totalAmount: number;
@@ -113,6 +117,7 @@
 			expanded = [];
 			historyExpanded = [];
 			qrOpen = false;
+			showPartialPayment = false;
 			qrPayment = null;
 			amountInput = '';
 			confirmed = false;
@@ -185,6 +190,14 @@
 	const sliderValue = $derived(
 		qrPayment ? Math.min(qrPayment.totalAmount, Math.max(sliderMin, activeAmount ?? sliderMin)) : 0
 	);
+	const sliderGuides = $derived.by(() => {
+		if (!qrPayment || qrPayment.totalAmount <= sliderMin) return [];
+		const total = qrPayment.totalAmount;
+		return paymentGuides(total).map((guide) => ({
+			...guide,
+			position: ((guide.amount - sliderMin) / (total - sliderMin)) * 100
+		}));
+	});
 	const sliderPercent = $derived(
 		qrPayment && qrPayment.totalAmount > sliderMin
 			? Math.round(((sliderValue - sliderMin) / (qrPayment.totalAmount - sliderMin)) * 100)
@@ -281,6 +294,7 @@
 		const amount = pairBalance(appState.ledger, accountId, to);
 		if (!person?.active || !person.bankCode || !person.bankAccount || amount <= 0) return;
 		amountInput = formatVndInput(amount);
+		showPartialPayment = false;
 		selectedBankApp = '';
 		confirmed = false;
 		qrError = '';
@@ -323,10 +337,15 @@
 	}
 	function handleAmountInput(event: Event) {
 		const previousAmount = activeAmount;
-		const next = (event.currentTarget as HTMLInputElement).value;
-		amountInput = next;
-		const nextCheck = qrPayment ? validatePaymentAmount(next, qrPayment.totalAmount) : null;
+		const input = event.currentTarget as HTMLInputElement;
+		const digits = sanitizePaymentInput(input.value);
+		const nextCheck = qrPayment ? validatePaymentAmount(digits, qrPayment.totalAmount) : null;
 		const nextAmount = nextCheck && 'amount' in nextCheck ? nextCheck.amount : null;
+		const parsed = digits ? Number(digits) : null;
+		const normalized =
+			parsed !== null && nextAmount !== null && parsed > nextAmount ? formatVndInput(nextAmount) : digits;
+		amountInput = normalized;
+		if (input.value !== normalized) input.value = normalized;
 		if (nextAmount !== previousAmount) {
 			confirmed = false;
 			if (qrPayment) qrPayment = { ...qrPayment, id: crypto.randomUUID() };
@@ -590,10 +609,7 @@
 								{#each availableBankApps as app}<option value={app.id}>{app.name}</option>{/each}
 							</select>
 						</label>{/if}
-					<small id="qr-bank-hint"
-						>Chạm mã QR để mở {bankApp.name}.{#if !bankApp.autofill}
-							{' '}Ứng dụng này chưa hỗ trợ điền sẵn; hãy quét mã QR để chuyển tiền.{/if}</small
-					>
+					<small id="qr-bank-hint">Chạm mã QR để mở {bankApp.name}.</small>
 				{:else}
 					{@render qrCodeImage()}
 					{#if mobilePlatform && canManage && !busy}<small>
@@ -616,84 +632,107 @@
 			{#if qrError}<p class="validation-error" role="alert">{qrError}</p>{/if}
 		</div>
 		{#if qrPayment.totalAmount > 1}
-			<div class="qr-pay-panel">
-				<div class="qr-pay-header">
-					<label for="qr-pay-amount">Số tiền trả nợ</label>
-					<div class="qr-pay-meta">
-						{#if activeAmount !== qrPayment.totalAmount}
+			{#if !showPartialPayment}
+				<div class="qr-partial-toggle">
+					<Button
+						variant="outline"
+						disabled={busy || !canManage}
+						onclick={() => (showPartialPayment = true)}
+						><HandCoins size={16} aria-hidden="true" /> Trả một phần</Button
+					>
+				</div>
+			{:else}
+				<div class="qr-pay-panel">
+					<div class="qr-pay-header">
+						<label for="qr-pay-amount">Số tiền trả nợ</label>
+						<div class="qr-pay-meta">
+							{#if activeAmount !== qrPayment.totalAmount}
+								<button
+									type="button"
+									class="qr-pay-reset"
+									disabled={busy || !canManage}
+									onclick={resetFullAmount}>Trả hết</button
+								>
+							{/if}
+							{#if activeAmount !== null}
+								<span class="qr-pay-percent">{paidPercent}%</span>
+							{/if}
+						</div>
+					</div>
+					<div class="qr-slider-wrap">
+						<input
+							type="range"
+							class="qr-amount-slider"
+							min={sliderMin}
+							max={qrPayment.totalAmount}
+							step="any"
+							value={sliderValue}
+							style={`--slider-progress: ${sliderPercent}%`}
+							aria-label="Điều chỉnh số tiền trả nợ"
+							aria-valuetext={activeAmount !== null ? currency(activeAmount) : ''}
+							disabled={busy || !canManage}
+							oninput={handleSliderInput}
+							onkeydown={handleSliderKeydown}
+						/>
+						<div class="qr-slider-guides" aria-hidden="true">
+							{#each sliderGuides as guide (guide.percent)}
+								<span
+									class="qr-slider-guide"
+									class:active={activeAmount === guide.amount}
+									style={`left: ${guide.position}%`}
+								>
+									<span class="qr-slider-guide-tick"></span>
+								</span>
+							{/each}
+						</div>
+						<div class="qr-slider-bounds" aria-hidden="true">
+							<span>{currency(sliderMin)}</span>
+							<span>{currency(qrPayment.totalAmount)}</span>
+						</div>
+					</div>
+					<div class="qr-quick-amounts" role="group" aria-label="Chọn nhanh số tiền trả">
+						{#each QUICK_PAYMENT_AMOUNTS as quickAmount}
+							{@const enabled = canUseQuickPaymentAmount(qrPayment.totalAmount, quickAmount)}
 							<button
 								type="button"
-								class="qr-pay-reset"
-								disabled={busy || !canManage}
-								onclick={resetFullAmount}>Trả hết</button
+								class="qr-quick-amount"
+								class:active={activeAmount === quickAmount}
+								aria-pressed={activeAmount === quickAmount}
+								disabled={busy || !canManage || !enabled}
+								onclick={() => updatePaymentAmount(quickAmount)}
+								>{quickPaymentLabel(quickAmount)}</button
 							>
-						{/if}
-						{#if activeAmount !== null}
-							<span class="qr-pay-percent">{paidPercent}%</span>
-						{/if}
+						{/each}
 					</div>
-				</div>
-				<div class="qr-slider-wrap">
-					<input
-						type="range"
-						class="qr-amount-slider"
-						min={sliderMin}
-						max={qrPayment.totalAmount}
-						step="any"
-						value={sliderValue}
-						style={`--slider-progress: ${sliderPercent}%`}
-						aria-label="Điều chỉnh số tiền trả nợ"
-						aria-valuetext={activeAmount !== null ? currency(activeAmount) : ''}
-						disabled={busy || !canManage}
-						oninput={handleSliderInput}
-						onkeydown={handleSliderKeydown}
-					/>
-					<div class="qr-slider-bounds" aria-hidden="true">
-						<span>{currency(sliderMin)}</span>
-						<span>{currency(qrPayment.totalAmount)}</span>
+					<div class="qr-amount-field">
+						<Input
+							id="qr-pay-amount"
+							type="text"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Số tiền trả nợ"
+							aria-invalid={!!amountError}
+							placeholder="Nhập số tiền…"
+							value={amountInput}
+							disabled={busy || !canManage}
+							oninput={handleAmountInput}
+						/>
+						<span class="qr-amount-unit" aria-hidden="true">₫</span>
 					</div>
+					{#if amountError}
+						<small class="validation-error" role="alert">{amountError}</small>
+					{:else if remainingAfterPayment !== null}
+						<p class="qr-pay-summary" role="status">
+							{#if remainingAfterPayment === 0}
+								Thanh toán hết khoản nợ ({currency(qrPayment.totalAmount)}).
+							{:else}
+								Tổng nợ {currency(qrPayment.totalAmount)} · Còn lại:
+								<strong>{currency(remainingAfterPayment)}</strong>
+							{/if}
+						</p>
+					{/if}
 				</div>
-				<div class="qr-quick-amounts" role="group" aria-label="Chọn nhanh số tiền trả">
-					{#each QUICK_PAYMENT_AMOUNTS as quickAmount}
-						{@const enabled = canUseQuickPaymentAmount(qrPayment.totalAmount, quickAmount)}
-						<button
-							type="button"
-							class="qr-quick-amount"
-							class:active={activeAmount === quickAmount}
-							aria-pressed={activeAmount === quickAmount}
-							disabled={busy || !canManage || !enabled}
-							onclick={() => updatePaymentAmount(quickAmount)}>{quickAmount / 1000}k</button
-						>
-					{/each}
-				</div>
-				<div class="qr-amount-field">
-					<Input
-						id="qr-pay-amount"
-						type="text"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Số tiền trả nợ"
-						aria-invalid={!!amountError}
-						placeholder="Nhập số tiền…"
-						value={amountInput}
-						disabled={busy || !canManage}
-						oninput={handleAmountInput}
-					/>
-					<span class="qr-amount-unit" aria-hidden="true">₫</span>
-				</div>
-				{#if amountError}
-					<small class="validation-error" role="alert">{amountError}</small>
-				{:else if remainingAfterPayment !== null}
-					<p class="qr-pay-summary" role="status">
-						{#if remainingAfterPayment === 0}
-							Thanh toán hết khoản nợ ({currency(qrPayment.totalAmount)}).
-						{:else}
-							Tổng nợ {currency(qrPayment.totalAmount)} · Còn lại:
-							<strong>{currency(remainingAfterPayment)}</strong>
-						{/if}
-					</p>
-				{/if}
-			</div>
+			{/if}
 		{/if}
 		<label class="checkbox-label"
 			><Checkbox
